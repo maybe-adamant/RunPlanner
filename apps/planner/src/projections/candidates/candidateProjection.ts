@@ -61,6 +61,7 @@ import {
   type AuthoredKeepsakeEquipResultValue,
 } from '@run-planner/engine/authored-project';
 import type {
+  AuthoredChaosTraitOffer,
   AuthoredLevelResolution,
   AuthoredTraitOffer,
   AuthoredTraitOfferTraits,
@@ -268,6 +269,11 @@ export interface CandidateProjectionSession {
     giverKey: string,
     seed?: string,
   ) => AuthoredTraitOffer | undefined;
+  readonly chaosStartingOutcome: (
+    owner: TraitOfferAddress,
+    optionKey: TraitOptionKey,
+    seed?: string,
+  ) => AuthoredChaosTraitOffer | undefined;
   readonly appendTraitOfferDraft: (
     owner: TraitOfferAddress,
     value: AuthoredTraitOffer,

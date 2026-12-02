@@ -137,13 +137,10 @@ export function bindTraitOfferInteractions(input: {
     );
     // Each offer draws its own screen; a later draw seeds on top of the offer's own key.
     const ownSeed = semanticAddressKey(control.address);
+    const seed = (draw: number) => (draw === 0 ? ownSeed : `${ownSeed}#${draw}`);
     const startingOutcome = (draw = 0) =>
-      candidates.traitOfferStartingOutcome(
-        control.address,
-        control.giver.key,
-        draw === 0 ? ownSeed : `${ownSeed}#${draw}`,
-      );
-    const chaosInteraction = bindChaosOfferInteraction({ catalog, candidates, control });
+      candidates.traitOfferStartingOutcome(control.address, control.giver.key, seed(draw));
+    const chaosInteraction = bindChaosOfferInteraction({ catalog, candidates, control, seed });
     const load = (value = control.offer ?? startingOutcome()) =>
       value === undefined ? Object.freeze([]) : candidates.traitOffer(control.address, value);
     const rejectedBlockDomain = (rule: WorkspaceRejectedBlockRule) =>
@@ -245,9 +242,7 @@ export function bindTraitOfferInteractions(input: {
         contextReached:
           control.contextReached &&
           (control.offer !== null ||
-            (chaosInteraction?.startingDraft() ??
-              candidates.traitOfferStartingOutcome(control.address, control.giver.key)) !==
-              undefined),
+            candidates.traitOfferStartingOutcome(control.address, control.giver.key) !== undefined),
         traitOfferStartingOutcome: (draw?: number) => startingOutcome(draw),
         appendTraitOfferDraft: (value: AuthoredTraitOffer) =>
           candidates.appendTraitOfferDraft(control.address, value),

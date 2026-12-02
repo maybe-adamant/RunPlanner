@@ -55,6 +55,7 @@ export function ChaosTraitOfferEditor({
   value,
   interaction,
   onUpdate,
+  pending,
   pickless = false,
   readOnly = false,
   domainValue = value,
@@ -68,6 +69,14 @@ export function ChaosTraitOfferEditor({
   readonly value: AuthoredChaosTraitOffer;
   readonly interaction: WorkspaceChaosOfferInteraction;
   readonly onUpdate: (value: AuthoredChaosTraitOffer) => void;
+  /**
+   * A drawn screen with no option picked yet: picking takes the engine's drawn
+   * pair for that option while its curse is still the drawn one.
+   */
+  readonly pending?: {
+    readonly drawnPick: (optionKey: TraitOptionKey) => AuthoredChaosTraitOffer | undefined;
+    readonly onPick: (value: AuthoredChaosTraitOffer) => void;
+  };
 }) {
   const domain = interaction.domainFor(domainValue);
   // The dialog closes when its offer context is lost, so a reached Chaos offer always has a domain.
@@ -103,6 +112,24 @@ export function ChaosTraitOfferEditor({
     );
   };
   const selectOption = (selectedOptionKey: TraitOptionKey): void => {
+    if (pending !== undefined) {
+      const index = OPTION_KEYS.indexOf(selectedOptionKey);
+      const drawn = pending.drawnPick(selectedOptionKey);
+      pending.onPick(
+        drawn !== undefined &&
+          drawn.curseOptions[index]!.curseKey === value.curseOptions[index]!.curseKey
+          ? Object.freeze({
+              ...value,
+              selectedOptionKey,
+              selectedCurseValues: drawn.selectedCurseValues,
+              blessingKey: drawn.blessingKey,
+              rarity: drawn.rarity,
+              blessingValues: drawn.blessingValues,
+            })
+          : resetSelectedDetails(value, selectedOptionKey, interaction),
+      );
+      return;
+    }
     if (selectedOptionKey === value.selectedOptionKey) return;
     onUpdate(resetSelectedDetails(value, selectedOptionKey, interaction));
   };
@@ -189,7 +216,9 @@ export function ChaosTraitOfferEditor({
                 <label className="trait-option-selected">
                   <input
                     aria-label={`${optionKey} selected`}
-                    checked={!pickless && value.selectedOptionKey === optionKey}
+                    checked={
+                      !pickless && pending === undefined && value.selectedOptionKey === optionKey
+                    }
                     disabled={pickless}
                     name="chaos-selected-option"
                     onChange={() => selectOption(optionKey)}
@@ -202,7 +231,7 @@ export function ChaosTraitOfferEditor({
           );
         })}
       </div>
-      {pickless ? null : (
+      {pickless || pending !== undefined ? null : (
         <SelectedOutcomeBlock
           icon={traitIcon(selectedCurseKey(value))}
           name="Selected Chaos outcome"

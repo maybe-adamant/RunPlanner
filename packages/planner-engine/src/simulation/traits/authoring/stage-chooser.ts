@@ -19,7 +19,7 @@ export const firstSupportedChooser: StageChooser = (alternatives) => alternative
  * Same seed, same calls: same draw.
  */
 export function seededStageChooser(seed: string): StageChooser {
-  const random = mulberry32(stableHash(seed));
+  const random = seededRandom(seed);
   return (alternatives, weight) => {
     if (alternatives.length < 2) return alternatives;
     const pending = alternatives.map((alternative, index) => ({
@@ -40,6 +40,11 @@ export function seededStageChooser(seed: string): StageChooser {
     }
     return ordered;
   };
+}
+
+/** A uniform [0, 1) stream keyed by the seed: same seed, same stream. */
+export function seededRandom(seed: string): () => number {
+  return mulberry32(stableHash(seed));
 }
 
 /** A uniform draw over the alternatives. */

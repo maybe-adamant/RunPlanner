@@ -28,6 +28,7 @@ import { hexes } from './hexes';
 import {
   chaosBlessings,
   chaosCurses,
+  chaosDistinctCurseChance,
   chaosGiver,
   chaosPendingBlessingSavePath,
   chaosRarity,
@@ -316,6 +317,7 @@ export const traitCatalogInput: RawTraitCatalogInput = {
     curses: chaosCurses,
     blessings: chaosBlessings,
     pendingBlessingSavePath: chaosPendingBlessingSavePath,
+    distinctCurseChance: chaosDistinctCurseChance,
     rarity: chaosRarity,
   },
 };

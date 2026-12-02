@@ -123,6 +123,8 @@ export interface ChaosTraitCatalog {
   readonly blessings: CatalogCollection<ChaosBlessingDeclaration>;
   /** Path in a picked curse's saved trait table to its pending blessing's table. */
   readonly pendingBlessingSavePath: string;
+  /** The chance an option's curse leaves the pool, so later options cannot repeat it. */
+  readonly distinctCurseChance: number;
   /** TrialUpgrade's sparse source override and exact low-to-high roll checks. */
   readonly rarity: {
     readonly itemOverride: BoonRarityOverride;

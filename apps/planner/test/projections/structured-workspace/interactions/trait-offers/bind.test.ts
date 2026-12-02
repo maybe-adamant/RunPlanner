@@ -84,9 +84,14 @@ describe('trait-offers/bind', () => {
     );
     if (interaction?.chaos === undefined) throw new Error('Chaos interaction is missing');
     expect(interaction.choices).toEqual([]);
-    const draft = interaction.chaos.startingDraft();
-    if (draft === undefined) throw new Error('Chaos default draft is missing');
-    expect(draft.curseOptions).toHaveLength(3);
+    const start = interaction.traitOfferStartingOutcome?.();
+    if (start?.kind !== 'chaos') throw new Error('Chaos default draft is missing');
+    // A pick takes that option's pair of the same drawn screen.
+    const draft = interaction.chaos.startingPick(0, 'option2');
+    if (draft === undefined) throw new Error('Chaos drawn pick is missing');
+    expect(draft.curseOptions).toEqual(start.curseOptions);
+    expect(draft.selectedOptionKey).toBe('option2');
+    expect(interaction.chaos.startingPick(0, 'option1')).toEqual(start);
     expect(interaction.chaos.domainFor(draft)).toMatchObject({
       curseOptions: [
         expect.objectContaining({ optionKey: 'option1' }),

@@ -607,6 +607,14 @@ capability:
   staged generation which candidates show; the same seed at the same state
   draws the same screen. A draw that is not supported falls back to the first
   supported terminal. Either keeps the selected-row rule.
+- A Chaos start returns the Chaos envelope with a requested option selected.
+  Unseeded, every option shows the first available curse beside the first
+  blessing at its first rarity and default values. Seeded, it is one draw of
+  the native screen: three distinct blessings, each option's curse leaving the
+  pool at the catalog's chance, each pair's rarity rolled at its odds and each
+  value a uniform roll over its processed domain rounded to its step. One seed
+  is one screen, so each option's start carries that option's own drawn pair. A
+  draw the Chaos assessment refuses falls back to the unseeded start.
 - Append adds an unused individually eligible identity, subject to the
   three-row structural bound. It may produce a composition-invalid draft.
 - Remove deletes the trailing row and retains valid prefix selection/detail.

@@ -6,6 +6,7 @@ import {
   type AuthoredRerolledTraitScreen,
   type AuthoredTraitOffer,
   type AuthoredTraitOfferTraits,
+  type TraitOptionKey,
   semanticAddressKey,
 } from '@run-planner/engine/authored-project';
 import type { TraitRarity } from '@run-planner/engine/catalog-schema';
@@ -131,7 +132,7 @@ export function TraitOfferEditorShell({
   // Dialog-only: whether a suggested screen still awaits its pick, and its draw.
   const [selectionPending, setSelectionPending] = useState(initialSelectionPending);
   const [draw, setDraw] = useState(0);
-  const unpicked = selectionPending && value.kind === 'traits';
+  const unpicked = selectionPending && value.kind !== 'fallbackGold';
   const loadable = useMemo(
     () =>
       draft.interaction === interaction ? draft.loadable : traitOfferLoadable(interaction, value),
@@ -238,10 +239,6 @@ export function TraitOfferEditorShell({
   // The row stays mounted whenever its domain exists; evaluation alone enables it.
   const rejectedBlockInactive =
     rejectedBlock !== undefined && !rejectedBlock.required && !rejectedBlock.needsRepair;
-  const chaosRecoveryDraft =
-    support === 'impossible' && value.kind === 'chaos'
-      ? interaction.chaos?.startingDraft()
-      : undefined;
   const ordinary =
     interaction.giver.providerKind === 'olympian' || interaction.giver.providerKind === 'hermes';
   const appendedDraft = ordinary ? interaction.appendTraitOfferDraft?.(value) : undefined;
@@ -345,29 +342,31 @@ export function TraitOfferEditorShell({
   const suggest = (next: AuthoredTraitOffer, nextDraw: number): void => {
     updateValue(next);
     setDraw(nextDraw);
-    setSelectionPending(next.kind === 'traits');
+    setSelectionPending(next.kind !== 'fallbackGold');
   };
   const startingOutcome = interaction.traitOfferStartingOutcome;
   // Each press draws the offer's next screen, passing over draws that repeat the current rows.
   const startOver =
-    value.kind === 'chaos'
-      ? chaosRecoveryDraft === undefined
-        ? undefined
-        : () => suggest(chaosRecoveryDraft, 0)
-      : startingOutcome === undefined
-        ? undefined
-        : () => {
-            const rows = (offer: AuthoredTraitOffer) =>
-              draftValueIdentity(offer.kind === 'traits' ? offer.options : offer.kind);
-            const current = rows(value);
-            for (let next = draw + 1; next <= draw + START_OVER_ATTEMPTS; next += 1) {
-              const drawn = startingOutcome(next);
-              if (drawn === undefined) continue;
-              if (next < draw + START_OVER_ATTEMPTS && rows(drawn) === current) continue;
-              suggest(drawn, next);
-              return;
-            }
-          };
+    startingOutcome === undefined
+      ? undefined
+      : () => {
+          const rows = (offer: AuthoredTraitOffer) =>
+            draftValueIdentity(
+              offer.kind === 'traits'
+                ? offer.options
+                : offer.kind === 'chaos'
+                  ? offer.curseOptions
+                  : offer.kind,
+            );
+          const current = rows(value);
+          for (let next = draw + 1; next <= draw + START_OVER_ATTEMPTS; next += 1) {
+            const drawn = startingOutcome(next);
+            if (drawn === undefined) continue;
+            if (next < draw + START_OVER_ATTEMPTS && rows(drawn) === current) continue;
+            suggest(drawn, next);
+            return;
+          }
+        };
   const recoveryAction =
     startOver === undefined ? undefined : (
       <button
@@ -741,6 +740,18 @@ export function TraitOfferEditorShell({
             <ChaosTraitOfferEditor
               interaction={interaction.chaos}
               onUpdate={updateValue}
+              {...(unpicked
+                ? {
+                    pending: {
+                      drawnPick: (optionKey: TraitOptionKey) =>
+                        interaction.chaos?.startingPick(draw, optionKey),
+                      onPick: (next: AuthoredTraitOffer) => {
+                        setSelectionPending(false);
+                        updateValue(next);
+                      },
+                    },
+                  }
+                : {})}
               value={value}
             />
           ) : earlierScreens[earlierIndex] === null ? (
@@ -767,6 +778,7 @@ export function TraitOfferEditorShell({
       }
       issues={issues}
       notes={notes}
+      {...prompt}
       options={null}
       {...(screenTabs === undefined ? {} : { screenTabs })}
       recovery={recoveryAction}

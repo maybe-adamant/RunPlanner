@@ -30,3 +30,4 @@ export {
   traitOfferStartingOutcome,
   rerolledTraitScreensGuess,
 } from './authoring/drafts';
+export { chaosStartingOutcome } from './authoring/chaos-start';

@@ -255,6 +255,7 @@ describe('Chaos compiler owner', () => {
           ]),
       );
     expect(catalog.chaos.pendingBlessingSavePath).toBe('OnExpire.TraitData');
+    expect(catalog.chaos.distinctCurseChance).toBe(0.7);
     expect(saved(catalog.chaos.curses.values)).toEqual({
       ChaosHealthCurse: { healthPenalty: 'PropertyChanges.1.ChangeValue value' },
       ChaosDamageCurse: {

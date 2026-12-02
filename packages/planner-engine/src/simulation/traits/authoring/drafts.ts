@@ -27,6 +27,7 @@ import {
   type StageChooser,
 } from './stage-chooser';
 import { hasActiveChaosSemanticTag, isChaosGodScreenGiver } from '../offers';
+import { chaosStartingOutcome } from './chaos-start';
 import {
   assessTraitOfferComposition,
   type ResolvedTraitOfferSource,
@@ -107,7 +108,7 @@ function fixedTraitOfferStartingDraft(
  * empty terminal Gold branch, when it exists; otherwise its repairable draft.
  * Unseeded, the valid start is the first supported terminal; with a seed it
  * is a draw at the game's generation odds, or that first terminal when the
- * draw is not supported.
+ * draw is not supported. Chaos starts with its first option selected.
  */
 export function traitOfferStartingOutcome(
   catalog: Catalog,
@@ -118,8 +119,10 @@ export function traitOfferStartingOutcome(
 ): AuthoredTraitOffer | undefined {
   const giver = catalog.traitGivers.byKey[giverKey];
   if (giver === undefined) return undefined;
+  // A Chaos outcome starts from its own envelope, not trait rows.
+  if (giver.providerKind === 'chaos')
+    return chaosStartingOutcome(catalog, state, source, 'option1', seed);
   const ordinary = giver.providerKind === 'olympian' || giver.providerKind === 'hermes';
-  // A Chaos outcome starts from its own envelope draft, not trait rows.
   const start = (choose: StageChooser) =>
     ordinary
       ? ordinaryStartingOutcome(catalog, giverKey, state, source, choose)
@@ -131,7 +134,6 @@ export function traitOfferStartingOutcome(
       return drawn;
   }
   const valid = start(firstSupportedChooser);
-  if (giver.providerKind === 'chaos') return valid;
   return valid ?? repairableStartingDraft(catalog, giverKey, state, source);
 }
 

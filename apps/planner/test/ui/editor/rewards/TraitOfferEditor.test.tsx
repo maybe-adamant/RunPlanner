@@ -301,6 +301,57 @@ describe('trait offer editor entry and dialog', () => {
     application.dispose();
   });
 
+  it('opens a fresh Chaos offer unpicked, picks that option drawn pair and draws again on Start over', async () => {
+    const application = createApplication();
+    application.store.dispatch(authoredProjectReplaced(createReachableNaturalChaosProject()));
+    const workspace = application.selectStructuredWorkspace(application.store.getState())!;
+    const base = [...workspace.interactions.traitOffers.values()].find(
+      (candidate) => candidate.giver.providerKind === 'chaos',
+    );
+    if (base?.chaos === undefined) throw new Error('Chaos trait interaction is missing');
+    // An unauthored Chaos offer opens on its seeded draw.
+    const fresh: WorkspaceTraitOfferInteraction = Object.freeze({ ...base, value: null });
+    const interactions = Object.freeze({
+      ...workspace.interactions,
+      traitOffers: new Map([[fresh.key, fresh]]),
+    }) as WorkspaceInteractionCatalog;
+    const user = userEvent.setup();
+    render(
+      <Provider store={application.store}>
+        <TraitOfferEditor address={fresh.owner} interactions={interactions} />
+      </Provider>,
+    );
+    const curses = () =>
+      ['option1', 'option2', 'option3'].map(
+        (option) => screen.getByLabelText(`${option} curse`).textContent,
+      );
+    const picks = () =>
+      ['option1', 'option2', 'option3'].map(
+        (option) => screen.getByRole('radio', { name: `${option} selected` }) as HTMLInputElement,
+      );
+    const save = () => screen.getByRole('button', { name: 'Save Chaos outcome' });
+    await screen.findByLabelText('option1 curse');
+    const opened = curses();
+    expect(picks().some((radio) => radio.checked)).toBe(false);
+    expect(save()).toHaveProperty('disabled', true);
+    expect(screen.getByText('Pick an option')).toBeTruthy();
+    expect(screen.queryByLabelText('Chaos blessing')).toBeNull();
+
+    const drawn = base.chaos.startingPick(0, 'option2');
+    if (drawn === undefined) throw new Error('Chaos drawn pair is missing');
+    await user.click(picks()[1]!);
+    expect(picks()[1]!.checked).toBe(true);
+    expect(screen.getByLabelText('Chaos blessing').textContent).toContain(
+      base.chaos.blessingLabel(drawn.blessingKey),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await waitFor(() => expect(curses()).not.toEqual(opened));
+    expect(picks().some((radio) => radio.checked)).toBe(false);
+    expect(save()).toHaveProperty('disabled', true);
+    application.dispose();
+  });
+
   it('repairs Stone residual Bridal Glow using the primary boon and preserves both selections on save', async () => {
     const application = createApplication();
     const reward = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(2, 1));
@@ -1218,8 +1269,8 @@ describe('trait offer editor entry and dialog', () => {
     );
     if (base === undefined || base.chaos === undefined)
       throw new Error('Chaos trait interaction is missing');
-    const startingDraft = base.chaos.startingDraft();
-    if (startingDraft === undefined) throw new Error('Chaos starting draft is missing');
+    const startingDraft = base.traitOfferStartingOutcome?.();
+    if (startingDraft?.kind !== 'chaos') throw new Error('Chaos starting draft is missing');
     const invalid: AuthoredChaosTraitOffer = Object.freeze({
       ...startingDraft,
       curseOptions: Object.freeze([
@@ -1266,6 +1317,12 @@ describe('trait offer editor entry and dialog', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Start over' }));
     expect(commit).not.toHaveBeenCalled();
+    // The drawn screen waits on its pick.
+    expect(screen.getByRole('button', { name: 'Save Chaos outcome' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await user.click(screen.getByRole('radio', { name: 'option1 selected' }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Save Chaos outcome' })).toHaveProperty(
         'disabled',
@@ -1798,8 +1855,8 @@ describe('trait offer editor entry and dialog', () => {
     const base = [...workspace.interactions.traitOffers.values()].find(
       (candidate) => candidate.giver.providerKind === 'chaos',
     );
-    const startingDraft = base?.chaos?.startingDraft();
-    if (base === undefined || base.chaos === undefined || startingDraft === undefined) {
+    const startingDraft = base?.traitOfferStartingOutcome?.();
+    if (base === undefined || base.chaos === undefined || startingDraft?.kind !== 'chaos') {
       throw new Error('Chaos trait interaction is missing');
     }
     const blessingEntry = Object.entries(

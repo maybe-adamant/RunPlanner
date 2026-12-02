@@ -398,6 +398,15 @@ export interface ProjectCandidateSession {
     giverKey: string,
     seed?: string,
   ) => AuthoredTraitOffer | undefined;
+  /**
+   * A Chaos offer's start with this option selected. One seed draws one
+   * screen, so each option of a seeded start carries its own drawn pair.
+   */
+  readonly chaosStartingOutcome: (
+    owner: TraitOfferAddress,
+    optionKey: import('../../authored-project/traits/state').TraitOptionKey,
+    seed?: string,
+  ) => import('../../authored-project/traits/state').AuthoredChaosTraitOffer | undefined;
   /** A guessed legal chain of screens rerolled away before these final rows. */
   readonly rerolledTraitScreensGuess: (
     owner: TraitOfferAddress,
@@ -888,6 +897,11 @@ export function createPreparedProjectCandidateSession(
     contextReached,
     traitOfferStartingOutcome: (owner: TraitOfferAddress, giverKey: string, seed?: string) =>
       traitCapability(owner)?.traitOfferStartingOutcome(giverKey, seed),
+    chaosStartingOutcome: (
+      owner: TraitOfferAddress,
+      optionKey: import('../../authored-project/traits/state').TraitOptionKey,
+      seed?: string,
+    ) => traitCapability(owner)?.chaosStartingOutcome(optionKey, seed),
     rerolledTraitScreensGuess: (
       owner: TraitOfferAddress,
       value: AuthoredTraitOffer,

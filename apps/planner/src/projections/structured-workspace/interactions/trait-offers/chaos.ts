@@ -3,8 +3,7 @@ import type {
   WorkspaceChaosOfferInteraction,
   WorkspaceTraitOfferControl,
 } from '@planner/projections/structured-workspace/contracts/traits';
-import { chaosOperandAuthoringValues } from '@run-planner/engine/authored-project';
-import type { AuthoredChaosTraitOffer } from '@run-planner/engine/authored-project';
+import type { AuthoredChaosTraitOffer, TraitOptionKey } from '@run-planner/engine/authored-project';
 import type { Catalog, TraitRarity } from '@run-planner/engine/catalog-schema';
 import type { CandidateProjectionSession } from '@planner/projections/candidates/candidateProjection';
 import { projectDirectTraitOutcomePicker } from '@planner/projections/contextual/directTraitOutcomeProjection';
@@ -66,8 +65,10 @@ export function bindChaosOfferInteraction(input: {
   readonly catalog: Catalog;
   readonly candidates: CandidateProjectionSession;
   readonly control: WorkspaceTraitOfferControl;
+  /** The offer's seed for a draw of its start. */
+  readonly seed: (draw: number) => string;
 }): WorkspaceChaosOfferInteraction | undefined {
-  const { catalog, candidates, control } = input;
+  const { catalog, candidates, control, seed } = input;
   if (control.giver.providerKind !== 'chaos') return undefined;
   const chaosDomainFor = (value: AuthoredChaosTraitOffer) => {
     const candidate = candidates.chaosOfferDomain(control.address, value);
@@ -75,45 +76,6 @@ export function bindChaosOfferInteraction(input: {
       ? undefined
       : chaosDomainFromCandidate(candidate, catalog, value);
   };
-  const chaosStartingDraft = (): AuthoredChaosTraitOffer | undefined => {
-    if (control.giver.providerKind !== 'chaos') return undefined;
-    const candidate = candidates.chaosOfferDomain(control.address);
-    const firstBlessingKey = candidate?.blessingKeys[0];
-    const firstOptions:
-      readonly (AuthoredChaosTraitOffer['curseOptions'][number] | undefined)[] | undefined =
-      candidate?.curseOptions.map((option) => {
-        const curseKey = option.curseKeys[0];
-        const requirement = curseKey === undefined ? undefined : option.requirements[curseKey];
-        return curseKey === undefined || requirement === undefined
-          ? undefined
-          : Object.freeze({ curseKey, requirementCount: requirement.authoringDefault });
-      });
-    const selectedCurseKey = candidate?.selectedCurseKey;
-    const rarity = candidate?.rarities[0] as AuthoredChaosTraitOffer['rarity'] | undefined;
-    if (
-      candidate === undefined ||
-      firstBlessingKey === undefined ||
-      rarity === undefined ||
-      selectedCurseKey === undefined ||
-      firstOptions === undefined ||
-      firstOptions.some((option) => option === undefined)
-    )
-      return undefined;
-    return Object.freeze({
-      kind: 'chaos' as const,
-      giverKey: 'Chaos' as const,
-      curseOptions: Object.freeze(firstOptions) as AuthoredChaosTraitOffer['curseOptions'],
-      selectedOptionKey: 'option1' as const,
-      selectedCurseValues: chaosOperandAuthoringValues(candidate.selectedCurseOperands),
-      blessingKey: firstBlessingKey,
-      rarity,
-      blessingValues: chaosOperandAuthoringValues(
-        candidate.blessingOperands[firstBlessingKey] ?? [],
-        rarity,
-      ),
-    });
-  };
-
   return Object.freeze({
     blessingLabel: (blessingKey: string) =>
       catalog.chaos.blessings.byKey[blessingKey]?.label ?? blessingKey,
@@ -121,6 +83,7 @@ export function bindChaosOfferInteraction(input: {
       catalog.traits.byKey[blessingKey]?.unityTrait === true,
     curseLabel: (curseKey: string) => catalog.chaos.curses.byKey[curseKey]?.label ?? curseKey,
     domainFor: chaosDomainFor,
-    startingDraft: chaosStartingDraft,
+    startingPick: (draw: number, optionKey: TraitOptionKey) =>
+      candidates.chaosStartingOutcome(control.address, optionKey, seed(draw)),
   });
 }

@@ -12,6 +12,13 @@ export const chaosRarity = Object.freeze({
   rollOrder: Object.freeze(['Common', 'Rare', 'Epic'] as const),
 });
 
+/**
+ * `SetTransformingTraitsOnLoot` (TraitLogic.lua:1720-1724) removes an option's
+ * curse from the pool at this chance while more than one is left; otherwise
+ * the curse stays and a later option may repeat it.
+ */
+export const chaosDistinctCurseChance = 0.7;
+
 /** `UpgradeChoiceLogic` stores the picked pair's processed blessing under its curse. */
 export const chaosPendingBlessingSavePath = 'OnExpire.TraitData';
 
