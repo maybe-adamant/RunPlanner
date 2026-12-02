@@ -706,8 +706,11 @@ export interface WorkspaceTraitOfferInteraction {
    * representable start; only then can its editor open.
    */
   readonly contextReached: boolean;
-  /** Exact engine-backed native traits-or-Gold initial outcome. */
-  readonly traitOfferStartingOutcome?: () => AuthoredTraitOffer | undefined;
+  /**
+   * Exact engine-backed native traits-or-Gold initial outcome. Draw 0 is the
+   * offer's own stable screen; each later draw is another screen at the game's odds.
+   */
+  readonly traitOfferStartingOutcome?: (draw?: number) => AuthoredTraitOffer | undefined;
   readonly appendTraitOfferDraft?: (
     value: AuthoredTraitOffer,
   ) => AuthoredTraitOfferTraits | undefined;

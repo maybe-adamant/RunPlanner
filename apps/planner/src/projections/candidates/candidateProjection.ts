@@ -266,6 +266,7 @@ export interface CandidateProjectionSession {
   readonly traitOfferStartingOutcome: (
     owner: TraitOfferAddress,
     giverKey: string,
+    seed?: string,
   ) => AuthoredTraitOffer | undefined;
   readonly appendTraitOfferDraft: (
     owner: TraitOfferAddress,

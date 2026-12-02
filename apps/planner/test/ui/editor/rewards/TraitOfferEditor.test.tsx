@@ -212,6 +212,7 @@ describe('trait offer editor entry and dialog', () => {
           <TraitOfferDialog interactions={workspace.interactions} target={address} />
         </Provider>,
       );
+      await user.click((await screen.findAllByRole('radio', { name: 'Selected' }))[0]!);
       const checkbox = await screen.findByRole('checkbox', { name: 'Concave Stone Activated' });
       expect(checkbox).toHaveProperty('checked', false);
       expect(
@@ -245,6 +246,60 @@ describe('trait offer editor entry and dialog', () => {
       application.dispose();
     },
   );
+
+  it('opens a fresh god offer unpicked and draws a new unpicked screen on each Start over', async () => {
+    const application = createApplication();
+    const address = createTraitOfferAddress(
+      createIncomingRewardAddress(goldenFBiome, goldenFStartId),
+      'source',
+    );
+    // Swapping the starting god away and back leaves its offer unauthored.
+    const project = ['ZeusUpgrade', 'ApolloUpgrade'].reduce(
+      (current, source) =>
+        applyProjectCommand(current, application.catalog, {
+          kind: 'ReplaceStartingReward',
+          reward: createStartingRewardAddress('Underworld'),
+          value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source } },
+        }),
+      createGoldenFGHIProject(),
+    );
+    application.store.dispatch(authoredProjectReplaced(project));
+    const workspace = application.selectStructuredWorkspace(application.store.getState())!;
+    expect(workspace.interactions.traitOffers.get(semanticAddressKey(address))?.value).toBeNull();
+    const user = userEvent.setup();
+    const view = render(
+      <Provider store={application.store}>
+        <TraitOfferDialog interactions={workspace.interactions} target={address} />
+      </Provider>,
+    );
+    const rows = () =>
+      ['option1', 'option2', 'option3'].map(
+        (option) => screen.queryByLabelText(`${option} trait`)?.textContent,
+      );
+    const picks = () => screen.getAllByRole('radio', { name: 'Selected' }) as HTMLInputElement[];
+    const save = () => screen.getByRole('button', { name: 'Save trait offer' });
+    await screen.findByLabelText('option1 trait');
+    const opened = rows();
+    expect(picks().some((radio) => radio.checked)).toBe(false);
+    expect(save()).toHaveProperty('disabled', true);
+    await user.click(picks()[1]!);
+    await waitFor(() => expect(save()).toHaveProperty('disabled', false));
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await waitFor(() => expect(rows()).not.toEqual(opened));
+    expect(picks().some((radio) => radio.checked)).toBe(false);
+    expect(save()).toHaveProperty('disabled', true);
+    // The same offer opens on the same screen again.
+    view.unmount();
+    render(
+      <Provider store={application.store}>
+        <TraitOfferDialog interactions={workspace.interactions} target={address} />
+      </Provider>,
+    );
+    await screen.findByLabelText('option1 trait');
+    expect(rows()).toEqual(opened);
+    application.dispose();
+  });
 
   it('repairs Stone residual Bridal Glow using the primary boon and preserves both selections on save', async () => {
     const application = createApplication();
@@ -951,6 +1006,14 @@ describe('trait offer editor entry and dialog', () => {
     );
     await user.click(startOver);
     expect(commit).not.toHaveBeenCalled();
+    // The drawn screen holds no pick until the author makes one.
+    const picks = screen.getAllByRole('radio', { name: 'Selected' }) as HTMLInputElement[];
+    expect(picks.some((radio) => radio.checked)).toBe(false);
+    expect(screen.getByRole('button', { name: 'Save trait offer' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await user.click(picks[0]!);
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Save trait offer' })).toHaveProperty(
         'disabled',
@@ -1039,7 +1102,6 @@ describe('trait offer editor entry and dialog', () => {
     expect(dialogFinding(document.body)).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Add option' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Select Fallback Gold' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Offer state' })).toBeNull();
 
     const historyDepth = application.store.getState().projectWorkspace.history!.past.length;
@@ -1285,8 +1347,19 @@ describe('trait offer editor entry and dialog', () => {
       </Provider>,
     );
 
+    // A fresh offer opens on its drawn screen with no row picked and Save waiting on the pick.
+    const picks = (await screen.findAllByRole('radio', { name: 'Selected' })) as HTMLInputElement[];
+    expect(picks.some((radio) => radio.checked)).toBe(false);
+    expect(screen.getByRole('button', { name: 'Save trait offer' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByText('Pick an option')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hex talent layout' })).toBeNull();
+    await userEvent.setup().click(picks[0]!);
     expect(await screen.findByRole('button', { name: 'Hex talent layout' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Lung Hex tree' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: /Hex tree$/ })).toBeTruthy();
+    expect(screen.queryByText('Pick an option')).toBeNull();
     application.dispose();
   });
 

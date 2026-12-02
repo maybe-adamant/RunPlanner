@@ -109,10 +109,33 @@ export async function takeFirstStepItem(user: UserEvent): Promise<string> {
   return label;
 }
 
-/** Saves the dialog a staged verb opened on the value it opened with, taking the verb. */
+/**
+ * Saves the dialog a staged verb opened on the value it opened with, taking the verb; a drawn
+ * offer screen opens with no row picked, so its first row is picked first.
+ */
 export async function saveStaged(user: UserEvent): Promise<void> {
   const dialog = await screen.findByRole('dialog');
+  await pickFirstOfferRow(user, dialog);
   await user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+}
+
+/**
+ * Picks a drawn offer screen's first row that Save takes as is, when the dialog opened with
+ * none picked; a row whose outcome still asks for a choice, such as a target, is passed over.
+ */
+export async function pickFirstOfferRow(user: UserEvent, dialog: HTMLElement): Promise<void> {
+  const rows = within(dialog).queryAllByRole('radio', { name: 'Selected' }) as HTMLInputElement[];
+  if (rows.length === 0 || rows.some((row) => row.checked)) return;
+  const save = within(dialog).getByRole('button', { name: /^Save/ }) as HTMLButtonElement;
+  for (const row of rows) {
+    await user.click(row);
+    try {
+      await waitFor(() => expect(save.disabled).toBe(false), { timeout: 1000 });
+      return;
+    } catch {
+      // This row's outcome is unfinished; try the next.
+    }
+  }
 }
 
 /** The open verb picker's options by name, the selected one marked with a check. */
@@ -146,7 +169,9 @@ export async function takeMysteryBox(
   const taken = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
   await user.click(option);
   // The god's offer opens once its stage is read, after the picker closes.
-  await user.click(await screen.findByRole('button', { name: /^Save/ }));
+  const save = await screen.findByRole('button', { name: /^Save/ });
+  await pickFirstOfferRow(user, await screen.findByRole('dialog'));
+  await user.click(save);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   return taken;
 }
@@ -175,7 +200,9 @@ export async function changeMysteryGod(
       : screen.getByRole('option', { name: god });
   if (option === undefined) throw new Error('The Mystery Box has no other open god');
   await user.click(option);
-  await user.click(await screen.findByRole('button', { name: /^Save/ }));
+  const save = await screen.findByRole('button', { name: /^Save/ });
+  await pickFirstOfferRow(user, await screen.findByRole('dialog'));
+  await user.click(save);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
 

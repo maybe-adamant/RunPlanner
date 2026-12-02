@@ -15,7 +15,7 @@ import {
 } from '@run-planner/test-fixtures/fresh-file';
 import { renderPlannerForInteraction } from '../fixtures/renderPlanner';
 import { expandDoors } from '@planner-test/support/biome-workbench';
-import { takeLive } from '@planner-test/support/live-row';
+import { pickFirstOfferRow, takeLive } from '@planner-test/support/live-row';
 
 afterEach(() => {
   cleanup();
@@ -97,6 +97,7 @@ describe('Fresh File product loop', () => {
     const traits = within(await screen.findByRole('listbox')).getAllByRole('option');
     expect(traits.map((option) => option.textContent)).toEqual(['✓Nova Strike']);
     await user.keyboard('{Escape}');
+    await pickFirstOfferRow(user, dialog);
     await user.click(within(dialog).getByRole('button', { name: 'Save trait offer' }));
     const apolloOffer = () => {
       const state = occurrences()[1]?.state;

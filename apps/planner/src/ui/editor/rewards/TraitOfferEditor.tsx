@@ -168,6 +168,8 @@ export function TraitOfferEditor({
   return (
     <TraitOfferEditorShell
       initialValue={initialValue}
+      // A suggested screen is the game's rows only; the author picks among them.
+      initialSelectionPending={interaction.value === null && initialValue.kind === 'traits'}
       initialView={initialView}
       interaction={interaction}
       key={traitOfferRevision(interaction)}

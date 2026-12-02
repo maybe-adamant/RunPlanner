@@ -31,7 +31,12 @@ import { stagedEditOpened } from '@planner/state/editorSessionSlice';
 import { authoredProjectUndoRequested } from '@planner/state/projectWorkspaceSlice';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { withoutRoomActionOrder } from '@planner-test/support/gallery/galleryCase';
-import { liveChip, stepSentence, takeLive } from '@planner-test/support/live-row';
+import {
+  liveChip,
+  pickFirstOfferRow,
+  stepSentence,
+  takeLive,
+} from '@planner-test/support/live-row';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
 
 afterEach(cleanup);
@@ -717,6 +722,7 @@ describe('Timeline verb picker', () => {
     const dialog = await screen.findByRole('dialog');
     // Nothing is published while the offer is open.
     expect(present(view)).toBe(before);
+    await pickFirstOfferRow(view.user, dialog);
     await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(edits(view)).toBe(count + 1));
     expect(screen.getByRole('button', { name: /^How to take .+: Collect$/ })).toBeTruthy();
@@ -769,6 +775,7 @@ describe('Timeline verb picker', () => {
     const dialog = await screen.findByRole('dialog');
     // Nothing is published while the god's offer is open.
     expect(present(view)).toBe(before);
+    await pickFirstOfferRow(view.user, dialog);
     await view.user.click(within(dialog).getByRole('button', { name: /^Save/ }));
     await waitFor(() => expect(edits(view)).toBe(count + 1));
     const box = present(view)

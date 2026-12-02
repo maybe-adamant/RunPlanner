@@ -190,6 +190,15 @@
   white-space: nowrap;
 }
 
+.editor-dialog-prompt {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .editor-dialog-finding-more {
   color: var(--muted);
   flex: none;

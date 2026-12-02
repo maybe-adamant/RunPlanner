@@ -9,6 +9,7 @@ import type {
 import {
   TRAIT_OPTION_KEYS,
   optionIndex,
+  semanticAddressKey,
   type AuthoredTraitOffer,
   type AuthoredTraitOfferTraits,
   type TraitOfferAddress,
@@ -134,8 +135,14 @@ export function bindTraitOfferInteractions(input: {
         return Object.freeze({ label: trait.label, value: trait.key });
       }),
     );
-    const startingOutcome = () =>
-      candidates.traitOfferStartingOutcome(control.address, control.giver.key);
+    // Each offer draws its own screen; a later draw seeds on top of the offer's own key.
+    const ownSeed = semanticAddressKey(control.address);
+    const startingOutcome = (draw = 0) =>
+      candidates.traitOfferStartingOutcome(
+        control.address,
+        control.giver.key,
+        draw === 0 ? ownSeed : `${ownSeed}#${draw}`,
+      );
     const chaosInteraction = bindChaosOfferInteraction({ catalog, candidates, control });
     const load = (value = control.offer ?? startingOutcome()) =>
       value === undefined ? Object.freeze([]) : candidates.traitOffer(control.address, value);
@@ -233,12 +240,15 @@ export function bindTraitOfferInteractions(input: {
               pickIntent: pickIntentFor(control.address, control.offer),
             }),
         value: control.offer,
-        // A reached offer with no authored value also needs a representable start.
+        // A reached offer with no authored value also needs a representable start;
+        // a seeded draw exists exactly when the unseeded start does.
         contextReached:
           control.contextReached &&
           (control.offer !== null ||
-            (chaosInteraction?.startingDraft() ?? startingOutcome()) !== undefined),
-        traitOfferStartingOutcome: startingOutcome,
+            (chaosInteraction?.startingDraft() ??
+              candidates.traitOfferStartingOutcome(control.address, control.giver.key)) !==
+              undefined),
+        traitOfferStartingOutcome: (draw?: number) => startingOutcome(draw),
         appendTraitOfferDraft: (value: AuthoredTraitOffer) =>
           candidates.appendTraitOfferDraft(control.address, value),
         removeTraitOfferDraft: (value: AuthoredTraitOfferTraits) =>

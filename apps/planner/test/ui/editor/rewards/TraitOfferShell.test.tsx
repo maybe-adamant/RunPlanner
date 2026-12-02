@@ -110,6 +110,58 @@ describe('ordinary offer shell', () => {
     },
   );
 
+  it("withholds the selected row's outcome findings until a row is picked", async () => {
+    const user = userEvent.setup();
+    const application = createApplication();
+    application.store.dispatch(authoredProjectReplaced(createGoldenFGHIProject()));
+    const workspace = application.selectStructuredWorkspace(application.store.getState())!;
+    const base = [...workspace.interactions.traitOffers.values()].find(
+      (entry) => entry.giver.providerKind === 'olympian' && entry.value?.kind === 'traits',
+    )!;
+    const start = base.value as AuthoredTraitOfferTraits;
+    const interaction: WorkspaceTraitOfferInteraction = {
+      ...base,
+      value: null,
+      traitOfferStartingOutcome: () => start,
+      load: (value = start) => [
+        {
+          value,
+          evaluation: {
+            kind: 'traitOffer',
+            result: {
+              supported: false,
+              assessments: [],
+              effectiveLevels: [],
+              persephoneLevelBonusMaximums: [],
+              persephoneBaseLevels: [],
+              jeweledPomLevels: [],
+              findings: [{ code: 'circeResolutionMissing' }],
+            },
+          },
+        },
+      ],
+    };
+    render(
+      <Provider store={application.store}>
+        <HeaderDialog>
+          <TraitOfferEditor
+            address={interaction.owner}
+            interactions={{
+              ...workspace.interactions,
+              traitOffers: new Map([[interaction.key, interaction]]),
+            }}
+          />
+        </HeaderDialog>
+      </Provider>,
+    );
+    await screen.findByLabelText('option1 trait');
+    expect(dialogFinding(document.body)).toBeUndefined();
+    expect(screen.getByText('Pick an option')).toBeTruthy();
+    await user.click(screen.getAllByRole('radio', { name: 'Selected' })[0]!);
+    await waitFor(() => expect(dialogFinding(document.body)).toBeDefined());
+    application.dispose();
+  });
+
   it('repairs a real ordinary draft through short and Gold states without composition locking', async () => {
     const user = userEvent.setup();
     const application = createApplication();

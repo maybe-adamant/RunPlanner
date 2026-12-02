@@ -33,6 +33,8 @@ export function TraitOfferOrdinaryOption({
   rarifySupported,
   rarifySource,
   pickless = false,
+  noneSelected = false,
+  onPick,
   readOnly = false,
   headerAction,
   value,
@@ -55,6 +57,10 @@ export function TraitOfferOrdinaryOption({
   readonly rarifySource?: TraitOfferRarifySource;
   /** A screen rerolled away: its rows and Rarify clicks, with no pick or Persephone roll. */
   readonly pickless?: boolean;
+  /** No row is picked yet, whatever the draft's selection holds. */
+  readonly noneSelected?: boolean;
+  /** Takes the draft this row's pick makes; edits other than the pick go to `onUpdate`. */
+  readonly onPick?: (value: AuthoredTraitOfferTraits) => void;
   /** Shows the row's values without editing them. */
   readonly readOnly?: boolean;
   /** A control at the right end of the option's header line, such as Reject. */
@@ -182,7 +188,9 @@ export function TraitOfferOrdinaryOption({
       }}
       onSelectTrait={selectTrait}
       onSelectedChange={() =>
-        onUpdate(withSelectedHexDefault(Object.freeze({ ...value, selectedOptionKey: optionKey })))
+        (onPick ?? onUpdate)(
+          withSelectedHexDefault(Object.freeze({ ...value, selectedOptionKey: optionKey })),
+        )
       }
       onTraitOpenChange={(open) => {
         if (open) controller.activate(loadable);
@@ -207,7 +215,7 @@ export function TraitOfferOrdinaryOption({
             replacedTraitLabel: interaction.traitLabel(replacedTraitKey),
           })}
       levelLine={!spellOffer && interaction.giver.providerKind === 'olympian'}
-      selected={value.selectedOptionKey === optionKey}
+      selected={!noneSelected && value.selectedOptionKey === optionKey}
       selectedDisabled={rejected}
       selectedLabel={rejected ? 'Blocked by Rejected' : 'Selected'}
       selectedName={`${semanticAddressKey(interaction.owner)}-selected`}

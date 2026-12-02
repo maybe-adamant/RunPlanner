@@ -20,6 +20,7 @@ import {
 import {
   projectTraitOfferFeedback,
   projectTraitOfferState,
+  withoutSelectedOutcomeFindings,
   type TraitOfferOptionFeedback,
 } from '@planner/projections/rewards/traitProjection';
 import { type WorkspaceTraitOfferInteraction } from '@planner/projections/structured-workspace';
@@ -92,7 +93,11 @@ function levelSourceProps(option: TraitOfferOptionFeedback | undefined): {
   };
 }
 
+/** Further draws Start over tries for a screen unlike the current one. */
+const START_OVER_ATTEMPTS = 8;
+
 export function TraitOfferEditorShell({
+  initialSelectionPending = false,
   initialValue,
   initialView,
   interaction,
@@ -100,6 +105,8 @@ export function TraitOfferEditorShell({
   onCommit,
   onReset,
 }: {
+  /** The opened draft is a suggested screen whose rows the author has not picked from. */
+  readonly initialSelectionPending?: boolean;
   readonly initialValue: AuthoredTraitOffer;
   readonly initialView: 'outer' | 'echoLastRunBoon';
   readonly interaction: WorkspaceTraitOfferInteraction;
@@ -121,6 +128,10 @@ export function TraitOfferEditorShell({
     return Object.freeze({ interaction, loadable, value: initialValue });
   });
   const value = draft.value;
+  // Dialog-only: whether a suggested screen still awaits its pick, and its draw.
+  const [selectionPending, setSelectionPending] = useState(initialSelectionPending);
+  const [draw, setDraw] = useState(0);
+  const unpicked = selectionPending && value.kind === 'traits';
   const loadable = useMemo(
     () =>
       draft.interaction === interaction ? draft.loadable : traitOfferLoadable(interaction, value),
@@ -152,8 +163,14 @@ export function TraitOfferEditorShell({
   const earlierReadOnly = earlierIndex !== undefined && editingScreen !== earlierIndex;
   const routeEntries = useDialogFindingEntries(undefined, tabbed ? activeScreen : undefined);
   const loaded = controller.observe(loadable);
-  const candidate = loaded.result?.[0];
-  const support = candidateSupport(candidate);
+  const judged = loaded.result?.[0];
+  const support = candidateSupport(judged);
+  // Until a row is picked, the draft shows only what the engine says about its screen.
+  const candidate = unpicked ? withoutSelectedOutcomeFindings(judged) : judged;
+  const withheldFindings =
+    judged?.evaluation.kind === 'traitOffer' && candidate?.evaluation.kind === 'traitOffer'
+      ? judged.evaluation.result.findings.length - candidate.evaluation.result.findings.length
+      : 0;
   const earlierTraitScreen =
     rowBase !== undefined && earlierIndex !== undefined
       ? (earlierScreens[earlierIndex] as AuthoredRerolledTraitScreen | null)
@@ -186,7 +203,7 @@ export function TraitOfferEditorShell({
     feedback.contextMessage ??
     (support !== 'impossible'
       ? undefined
-      : (candidateFindings?.length ?? 0) === 0
+      : (candidateFindings?.length ?? 0) + withheldFindings === 0
         ? 'This offer is unavailable in the current route context.'
         : activeScreen === 'final'
           ? earlierScreenFixLine(markedScreens)
@@ -221,14 +238,10 @@ export function TraitOfferEditorShell({
   // The row stays mounted whenever its domain exists; evaluation alone enables it.
   const rejectedBlockInactive =
     rejectedBlock !== undefined && !rejectedBlock.required && !rejectedBlock.needsRepair;
-  const recoveryDraft =
-    support !== 'impossible'
-      ? undefined
-      : value.kind === 'traits' || value.kind === 'fallbackGold'
-        ? interaction.traitOfferStartingOutcome?.()
-        : value.kind === 'chaos'
-          ? interaction.chaos?.startingDraft()
-          : undefined;
+  const chaosRecoveryDraft =
+    support === 'impossible' && value.kind === 'chaos'
+      ? interaction.chaos?.startingDraft()
+      : undefined;
   const ordinary =
     interaction.giver.providerKind === 'olympian' || interaction.giver.providerKind === 'hermes';
   const appendedDraft = ordinary ? interaction.appendTraitOfferDraft?.(value) : undefined;
@@ -328,11 +341,38 @@ export function TraitOfferEditorShell({
         ))}
       </div>
     );
+  // A drawn screen awaits a fresh pick.
+  const suggest = (next: AuthoredTraitOffer, nextDraw: number): void => {
+    updateValue(next);
+    setDraw(nextDraw);
+    setSelectionPending(next.kind === 'traits');
+  };
+  const startingOutcome = interaction.traitOfferStartingOutcome;
+  // Each press draws the offer's next screen, passing over draws that repeat the current rows.
+  const startOver =
+    value.kind === 'chaos'
+      ? chaosRecoveryDraft === undefined
+        ? undefined
+        : () => suggest(chaosRecoveryDraft, 0)
+      : startingOutcome === undefined
+        ? undefined
+        : () => {
+            const rows = (offer: AuthoredTraitOffer) =>
+              draftValueIdentity(offer.kind === 'traits' ? offer.options : offer.kind);
+            const current = rows(value);
+            for (let next = draw + 1; next <= draw + START_OVER_ATTEMPTS; next += 1) {
+              const drawn = startingOutcome(next);
+              if (drawn === undefined) continue;
+              if (next < draw + START_OVER_ATTEMPTS && rows(drawn) === current) continue;
+              suggest(drawn, next);
+              return;
+            }
+          };
   const recoveryAction =
-    recoveryDraft === undefined ? undefined : (
+    startOver === undefined ? undefined : (
       <button
-        className="quiet-action action-compact trait-offer-start-over"
-        onClick={() => updateValue(recoveryDraft)}
+        className={`quiet-action action-compact${support === 'impossible' ? ' trait-offer-start-over' : ''}`}
+        onClick={startOver}
         type="button"
       >
         Start over
@@ -390,7 +430,7 @@ export function TraitOfferEditorShell({
         earlierScreens.map((current, at) => (at === index ? screen : current)),
       ),
     );
-  const unsaveable = support === 'impossible' || !selectedOutcomeComplete;
+  const unsaveable = support === 'impossible' || unpicked || !selectedOutcomeComplete;
   const staged = useStaged();
   const save = {
     disabled:
@@ -405,7 +445,7 @@ export function TraitOfferEditorShell({
     ...optionIssues,
   ];
   const issues: readonly (readonly [string, string])[] =
-    draftIssues.length > 0 || !unsaveable
+    draftIssues.length > 0 || !unsaveable || unpicked
       ? draftIssues
       : [
           [
@@ -413,6 +453,7 @@ export function TraitOfferEditorShell({
             selectedOutcomeComplete ? 'Unavailable here' : 'Finish the selected outcome',
           ],
         ];
+  const prompt = unpicked ? { prompt: 'Pick an option' } : {};
   // Rejected marks one blockable row while the curse acts on this offer.
   const rejectToggle = (
     screen: AuthoredTraitOfferTraits,
@@ -560,6 +601,7 @@ export function TraitOfferEditorShell({
           }
           issues={issues}
           notes={notes}
+          {...prompt}
           options={null}
           shapeActions={
             ordinary && screenValue !== undefined ? (
@@ -613,6 +655,11 @@ export function TraitOfferEditorShell({
                       headerAction={rejectToggle(value, updateValue, optionKey, false)}
                       index={index}
                       interaction={interaction}
+                      noneSelected={unpicked}
+                      onPick={(next) => {
+                        setSelectionPending(false);
+                        updateValue(next);
+                      }}
                       onUpdate={updateValue}
                       optionKey={optionKey}
                       rejected={value.rejectedOptionKey === optionKey}
@@ -631,19 +678,21 @@ export function TraitOfferEditorShell({
             </>
           }
           selectedOutcome={
-            <TraitOfferSelectedOutcome
-              {...(() => {
-                const acquiredRarity = effectiveRarity(value.selectedOptionKey);
-                return acquiredRarity === undefined ? {} : { acquiredRarity };
-              })()}
-              interaction={interaction}
-              echoLastRunBoonOpen={view === 'echoLastRunBoon'}
-              onFeedback={reportOutcomeFeedback}
-              onOpenEchoLastRunBoon={() => setView('echoLastRunBoon')}
-              onTreeReset={setTreeReset}
-              onUpdate={updateValue}
-              value={value}
-            />
+            unpicked ? undefined : (
+              <TraitOfferSelectedOutcome
+                {...(() => {
+                  const acquiredRarity = effectiveRarity(value.selectedOptionKey);
+                  return acquiredRarity === undefined ? {} : { acquiredRarity };
+                })()}
+                interaction={interaction}
+                echoLastRunBoonOpen={view === 'echoLastRunBoon'}
+                onFeedback={reportOutcomeFeedback}
+                onOpenEchoLastRunBoon={() => setView('echoLastRunBoon')}
+                onTreeReset={setTreeReset}
+                onUpdate={updateValue}
+                value={value}
+              />
+            )
           }
           shapeActions={
             ordinary ? (
@@ -661,8 +710,9 @@ export function TraitOfferEditorShell({
           }
           issues={issues}
           notes={notes}
+          {...prompt}
           recovery={recoveryAction}
-          {...(treeReset === undefined
+          {...(treeReset === undefined || unpicked
             ? {}
             : {
                 headerReset: {
