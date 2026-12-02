@@ -1086,6 +1086,39 @@ describe('run record builder', () => {
     ]);
   });
 
+  it("records a restored Hub board's entry door offers, which its previous stay left with", () => {
+    const board = {
+      exitDoors: [
+        { door: 101, room: 'N_Combat02' },
+        { door: 102, room: 'N_Combat14' },
+      ],
+      offeredRewards: {
+        '101': { type: 'Boon', lootName: 'ZeusUpgrade' },
+        '102': { type: 'RoomMoneyDrop' },
+      },
+    };
+    const doors = [
+      { door: 101, room: 'N_Combat02', reward: { type: 'Boon', lootName: 'ZeusUpgrade' } },
+      { door: 102, room: 'N_Combat14', reward: { type: 'RoomMoneyDrop' } },
+    ];
+    const record = buildRunRecord([
+      // The first stay's board is generated after its entry save: no offers yet.
+      save({ history: [], current: room('N_Hub', { exitDoors: board.exitDoors }) }),
+      save({
+        history: ['N_Hub'],
+        current: room('N_Combat02'),
+        departure: room('N_Hub', board),
+      }),
+      save({
+        history: ['N_Hub', 'N_Combat02'],
+        current: room('N_Hub', board),
+        departure: room('N_Combat02', board),
+      }),
+    ]);
+    expect(record.rooms.map((entry) => entry.entry?.doors)).toEqual([undefined, undefined, doors]);
+    expect(record.rooms[0]?.doors).toEqual(doors);
+  });
+
   it("charges a revisit only its own growth of the room's screen rerolls", () => {
     // The Well was rerolled once on the first visit and twice more on the revisit: 2 + 3 spent.
     const combat = (timesVisited: number, spentRerolls: Record<string, number>) =>

@@ -702,6 +702,7 @@ function roomEntry(value: unknown, label: string): RunRecordRoomEntry {
     record,
     [],
     [
+      'doors',
       'traits',
       'lostTraits',
       'keepsake',
@@ -732,6 +733,11 @@ function roomEntry(value: unknown, label: string): RunRecordRoomEntry {
     return result;
   };
   return Object.freeze({
+    ...optional(record, 'doors', label, (entry, path) => {
+      const doors = list(entry, path, door, 64);
+      if (doors.length === 0) fail(`${path} must not be empty`);
+      return doors;
+    }),
     ...optional(record, 'traits', label, heldTraits),
     ...optional(record, 'lostTraits', label, sortedNames),
     ...optional(record, 'keepsake', label, text),

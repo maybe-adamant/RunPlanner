@@ -233,6 +233,12 @@ export interface RunRecordRoom {
  */
 export interface RunRecordRoomEntry {
   /**
+   * Exit doors the entry save already offers, by native door id: a restored
+   * N Hub board keeps the offers its previous stay left with. Absent when the
+   * entry save offers none, and in a record made before it was read.
+   */
+  readonly doors?: readonly RunRecordDoor[];
+  /**
    * `Hero.Traits` by name, each the first instance the game's trait queries
    * resolve, where it differs from the previous room's entry save; the first
    * room holds every trait.
