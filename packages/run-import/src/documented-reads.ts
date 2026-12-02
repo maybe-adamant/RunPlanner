@@ -88,17 +88,6 @@ export class DocumentedReads {
   // Named earlier reads.
 
   /**
-   * The Hub board stay before a restored one: a restored stay's press starts
-   * from the slot offer that stay saved, which the restored stay's own save
-   * no longer shows.
-   */
-  previousBoardStay(roomIndex: number): RoomView | undefined {
-    const boards = this.occurrences.boardVisits(this.occurrences.biomeOfRoom[roomIndex] ?? '');
-    const previous = boards.filter((board) => board < roomIndex).at(-1);
-    return previous === undefined ? undefined : this.view.room(previous);
-  }
-
-  /**
    * The doors of a Hub's first board stay: they hold each main room's first
    * reward draw, which a later stay's press redraws.
    */

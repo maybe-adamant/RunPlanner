@@ -75,7 +75,6 @@ describe('the run import room fence', () => {
       Object.fromEntries([...callers].sort(([left], [right]) => left.localeCompare(right))),
     ).toEqual({
       firstBoardDoors: ['rewards.ts'],
-      previousBoardStay: ['rerolls.ts'],
       room: ['import.ts'],
       trialScreens: ['rewards.ts'],
       visits: ['import.ts'],

@@ -85,11 +85,10 @@ answered by its side rooms' facts:
 
 Any other read past a room is named for its need:
 
-| Read                                | Need                                                                                            |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| A restored Hub stay's previous stay | Its presses start from the slot offers that stay saved                                          |
-| A Hub's first board stay's doors    | They hold every main room's first reward draw, which a later stay's press redraws               |
-| A Trial's first screen, read ahead  | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
+| Read                               | Need                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A Hub's first board stay's doors   | They hold every main room's first reward draw, which a later stay's press redraws               |
+| A Trial's first screen, read ahead | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
 
 An architecture test admits whole-record access only in the walk, the
 module holding these reads, the record codec, the room view, occurrence

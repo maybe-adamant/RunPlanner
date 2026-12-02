@@ -19,7 +19,7 @@ import {
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import { hubStaysForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
-import type { RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordDoor, RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import type { RoomView } from './room-view';
 import { authoredOccurrence, recordHubStay } from './occurrences';
@@ -432,24 +432,24 @@ function prependAssigned(
 /**
  * Places one press of a restored Hub stay. Its board was assigned before the
  * bracket, so the stores lose only what the press drew: the slot whose door
- * the previous Hub visit saved with another offer and this visit with one of
- * that type takes it. The slot shows the earlier offer as the stay begins and
- * the press draws the later one.
+ * the stay entered with another offer and left with one of that type takes
+ * it. The slot shows the entry offer as the stay begins and the press draws
+ * the later one.
  */
 function placeRestoredHubPress(
   context: RunImportContext,
   targets: readonly PressTarget[],
-  visits: { readonly previous: RunRecordRoom; readonly current: RunRecordRoom },
+  doors: { readonly entered: readonly RunRecordDoor[]; readonly left: readonly RunRecordDoor[] },
   drawn: Replaced,
 ): boolean {
-  const offerAt = (room: RunRecordRoom, door: number) =>
-    recordedOffer(context.catalog, room.doors.find((candidate) => candidate.door === door)?.reward);
+  const offerAt = (offered: readonly RunRecordDoor[], door: number) =>
+    recordedOffer(context.catalog, offered.find((candidate) => candidate.door === door)?.reward);
   const same = (left: ResolvedRewardOffer, right: ResolvedRewardOffer) =>
     JSON.stringify(left) === JSON.stringify(right);
   for (const target of targets) {
     if (target.hubDoor === undefined || target.pressedInStay?.() === true) continue;
-    const before = offerAt(visits.previous, target.hubDoor);
-    const after = offerAt(visits.current, target.hubDoor);
+    const before = offerAt(doors.entered, target.hubDoor);
+    const after = offerAt(doors.left, target.hubDoor);
     if (
       before === undefined ||
       after === undefined ||
@@ -478,7 +478,7 @@ function placeRestoredHubPress(
  * are not saved; the stores' loss gives the replaced rewards. Each is
  * prepended, in store and declaration order, to the first door in the stay's
  * order that the engine accepts; a restored stay's loss is what its presses
- * drew, placed by the board doors its visits saved. Several multisets or
+ * drew, placed by the board doors it entered and left with. Several multisets or
  * doors the stores explain are judged at the next entry save: the first
  * accepted is placed, and the placement is an assumption.
  */
@@ -497,7 +497,6 @@ export function importRerolls(context: RunImportContext): void {
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const { hub, stay } = hubStay;
-  const previousStay = context.documented.previousBoardStay(roomIndex);
   const targets = hubPressTargets(context, biome, hub, stay);
   const record = { roomIndex, visit: 0 };
   const unsupported = (count: number) => {
@@ -515,19 +514,16 @@ export function importRerolls(context: RunImportContext): void {
     unsupported(recorded);
     return;
   }
-  // A restored stay's presses follow its saved doors; the first stay's owners are searched
-  // against the saved stores.
+  // A restored stay's presses follow the doors it entered and left with; the first stay's
+  // owners are searched against the saved stores.
   const restored = stay > 0;
+  const entered = room.entry?.doors;
   const searchOwners = !restored && targets.length > 1;
   const place = (replaced: readonly Replaced[], assignment?: OwnerAssignment) =>
     restored
-      ? replaced.every((entry) =>
-          placeRestoredHubPress(
-            context,
-            targets,
-            { previous: previousStay!.room, current: room },
-            entry,
-          ),
+      ? entered !== undefined &&
+        replaced.every((entry) =>
+          placeRestoredHubPress(context, targets, { entered, left: room.doors }, entry),
         )
       : assignment === undefined
         ? replaced.every((entry) => prependReplaced(context, targets, entry))
