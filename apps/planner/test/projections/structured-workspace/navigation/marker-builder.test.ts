@@ -58,7 +58,7 @@ describe('structured workspace marker destination builder', () => {
       biome,
       createOccurrenceId('redirected-trait-reward'),
     );
-    const trait = value.emitter.marker(createTraitOfferAddress(reward, 'chosenSource'));
+    const trait = value.emitter.marker(createTraitOfferAddress(reward, 'lootA'));
     const hub = value.emitter.marker(biome, 'hub-node');
 
     value.emitter.redirectTo(trait, hub, 'hub-node');

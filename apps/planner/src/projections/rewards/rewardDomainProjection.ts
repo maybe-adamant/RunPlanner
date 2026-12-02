@@ -123,40 +123,28 @@ function payloadDomain(
     ),
   ];
   const selectedPair = selected.payload?.kind === 'DevotionPair' ? selected.payload : undefined;
-  const chosenSources = values.map((source) => {
-    let witnesses: readonly ResolvedRewardOffer[] = selectedOffers.filter(
-      (candidate) =>
-        candidate.payload?.kind === 'DevotionPair' && candidate.payload.gods[0] === source,
-    );
-    if (source === selectedPair?.gods[0]) {
-      witnesses = appendUnique(witnesses, selected);
-    }
-    const preferred =
-      selectedPair === undefined
-        ? undefined
-        : {
-            rewardType: selected.rewardType,
-            payload: {
-              kind: 'DevotionPair' as const,
-              gods: [source, selectedPair.gods[1]] as const,
-            },
-          };
-    return option(source, witnesses, source === selectedPair?.gods[0] ? selected : preferred);
-  });
-  const spurnedSources = values
-    .filter((source) => source !== selectedPair?.gods[0] || source === selectedPair?.gods[1])
-    .map((source) => {
-      let witnesses: readonly ResolvedRewardOffer[] = selectedOffers.filter(
-        (candidate) =>
-          candidate.payload?.kind === 'DevotionPair' &&
-          candidate.payload.gods[0] === selectedPair?.gods[0] &&
-          candidate.payload.gods[1] === source,
-      );
-      if (source === selectedPair?.gods[1]) {
-        witnesses = appendUnique(witnesses, selected);
-      }
-      return option(source, witnesses, source === selectedPair?.gods[1] ? selected : undefined);
+  // A pair is unordered: each god's witnesses are the complete pairs holding it.
+  const holding = (...gods: readonly string[]) =>
+    selectedOffers.filter((candidate) => {
+      const payload = candidate.payload;
+      return payload?.kind === 'DevotionPair' && gods.every((god) => payload.gods.includes(god));
     });
+  const chosenSources = values.map((source) =>
+    option(source, holding(source), source === selectedPair?.gods[0] ? selected : undefined),
+  );
+  const first = selectedPair?.gods[0];
+  const spurnedSources =
+    first === undefined
+      ? []
+      : values
+          .filter((source) => source !== first && holding(first, source).length > 0)
+          .map((source) =>
+            option(
+              source,
+              holding(first, source),
+              source === selectedPair?.gods[1] ? selected : undefined,
+            ),
+          );
   return Object.freeze({
     kind: 'distinctPair',
     chosenSources: Object.freeze(chosenSources),

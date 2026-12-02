@@ -104,37 +104,60 @@ function payloadOptions(
     };
   }
   const selectedPair = selected?.payload?.kind === 'DevotionPair' ? selected.payload : undefined;
+  // A pair is unordered and assessed as a set; each candidate is offered
+  // under either god, reoriented so the pair keeps the order picked.
+  const oriented = candidates.flatMap((candidate) => {
+    const payload = candidate.value.payload;
+    if (payload?.kind !== 'DevotionPair') return [];
+    const [left, right] = payload.gods;
+    const as = (first: string, second: string) => ({
+      first,
+      second,
+      candidate: Object.freeze({
+        evaluation: candidate.evaluation,
+        value: Object.freeze({
+          ...candidate.value,
+          payload: Object.freeze({ kind: 'DevotionPair' as const, gods: [first, second] as const }),
+        }),
+      }),
+    });
+    return [as(left, right), as(right, left)];
+  });
   if (step === 'spurned') {
     if (selectedPair === undefined) return { mode: 'exact', options: Object.freeze([]) };
+    const seen = new Set<string>();
     return {
       mode: 'exact',
       options: Object.freeze(
-        candidates.flatMap((candidate): readonly ProjectedRewardDomainOption[] =>
-          candidate.value.payload?.kind !== 'DevotionPair' ||
-          candidate.value.payload.gods[0] !== selectedPair.gods[0]
-            ? []
-            : [
-                Object.freeze({
-                  evaluation: candidate.evaluation,
-                  key: candidate.value.payload.gods[1],
-                  offer: candidate.value,
-                  offerEvaluation: candidate.evaluation,
-                  supportingOffer: candidate.value,
-                  witnesses: Object.freeze([candidate.value]),
-                }),
-              ],
-        ),
+        oriented.flatMap(({ first, second, candidate }): readonly ProjectedRewardDomainOption[] => {
+          if (first !== selectedPair.gods[0] || seen.has(second)) return [];
+          seen.add(second);
+          return [
+            Object.freeze({
+              evaluation: candidate.evaluation,
+              key: second,
+              offer: candidate.value,
+              offerEvaluation: candidate.evaluation,
+              supportingOffer: candidate.value,
+              witnesses: Object.freeze([candidate.value]),
+            }),
+          ];
+        }),
       ),
     };
   }
   const grouped = new Map<string, ProjectedRewardDomain['offers'][number][]>();
-  for (const candidate of candidates) {
-    if (candidate.value.payload?.kind !== 'DevotionPair') {
+  for (const { first, second, candidate } of oriented) {
+    const group = grouped.get(first) ?? [];
+    if (
+      group.some(
+        (entry) =>
+          entry.value.payload?.kind === 'DevotionPair' && entry.value.payload.gods[1] === second,
+      )
+    )
       continue;
-    }
-    const group = grouped.get(candidate.value.payload.gods[0]) ?? [];
     group.push(candidate);
-    grouped.set(candidate.value.payload.gods[0], group);
+    grouped.set(first, group);
   }
   return {
     mode: 'aggregate',

@@ -2988,7 +2988,7 @@ export const galleryCases: readonly GalleryCase[] = [
     label: 'Room stopped at its encounter end: a boon it cannot offer, later rows waiting',
     shows: ['stop at a row', 'Not reached yet', 'no Doors open'],
     project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
-    commands: [unofferableRarity('O', 'surface-o-devotion', 'spurnedSource')],
+    commands: [unofferableRarity('O', 'surface-o-devotion', 'remainingGod')],
     target: room('O', 'surface-o-devotion'),
   },
   {
@@ -2997,7 +2997,7 @@ export const galleryCases: readonly GalleryCase[] = [
     label: 'Room stopped at its encounter end, its waiting rows opened',
     shows: ['stop at a row', 'Not reached yet opened'],
     project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
-    commands: [unofferableRarity('O', 'surface-o-devotion', 'spurnedSource')],
+    commands: [unofferableRarity('O', 'surface-o-devotion', 'remainingGod')],
     target: room('O', 'surface-o-devotion'),
   },
   {
@@ -3005,7 +3005,7 @@ export const galleryCases: readonly GalleryCase[] = [
     label: 'Room stopped before its encounter: the first pickup cannot be offered',
     shows: ['stop at a row', 'Not reached yet', 'no encounter banners'],
     project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
-    commands: [unofferableRarity('O', 'surface-o-devotion', 'chosenSource')],
+    commands: [unofferableRarity('O', 'surface-o-devotion', 'lootA')],
     target: room('O', 'surface-o-devotion'),
   },
   {
@@ -3086,7 +3086,7 @@ export const galleryCases: readonly GalleryCase[] = [
     label: 'Biome opened with a stop at a Timeline row',
     shows: ['opens on the stop'],
     project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
-    commands: [unofferableRarity('O', 'surface-o-devotion', 'spurnedSource')],
+    commands: [unofferableRarity('O', 'surface-o-devotion', 'remainingGod')],
     target: room('O', 'surface-o-devotion'),
   },
   {

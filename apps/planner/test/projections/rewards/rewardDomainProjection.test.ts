@@ -144,7 +144,7 @@ describe('relational reward domain projection', () => {
     );
   });
 
-  it('aggregates Devotion chosen sources over every complete supported pair', () => {
+  it('aggregates each Devotion god over every complete supported pair holding it', () => {
     const selected = {
       rewardType: 'Devotion',
       payload: {
@@ -192,13 +192,6 @@ describe('relational reward domain projection', () => {
     expect(
       projected.payload.chosenSources.find((option) => option.key === 'ApolloUpgrade'),
     ).toMatchObject({
-      offer: {
-        rewardType: 'Devotion',
-        payload: {
-          kind: 'DevotionPair',
-          gods: ['ApolloUpgrade', 'AresUpgrade'] as const,
-        },
-      },
       offerEvaluation: { kind: 'incomingReward', result: { supported: false } },
       supportingOffer: supportedPair,
       evaluation: { kind: 'incomingReward', result: { supported: true } },

@@ -50,6 +50,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   countedRewardBinding,
+  takenPairRole,
   traitGiverForAcquisitionRole,
 } from '@run-planner/engine/authored-project';
 import {
@@ -210,8 +211,23 @@ function traitOfferControls(
 ): readonly WorkspaceTraitOfferControl[] {
   if (!input.facts.detailsActive) return Object.freeze([]);
   const controls: WorkspaceTraitOfferControl[] = [];
+  const takenRole =
+    owner.kind === 'incomingReward'
+      ? takenPairRole(input.catalog, reward.offer, input.occurrence.roomActions.order)
+      : undefined;
+  const roles = input.catalog.rewards.rewardTypes.byKey[reward.offer.rewardType]?.acquisitionRoles;
   for (const [acquisitionRole, offer] of Object.entries(reward.traitOffersByAcquisitionRole)) {
-    const giverKey = traitGiverForAcquisitionRole(input.catalog, reward.offer, acquisitionRole);
+    // A Trial's remaining god follows the room's pick; a screen kept for the
+    // other god stays its own, and the engine reports the change.
+    const pairRemainder = roles?.byKey[acquisitionRole]?.resolution.kind === 'pairRemainder';
+    const expectedGiverKey = traitGiverForAcquisitionRole(
+      input.catalog,
+      reward.offer,
+      acquisitionRole,
+      takenRole,
+    );
+    if (pairRemainder && offer === null && expectedGiverKey === undefined) continue;
+    const giverKey = pairRemainder && offer !== null ? offer.giverKey : expectedGiverKey;
     if (giverKey === undefined) {
       throw new StructuredWorkspaceProjectionContractError(
         `${semanticAddressKey(owner.address)} has trait role ${acquisitionRole} without an in-scope giver`,
