@@ -388,6 +388,59 @@ describe('schema 104 to 105 migration of a Trial', () => {
       assert.deepEqual(stamp.slice(-2), [chosenSource, spurnedSource].sort());
   });
 
+  // No checked-in or community plan keys a site on the remaining god or holds a pair
+  // outside a room's own offer; these inputs add one each to the real surface-no Trial.
+  it('renames the remaining god in Sea Star and Artificer sites keyed on it', () => {
+    const saved = at104(checkpoint('surface-no'));
+    const [trial] = trialsOf(saved);
+    const owner = encodeURIComponent(
+      JSON.stringify(['incomingReward', 'Surface', 'O', trial.occurrence.occurrenceId]),
+    );
+    const room = JSON.stringify(['occurrence', 'Surface', 'O', trial.occurrence.occurrenceId]);
+    const artificerSite = JSON.stringify([
+      'acquisitionSite',
+      'Surface',
+      'O',
+      room,
+      `artificerSource:${owner}`,
+    ]);
+    trial.occurrence.acquisitionSites = {
+      [`seaStarDuplicate:${owner}:spurnedSource`]: { pickupEntries: { seaStarDuplicate: null } },
+      [artificerSite]: { pickupEntries: { [`artificer:${owner}:spurnedSource`]: null } },
+    };
+    const lifted = trialsOf(step.liftProjectDocument(saved).document)[0].occurrence;
+    assert.deepEqual(lifted.acquisitionSites, {
+      [`seaStarDuplicate:${owner}:remainingGod`]: { pickupEntries: { seaStarDuplicate: null } },
+      [artificerSite]: { pickupEntries: { [`artificer:${owner}:remainingGod`]: null } },
+    });
+  });
+
+  it('lifts a pair held by a site entry’s own offer and by a route door', () => {
+    const saved = at104(checkpoint('surface-no'));
+    const [trial] = trialsOf(saved);
+    const { chosenSource, spurnedSource } = trial.reward.offer.payload;
+    trial.occurrence.acquisitionSites = {
+      copy: {
+        pickupEntries: {
+          copy: { offer: structuredClone(trial.reward.offer), traitOffersByAcquisitionRole: {} },
+        },
+      },
+    };
+    const lifted = trialsOf(step.liftProjectDocument(saved).document)[0].occurrence;
+    assert.deepEqual(lifted.acquisitionSites.copy.pickupEntries.copy.offer.payload, {
+      kind: 'DevotionPair',
+      gods: [chosenSource, spurnedSource],
+    });
+    // Underworld F's Trial is an ordinary combat room's counted door offer.
+    const door = trialsOf(at104(checkpoint('underworld-f-trait-order-checks')))[0];
+    assert.equal(door.occurrence.state.kind, 'counted');
+    const doorLifted = trialsOf(migrate(at104(checkpoint('underworld-f-trait-order-checks'))))[0];
+    assert.deepEqual(doorLifted.reward.offer.payload.gods, [
+      door.reward.offer.payload.chosenSource,
+      door.reward.offer.payload.spurnedSource,
+    ]);
+  });
+
   it('keeps a plan with no Trial as it was, apart from its version', () => {
     const current = checkpoint('underworld-fg');
     assertSameDocument(migrate({ ...current, schemaVersion: 104, schemaRevision: 11 }), current);
