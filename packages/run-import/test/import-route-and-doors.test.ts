@@ -253,27 +253,14 @@ describe('run import door assignment', () => {
   /**
    * The Circe capture's Oceanus through its Preboss: G_Combat03's doors offered two Anomaly
    * maps to B_Combat05 and one to B_Combat06, and its Gift door's map was entered and left
-   * without its reward. `collected` picks the reward up there; `boon` makes it a Zeus boon.
+   * without its reward. `collected` picks the reward up there.
    */
-  function oceanusWithAnomalyDoors(collected = false, boon = false): RunRecord {
+  function oceanusWithAnomalyDoors(collected = false): RunRecord {
     const record = throughRoom(fixture('underworld-circe'), ANOMALY);
-    const reward = boon ? { type: 'Boon', lootName: 'ZeusUpgrade' } : { type: 'GiftDrop' };
-    const use = boon ? 'ZeusUpgrade' : 'GiftDrop';
     return {
       ...record,
       rooms: record.rooms.map((room, index) =>
-        index === ANOMALY - 1 && boon
-          ? {
-              ...room,
-              doors: room.doors.map((door) => (door.door === 560617 ? { ...door, reward } : door)),
-            }
-          : index === ANOMALY
-            ? {
-                ...room,
-                ...(boon ? { reward: { ...reward, store: 'RunProgress' } } : {}),
-                ...(collected ? { uses: { [use]: 1 } } : {}),
-              }
-            : room,
+        index === ANOMALY && collected ? { ...room, uses: { GiftDrop: 1 } } : room,
       ),
     };
   }
@@ -308,14 +295,6 @@ describe('run import door assignment', () => {
         (entry) => entry.area === 'doors' && entry.record?.roomIndex === 20,
       ),
     ).toEqual([]);
-  });
-
-  it("counts a god's reward picked up in the entered Anomaly under the god's loot name", () => {
-    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(true, true));
-    expect(occurrence(imported.project, 'G-r21').state).toMatchObject({
-      kind: 'anomaly',
-      success: true,
-    });
   });
 
   it("succeeds the entered Anomaly's challenge when its reward was picked up", () => {

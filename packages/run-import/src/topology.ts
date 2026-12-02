@@ -48,6 +48,8 @@ export function answerTopology(context: RunImportContext, reason: SemanticFindin
     case 'batchRewardStoreMissing':
     case 'baseRewardStoreUnavailable':
       return origin.kind === 'batchRewardStore' && batchRewardStore(context, origin);
+    case 'anomalyOutcomeMissing':
+      return origin.kind === 'anomalyClearedPhase' && anomalyOutcome(context, origin);
     default:
       return false;
   }
@@ -406,9 +408,8 @@ function replaceableRooms(context: RunImportContext, target: TargetAddress): rea
 /**
  * An Anomaly door is a G target the game swapped for the Anomaly map, so it is
  * authored as the first G room the engine admits there and switched to the
- * recorded map. The entered map's challenge succeeded when its reward was
- * picked up and failed otherwise; a map only offered, or a record that does
- * not say what its reward was, leaves it unanswered.
+ * recorded map. Its challenge is answered in the entered map's own turn; a
+ * map only offered is never fought, so it stays unanswered.
  */
 function placeAnomaly(
   context: RunImportContext,
@@ -440,17 +441,9 @@ function switchAnomaly(
     createBiomeAddress(target.routeKey, target.biomeKey),
     occurrenceId,
   );
-  const entered =
-    occurrenceId === context.occurrences.occurrenceOf(sourceIndex + 1)
-      ? context.wholeRecord.rooms[sourceIndex + 1]
-      : undefined;
   const switched = context.transaction(() => {
     if (!context.apply({ kind: 'SwitchTargetToAnomaly', target })) return false;
     context.apply({ kind: 'ReplaceAnomalyMap', occurrence, gameName: door.room });
-    const rewardUses =
-      entered === undefined ? undefined : roomRewardUseCount(context.catalog, entered);
-    if (rewardUses !== undefined)
-      context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: rewardUses > 0 });
     return topologyOccurrence(context, target.biomeKey, occurrenceId)?.gameName === door.room;
   });
   if (!switched)
@@ -460,6 +453,30 @@ function switchAnomaly(
       address: target,
       record: { roomIndex: sourceIndex, visit: 0, door: door.door },
     });
+}
+
+/**
+ * An entered Anomaly's challenge, asked in its own turn: it succeeded when its
+ * reward was picked up and failed otherwise. A record that does not say what
+ * its reward was leaves it unanswered.
+ */
+function anomalyOutcome(context: RunImportContext, phase: Origin<'anomalyClearedPhase'>): boolean {
+  const occurrenceId = phase.encounter.owner.occurrenceId;
+  if (occurrenceId === undefined || !context.inTurn(occurrenceId)) return false;
+  const rewardUses = roomRewardUseCount(context.catalog, context.turnRoom().room);
+  if (rewardUses === undefined) return false;
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(phase.routeKey, phase.biomeKey),
+    occurrenceId as OccurrenceId,
+  );
+  if (
+    context.transaction(() =>
+      context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: rewardUses > 0 }),
+    )
+  )
+    return true;
+  context.refuse();
+  return false;
 }
 
 const roomRefusedAt = (context: RunImportContext, target: TargetAddress, gameName: string) => {

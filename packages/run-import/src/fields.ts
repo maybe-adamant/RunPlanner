@@ -22,7 +22,8 @@ import {
   roomLayoutAuthoringForProjectEvaluationAssembly,
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
-import type { RunRecordFields, RunRecordRoom } from './run-record/model';
+import type { RunRecordFields } from './run-record/model';
+import type { RoomView } from './room-view';
 import type { RunImportContext } from './import';
 import { authoredOccurrence, deliveredCageReward } from './occurrences';
 import { recordedOffer } from './vocabulary';
@@ -37,15 +38,29 @@ const record = (roomIndex: number) => ({ roomIndex, visit: 0 });
 export const cageIndexOfSlot = (slotKey: string) => Number(/^cage(\d+)$/.exec(slotKey)?.[1]) - 1;
 export const cageIndexOfPhase = (phaseKey: string) => Number(/^Cage(\d+)$/.exec(phaseKey)?.[1]) - 1;
 
-function fieldsVisit(
-  context: RunImportContext,
-  occurrenceId: string,
-):
-  | { readonly roomIndex: number; readonly room: RunRecordRoom; readonly fields: RunRecordFields }
-  | undefined {
-  for (const { index: roomIndex, room } of context.visitRooms(occurrenceId))
-    if (room.fields !== undefined) return { roomIndex, room, fields: room.fields };
-  return undefined;
+/**
+ * A Fields room's recorded cages and listed optional rewards: its own turn's,
+ * or the turn's exit observation when the turn's door enters it. Its uses and
+ * store losses, which complete its optional rewards, are read in its own turn
+ * only (`own`).
+ */
+interface FieldsVisit {
+  readonly roomIndex: number;
+  readonly fields: RunRecordFields;
+  readonly own: RoomView | undefined;
+}
+
+function fieldsVisit(context: RunImportContext, occurrenceId: string): FieldsVisit | undefined {
+  const turn = context.turnRoom();
+  if (context.inTurn(occurrenceId))
+    return turn.room.fields === undefined
+      ? undefined
+      : { roomIndex: turn.index, fields: turn.room.fields, own: turn };
+  const exit = turn.exit;
+  return exit?.fields !== undefined &&
+    context.occurrences.occurrenceOf(turn.index + 1) === occurrenceId
+    ? { roomIndex: turn.index + 1, fields: exit.fields, own: undefined }
+    : undefined;
 }
 
 function fieldsState(
@@ -90,13 +105,18 @@ export function recordedCageOpening(
 
 /**
  * The record's optional rewards: those still listed with their point, then
- * those collected before listing, which no save lists.
+ * those collected before listing, which no save lists. Read in the Fields
+ * room's own turn; undefined before it.
  */
 function optionalRewards(
   context: RunImportContext,
-  visit: NonNullable<ReturnType<typeof fieldsVisit>>,
+  visit: FieldsVisit,
   gameName: string,
-): readonly { readonly reward: string; readonly point?: number; readonly collected?: boolean }[] {
+):
+  | readonly { readonly reward: string; readonly point?: number; readonly collected?: boolean }[]
+  | undefined {
+  const own = visit.own;
+  if (own === undefined) return undefined;
   const listed = visit.fields.optionalRewards.map((entry) => ({
     reward: entry.reward,
     point: entry.point,
@@ -106,7 +126,7 @@ function optionalRewards(
     [...counts].flatMap(([reward, count]) =>
       Array.from({ length: Math.max(0, count) }, () => ({ reward, collected: true })),
     );
-  const drawn = optionalStoreDraws(context, visit, gameName);
+  const drawn = optionalStoreDraws(context, own, visit.fields, gameName);
   if (drawn !== undefined) return [...listed, ...unlisted(drawn)];
   const cages = new Map<string, number>();
   for (const cage of visit.fields.cages) {
@@ -119,9 +139,9 @@ function optionalRewards(
       collectedListed.set(entry.reward, (collectedListed.get(entry.reward) ?? 0) + 1);
   // Without the store's draws, a use no cage, listed optional or used switch explains is an optional collected in combat.
   const rewardTypes = optionalRewardTypes(context, gameName);
-  const switched = challengeSwitchPickups(context.catalog, visit.room);
+  const switched = challengeSwitchPickups(context.catalog, own.room);
   const extra = new Map<string, number>();
-  for (const [name, count] of Object.entries(visit.room.uses))
+  for (const [name, count] of Object.entries(own.room.uses))
     if (rewardTypes.has(name))
       extra.set(
         name,
@@ -142,12 +162,13 @@ function optionalRewards(
  */
 function optionalStoreDraws(
   context: RunImportContext,
-  visit: NonNullable<ReturnType<typeof fieldsVisit>>,
+  own: RoomView,
+  fields: RunRecordFields,
   gameName: string,
 ): ReadonlyMap<string, number> | undefined {
   const storeKeys = context.catalog.rooms.byKey[gameName]?.fieldsOptionalRewards?.reward.storeKeys;
   if (storeKeys === undefined || storeKeys.length === 0) return undefined;
-  const losses = savedLosses(context, [context.roomOf(visit.roomIndex)]);
+  const losses = savedLosses(context, [own]);
   const drawn = new Map<string, number>();
   for (const storeKey of storeKeys) {
     const lost = losses.get(storeKey);
@@ -155,13 +176,13 @@ function optionalStoreDraws(
     for (const [name, count] of Object.entries(lost))
       if (count > 0) drawn.set(name, (drawn.get(name) ?? 0) + count);
   }
-  for (const entry of visit.fields.optionalRewards) {
+  for (const entry of fields.optionalRewards) {
     const left = (drawn.get(entry.reward) ?? 0) - 1;
     if (left < 0) return undefined;
     drawn.set(entry.reward, left);
   }
   // The room's uses order the unlisted ones, as when they count them.
-  const order = Object.keys(visit.room.uses);
+  const order = Object.keys(own.room.uses);
   return new Map(
     [...drawn].filter(([, count]) => count > 0).sort(([a], [b]) => rank(order, a) - rank(order, b)),
   );
@@ -214,8 +235,10 @@ export function importFieldsPoints(context: RunImportContext): void {
       importFieldsEntry(context, address, visit);
       const used = `fieldsPoints:${occurrence.occurrenceId}`;
       if (context.used.has(used) || !context.pending(occurrence.occurrenceId)) continue;
+      const optional = optionalRewards(context, visit, occurrence.gameName);
+      if (optional === undefined) continue;
       context.used.add(used);
-      const optionalCount = optionalRewards(context, visit, occurrence.gameName).length;
+      const optionalCount = optional.length;
       const targets = [
         ...visit.fields.cages.map((_cage, index) => ({
           kind: 'cage' as const,
@@ -330,7 +353,7 @@ function answerSpatialPoints(
 function importFieldsEntry(
   context: RunImportContext,
   occurrence: Origin<'occurrence'>,
-  visit: NonNullable<ReturnType<typeof fieldsVisit>>,
+  visit: FieldsVisit,
 ): void {
   const used = `fieldsEntry:${occurrence.occurrenceId}`;
   if (context.used.has(used)) return;
@@ -564,10 +587,11 @@ function answerFieldsReward(context: RunImportContext, reward: Origin<'localRewa
     );
     if (occurrence === undefined) return false;
     const entries = optionalRewards(context, visit, occurrence.gameName);
-    const name = entries[Number(/^optional(\d+)$/.exec(reward.slotKey)?.[1]) - 1]?.reward;
+    const name = entries?.[Number(/^optional(\d+)$/.exec(reward.slotKey)?.[1]) - 1]?.reward;
     offers = name === undefined ? [] : locallyValidRewardOffers(context.catalog.rewards, name);
     // No optional reward is natively a boon; one an Artificer replacement drew opens on its recorded screen's god.
-    if (offers.length > 1) offers = recordedScreenOffers(context, visit.roomIndex, offers);
+    if (offers.length > 1 && visit.own !== undefined)
+      offers = recordedScreenOffers(context, visit.own, offers);
   } else return false;
   if (offers.length !== 1) return false;
   for (const offer of offers) {
@@ -589,15 +613,13 @@ function answerFieldsReward(context: RunImportContext, reward: Origin<'localRewa
 /** The boon offers whose god gave one of the room's recorded screens no answer has taken. */
 function recordedScreenOffers(
   context: RunImportContext,
-  roomIndex: number,
+  own: RoomView,
   offers: readonly ResolvedRewardOffer[],
 ): readonly ResolvedRewardOffer[] {
   const givers = new Set(
-    context
-      .roomOf(roomIndex)
-      .room.traitScreens.flatMap((screen, position) =>
-        context.used.has(`screen:${roomIndex}:${position}`) ? [] : [screen.giver],
-      ),
+    own.room.traitScreens.flatMap((screen, position) =>
+      context.used.has(`screen:${own.index}:${position}`) ? [] : [screen.giver],
+    ),
   );
   return offers.filter((offer) => givers.has(offerGod(offer) ?? ''));
 }
@@ -731,13 +753,16 @@ export function importFieldsRooms(context: RunImportContext): void {
       )
         continue;
       const visit = fieldsVisit(context, occurrence.occurrenceId);
-      if (visit === undefined) continue;
+      const count =
+        visit === undefined
+          ? undefined
+          : optionalRewards(context, visit, occurrence.gameName)?.length;
+      if (visit === undefined || count === undefined) continue;
       context.used.add(used);
       const address = createOccurrenceAddress(
         createBiomeAddress(project.route.routeKey, biome.biomeKey),
         occurrence.occurrenceId,
       );
-      const count = optionalRewards(context, visit, occurrence.gameName).length;
       if (
         count !== occurrence.state.optionalRewardCount &&
         !context.applyValid({
@@ -813,7 +838,7 @@ function recordedSpatialPoint(
   }
   if (target.kind !== 'optional') return undefined;
   const entries = optionalRewards(context, visit, occurrence!.gameName);
-  const entry = entries[Number(/^optional(\d+)$/.exec(target.slotKey)?.[1]) - 1];
+  const entry = entries?.[Number(/^optional(\d+)$/.exec(target.slotKey)?.[1]) - 1];
   if (entry === undefined) return undefined;
   return entry.point === undefined ? { assumed: true } : { pointId: entry.point };
 }
