@@ -98,7 +98,9 @@ identity binding, acceptance, conformance and the record vocabulary.
 Occurrence identities are bound by name across the whole record: they are
 identities, not facts. An answer that would read a room past its fence is an
 importer gap: it is undone, reported as unsupported at its question, and the
-question stays unanswered, so the walk stops there as at any other. A
+question stays unanswered, so the walk stops there as at any other. Any
+other step of a turn that would read one is undone, and the plan stops at
+that turn's room, reported the same way. A
 record field an older recorder did not write is unanswered: the import keeps
 no fallback for an older record shape.
 
