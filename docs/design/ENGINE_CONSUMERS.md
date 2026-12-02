@@ -92,8 +92,11 @@ Any other read past a room is named for its need:
 | A Hub's board stays through the turn | The Hub's fountain use the question asks about may have happened at any of them                 |
 | A Trial's first screen, read ahead   | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
 
-An architecture test admits whole-record access only in the walk and the
-module holding these reads. An answer that would read any other room is an
+An architecture test admits whole-record access only in the walk, the
+module holding these reads, the record codec, the room view, occurrence
+identity binding, acceptance, conformance and the record vocabulary.
+Occurrence identities are bound by name across the whole record: they are
+identities, not facts. An answer that would read a room past its fence is an
 importer gap: it is undone, reported as unsupported at its question, and the
 question stays unanswered, so the walk stops there as at any other. A
 record field an older recorder did not write is unanswered: the import keeps

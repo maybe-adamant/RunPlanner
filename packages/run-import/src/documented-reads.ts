@@ -21,8 +21,7 @@ export class RoomFenceViolation extends Error {
  * The record rooms a turn reads. A room is solved from its own facts and its
  * exit observation; beyond them a turn reads only the documented pairs, the
  * named earlier reads and the named look-aheads below, each for the need its
- * comment states. The room fence architecture test admits record access only
- * here and in the walk.
+ * comment states. Answerers reach the record only through these reads.
  */
 export class DocumentedReads {
   constructor(
