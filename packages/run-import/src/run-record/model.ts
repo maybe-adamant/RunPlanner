@@ -79,6 +79,11 @@ export interface RunRecordLoadout {
   readonly aspect?: RunRecordRankedTrait;
   readonly familiar?: RunRecordFamiliar;
   readonly keepsake?: RunRecordRankedTrait;
+  /**
+   * `Hero.SlottedSpell` at the run's first save: Aspect of Selene's Spell, whose
+   * tree the game rolls at run start. Absent on a record from before it was kept.
+   */
+  readonly spell?: RunRecordSpell;
   readonly arcana: readonly RunRecordArcana[];
   /** Every Fear Vow rank, zero ranks included. */
   readonly vows: Readonly<Record<string, number>>;

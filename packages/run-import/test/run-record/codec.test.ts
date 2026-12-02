@@ -349,6 +349,23 @@ describe('run record codec', () => {
     );
   });
 
+  it('keeps the run-start Spell in the loadout, and decodes an older record without it', () => {
+    const record = minimal();
+    (record.loadout as Record<string, unknown>).spell = {
+      name: 'MoonBeam',
+      layout: 'Nacelle',
+      talents: { '1:1': { name: 'MoonBeamDamageTalent', invested: false } },
+    };
+    const decoded = decodeRunRecord(record);
+    expect(decoded.loadout.spell?.layout).toBe('Nacelle');
+    expect(decodeRunRecord(JSON.parse(encodeRunRecord(decoded)))).toEqual(decoded);
+    expect(decodeRunRecord(minimal()).loadout).not.toHaveProperty('spell');
+    rejects(
+      (next) => ((next.loadout as Record<string, unknown>).spell = { name: 'MoonBeam' }),
+      /loadout\.spell/,
+    );
+  });
+
   it('keys Hex tree nodes by depth from 1 and slot from 0', () => {
     const spell = (key: string) => ({
       name: 'MoonBeam',

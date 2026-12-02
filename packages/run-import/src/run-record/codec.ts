@@ -180,7 +180,7 @@ function loadout(value: unknown): RunRecordLoadout {
   exact(
     record,
     ['arcana', 'vows', 'startingGold', 'startingTraits'],
-    ['weapon', 'aspect', 'familiar', 'keepsake'],
+    ['weapon', 'aspect', 'familiar', 'keepsake', 'spell'],
     label,
   );
   const familiar =
@@ -212,6 +212,7 @@ function loadout(value: unknown): RunRecordLoadout {
     ...optional(record, 'aspect', label, rankedTrait),
     ...familiar,
     ...optional(record, 'keepsake', label, rankedTrait),
+    ...optional(record, 'spell', label, spell),
     arcana,
     vows: counts(record.vows, `${label}.vows`, 0),
     startingGold: integer(record.startingGold, `${label}.startingGold`),

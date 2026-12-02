@@ -1297,6 +1297,32 @@ describe('run record builder', () => {
     expect(buildRunRecord([start]).loadout.weapon).toBe('WeaponStaffSwing');
   });
 
+  it("records the run-start Spell in the loadout, Aspect of Selene's rolled tree", () => {
+    const moonBeam: SavedSpell = {
+      name: 'MoonBeam',
+      layout: 'Nacelle',
+      talents: {
+        '1:1': { name: 'MoonBeamDamageTalent', invested: false },
+        '2:0': { name: 'MoonBeamVulnerabilityTalent', invested: false },
+      },
+    };
+    const record = buildRunRecord([
+      save({ history: [], current: room('N_Opening01'), spell: moonBeam }),
+      save({
+        history: ['N_Opening01'],
+        current: room('N_Combat01'),
+        departure: room('N_Opening01'),
+        spell: moonBeam,
+      }),
+    ]);
+    expect(record.loadout.spell).toEqual(moonBeam);
+    // The tree held unchanged through the room, so no room records it.
+    expect(record.rooms.map((entry) => entry.spell)).toEqual([undefined, undefined]);
+    expect(
+      buildRunRecord([save({ history: [], current: room('N_Opening01') })]).loadout,
+    ).not.toHaveProperty('spell');
+  });
+
   it('records the run-start traits the loadout does not describe', () => {
     const traits: SavedTrait[] = [
       { name: 'HadesAndPersephoneKeepsake', id: '015.950.54', rarity: 'Epic' },

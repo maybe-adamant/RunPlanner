@@ -347,6 +347,7 @@ function loadout(first: SaveCheckpoint): RunRecordLoadout {
           },
     ),
     ...optional('keepsake', ranked('Keepsake')),
+    ...optional('spell', hero.spell === undefined ? undefined : recordedSpell(hero.spell)),
     arcana: Object.entries(first.profile.arcana)
       .filter(([, level]) => whole(level, 1) !== undefined)
       .map(([name, level]) => ({ name, level }))
@@ -859,7 +860,11 @@ function spellChange(
   after: SavedSpell | undefined,
 ): RunRecordSpell | undefined {
   if (after === undefined || JSON.stringify(before) === JSON.stringify(after)) return undefined;
-  return { name: after.name, ...optional('layout', after.layout), talents: after.talents };
+  return recordedSpell(after);
+}
+
+function recordedSpell(spell: SavedSpell): RunRecordSpell {
+  return { name: spell.name, ...optional('layout', spell.layout), talents: spell.talents };
 }
 
 /**
