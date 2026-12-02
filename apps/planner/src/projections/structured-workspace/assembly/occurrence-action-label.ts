@@ -361,24 +361,6 @@ export function occurrenceActionLabelParts(
     }
     case 'interactIncomingReward': {
       const role = reference.acquisitionRole;
-      if (role === 'chosenSource' || role === 'spurnedSource') {
-        const payload = rewardControl?.offer?.payload;
-        const source =
-          payload?.kind === 'DevotionPair'
-            ? payload.gods[role === 'chosenSource' ? 0 : 1]
-            : undefined;
-        const side = role === 'chosenSource' ? 'Chosen' : 'Spurned';
-        if (source === undefined) return plain(`${verb} ${side} boon`);
-        // The god's icon names the row, its side marked on it.
-        return Object.freeze({
-          ...labelParts(verb, `${side} boon · ${timelineRewardName(catalog, source)}`),
-          reward: Object.freeze({
-            offer: Object.freeze({ rewardType: source }),
-            boosted: false,
-            devotionRole: role === 'chosenSource' ? ('chosen' as const) : ('spurned' as const),
-          }),
-        });
-      }
       return actionLabel(
         rewardControl?.offer == null ? workspaceAcquisitionRoleLabel(role) : undefined,
       );

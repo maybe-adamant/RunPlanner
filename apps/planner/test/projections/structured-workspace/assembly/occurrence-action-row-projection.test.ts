@@ -216,24 +216,6 @@ describe('timeline action labels', () => {
     ).toBe(expected);
   });
 
-  it('names only the corresponding Trial god while retaining Chosen and Spurned roles', () => {
-    const control = labelRewardControl({
-      rewardType: 'Devotion',
-      payload: { kind: 'DevotionPair', gods: ['ZeusUpgrade', 'HeraUpgrade'] as const },
-    });
-    const labels = (['chosenSource', 'spurnedSource'] as const).map((acquisitionRole) =>
-      occurrenceActionLabel(
-        catalog,
-        { kind: 'interactIncomingReward', producerPoint: 'IncomingReward', acquisitionRole },
-        { kind: 'none' },
-        [],
-        control,
-        {},
-      ),
-    );
-    expect(labels).toEqual(['Collect Chosen boon · Zeus', 'Collect Spurned boon · Hera']);
-  });
-
   it('distinguishes paid, boosted, refill, and Echo actions in the same Shop', () => {
     const control = labelRewardControl({
       rewardType: 'RandomLoot',

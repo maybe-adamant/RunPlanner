@@ -196,10 +196,6 @@ export function workspaceAcquisitionRoleLabel(acquisitionRole: string): string {
       return 'Mystery Boon';
     case 'box':
       return 'Blind Box';
-    case 'chosenSource':
-      return 'Chosen God';
-    case 'spurnedSource':
-      return 'Spurned God';
     default:
       return acquisitionRole
         .replace(/([a-z])([A-Z])/g, '$1 $2')
