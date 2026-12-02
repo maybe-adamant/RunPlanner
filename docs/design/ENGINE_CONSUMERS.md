@@ -91,7 +91,9 @@ Any other read past a room is named for its need:
 | A Trial's first screen, read ahead   | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
 
 An architecture test admits whole-record access only in the walk and the
-module holding these reads, and a turn reading any other room throws. A
+module holding these reads. An answer that would read any other room is an
+importer gap: it is undone, reported as unsupported at its question, and the
+question stays unanswered, so the walk stops there as at any other. A
 record field an older recorder did not write is unanswered: the import keeps
 no fallback for an older record shape.
 

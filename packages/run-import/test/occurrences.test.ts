@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import type { ProjectDocument } from '@run-planner/engine/authored-project';
-import { projectFromRunRecord } from '../src/import';
-import { DocumentedReads } from '../src/documented-reads';
+import { createProjectDocument, type ProjectDocument } from '@run-planner/engine/authored-project';
+import { simulateProjectAssembly } from '@run-planner/engine/simulation';
+import { projectFromRunRecord, RunImportWalk } from '../src/import';
+import type { RunImportReportEntry } from '../src/report';
+import { DocumentedReads, RoomFenceViolation } from '../src/documented-reads';
 import { RecordOccurrences } from '../src/occurrences';
 import { RecordView } from '../src/room-view';
 import { fixture, throughRoom } from './support/run-import';
@@ -62,10 +64,45 @@ describe('record occurrences of an Ephyra Hub', () => {
     const visits = (occurrenceId: string) => reads.visits(occurrenceId).map((view) => view.index);
     expect(visits('N-main')).toEqual([3]);
     expect(visits('N-side')).toEqual([]);
-    expect(() => reads.room(4)).toThrow(RangeError);
+    expect(() => reads.room(4)).toThrow(RoomFenceViolation);
     turn = 3;
     expect(visits('N-main')).toEqual([3, 5]);
     expect(visits('N-side')).toEqual([4]);
-    expect(() => reads.room(6)).toThrow(RangeError);
+    expect(() => reads.room(6)).toThrow(RoomFenceViolation);
+  });
+});
+
+describe('an answer that reads past the room fence', () => {
+  it('leaves its question unanswered and reports it', () => {
+    const record = fixture('surface-1067');
+    const project = createProjectDocument(catalog, {
+      projectId: 'room-fence',
+      routeKey: 'Surface',
+      configuredBiomeCount: record.route.biomes.length,
+    });
+    const entries: RunImportReportEntry[] = [];
+    const walk = new RunImportWalk(
+      catalog,
+      record,
+      simulateProjectAssembly(catalog, project),
+      entries,
+    );
+    walk.importLoadout();
+    const question = () => walk.assembly.evaluation.issue!.reasons[0]!;
+    expect(question().origin.kind).toBe('keepsakeEquipResult');
+    expect(walk.context.answer(question())).toBe('answered');
+    // The starting reward is answered from the first room's record.
+    const reward = question();
+    expect(reward.origin.kind).toBe('startingReward');
+    walk.standAt(10);
+    expect(() => walk.context.roomOf(0)).toThrow(RoomFenceViolation);
+    const before = walk.assembly;
+    expect(walk.context.answer(reward)).toBe(false);
+    expect(walk.assembly).toBe(before);
+    expect(entries).toEqual([
+      { area: 'reward', reason: 'unsupportedArea', address: reward.origin },
+    ]);
+    walk.standAt(0);
+    expect(walk.context.answer(reward)).toBe('answered');
   });
 });

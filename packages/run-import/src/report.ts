@@ -8,7 +8,10 @@ export type RunImportReason =
   | 'refused'
   /** No generated customization replays the observed waves. */
   | 'inverseMismatch'
-  /** The importer does not yet read this area of the record. */
+  /**
+   * The importer does not yet read this area of the record, or its answer would
+   * read a record room outside the turn's room fence.
+   */
   | 'unsupportedArea'
   /** The record holds the fact, but its mapping onto the plan rests on a stated assumption. */
   | 'assumption'

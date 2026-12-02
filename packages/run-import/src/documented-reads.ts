@@ -4,6 +4,20 @@ import type { RecordView, RoomView } from './room-view';
 import type { RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
 
 /**
+ * An answerer read a record room outside its turn's room fence: an importer
+ * gap, which leaves the question unanswered.
+ */
+export class RoomFenceViolation extends Error {
+  constructor(
+    readonly roomIndex: number,
+    readonly turn: number,
+  ) {
+    super(`record room ${roomIndex} is outside turn ${turn}'s room fence`);
+    this.name = 'RoomFenceViolation';
+  }
+}
+
+/**
  * The record rooms a turn reads. A room is solved from its own facts and its
  * exit observation; beyond them a turn reads only the documented pairs, the
  * named earlier reads and the named look-aheads below, each for the need its
@@ -20,8 +34,7 @@ export class DocumentedReads {
 
   /** A record room the turn reads whole: its own room or a documented pair. */
   room(index: number): RoomView {
-    if (!this.readable(index))
-      throw new RangeError(`record room ${index} is outside turn ${this.turn()}'s room fence`);
+    if (!this.readable(index)) throw new RoomFenceViolation(index, this.turn());
     return this.view.room(index);
   }
 

@@ -28,7 +28,7 @@ import {
 } from '@run-planner/engine/simulation';
 import type { RunRecord } from './run-record/model';
 import { RecordView, type RoomView, type RunFacts } from './room-view';
-import { DocumentedReads } from './documented-reads';
+import { DocumentedReads, RoomFenceViolation } from './documented-reads';
 import { answerNemesis, answerNemesisBet } from './nemesis';
 import { answerByAcceptance } from './open-questions';
 import { occurrenceIdOf, RecordOccurrences, recordHubBoard } from './occurrences';
@@ -1179,7 +1179,31 @@ export class RunImportWalk {
     reportUndecidedSwitch(this.context, this.turnRoom);
   }
 
+  /**
+   * Answers a question from the record. An answer that would read past the
+   * turn's room fence is undone and reported, and the question stays unanswered.
+   */
   private answer(reason: SemanticFinding): boolean {
+    const before = this.assembly;
+    const restore = this.savepoint();
+    try {
+      return this.answerFromRecord(reason);
+    } catch (error) {
+      if (!(error instanceof RoomFenceViolation)) throw error;
+      this.authoring.restore(before);
+      restore();
+      const record = this.occurrences.locationOf(reason.origin);
+      this.entries.push({
+        area: areaOfFinding(reason),
+        reason: 'unsupportedArea',
+        address: reason.origin,
+        ...(record === undefined ? {} : { record }),
+      });
+      return false;
+    }
+  }
+
+  private answerFromRecord(reason: SemanticFinding): boolean {
     return (
       answerHub(this.context, reason) ||
       answerCommerce(this.context, reason) ||
