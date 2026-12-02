@@ -141,6 +141,36 @@ export function assessAuthoredHexTree(
   return validateHexTalentTree(hex, value.layoutKey, fullTree(hex, layout, value.nodes)).tree;
 }
 
+/**
+ * Each node's talent in a run state's Hex tree: the authored nodes, and the
+ * God Sent nodes with their native talents once God Sent has added them.
+ * Undefined before a tree is installed.
+ */
+export function hexTreeNodeTalents(
+  catalog: Catalog,
+  progress: {
+    readonly spellTraitKey?: string;
+    readonly tree?: AuthoredHexTreeConfiguration;
+    readonly godSentAdded?: boolean;
+  },
+): Readonly<Record<string, string>> | undefined {
+  const { spellTraitKey, tree } = progress;
+  if (spellTraitKey === undefined || tree === undefined) return undefined;
+  const hex = hexFor(catalog, spellTraitKey);
+  return Object.freeze(
+    Object.fromEntries(
+      layoutFor(hex, tree.layoutKey).nodes.values.flatMap((node) => {
+        if (!authoredNode(node))
+          return progress.godSentAdded === true
+            ? [[node.key, hexNodeTalentPool(hex, node)[0]!]]
+            : [];
+        const talentKey = tree.nodes[node.key];
+        return talentKey === undefined ? [] : [[node.key, talentKey]];
+      }),
+    ),
+  );
+}
+
 function setColumn(
   catalog: Catalog,
   spellTraitKey: string,
