@@ -38,7 +38,10 @@ export class DocumentedReads {
     return this.view.room(index);
   }
 
-  /** The occurrence's record visits the turn reads whole, oldest first. */
+  /**
+   * The occurrence's record visits the turn reads whole, oldest first. Its
+   * other visits are left out, not refused: each is read in its own turn.
+   */
   visits(occurrenceId: string): readonly RoomView[] {
     return this.occurrences
       .visitsOf(occurrenceId)
@@ -49,9 +52,10 @@ export class DocumentedReads {
   /**
    * The documented pairs. A Hub board stay reads the main room it sends to,
    * its exit, whole: the board's question is where to go next. A Hub main
-   * room's stay reads its side rooms and its return whole, from the board
-   * that sent it to the board it returns to: where to go next lives on the
-   * main room's occurrence, so its side rooms answer its questions.
+   * room's visits read its stay whole, its side rooms and its return, from
+   * the board that sent it to the board it returns to: where to go next lives
+   * on the main room's occurrence, so its side rooms answer its questions. A
+   * side room reads only its own room.
    */
   private readable(index: number): boolean {
     const turn = this.turn();
@@ -61,8 +65,15 @@ export class DocumentedReads {
     const boards = this.occurrences.boardVisits(biomeKey);
     if (boards.includes(turn)) return index === turn + 1 && this.mainRoom(index);
     const sentFrom = boards.filter((board) => board < turn).at(-1);
-    if (sentFrom === undefined || !this.mainRoom(sentFrom + 1)) return false;
-    const returnsTo = boards.find((board) => board > turn) ?? Infinity;
+    if (
+      sentFrom === undefined ||
+      !this.mainRoom(sentFrom + 1) ||
+      this.occurrences.occurrenceOf(turn) !== this.occurrences.occurrenceOf(sentFrom + 1)
+    )
+      return false;
+    // A main room leaves only to its side rooms and back to its board, so a
+    // stay the record ends in runs to the record's last room.
+    const returnsTo = boards.find((board) => board > turn) ?? this.view.run.roomCount;
     return index > sentFrom && index < returnsTo;
   }
 

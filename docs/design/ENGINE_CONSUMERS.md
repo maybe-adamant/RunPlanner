@@ -77,8 +77,10 @@ by the other's facts:
 - **A Hub board stay and the main room it sends to.** The board's question
   is where to go next, which its exit answers.
 - **A Hub main room and its side rooms.** Where to go next lives on the main
-  room's occurrence, so its stay, from the board that sent it to the board it
-  returns to, reads its side rooms and its return.
+  room's occurrence, so its visits read its stay, from the board that sent it
+  to the board it returns to, or to the record's end when the run ends in it:
+  its side rooms and its return. The pair is one-way: a side room reads only
+  its own room.
 
 Any other read past a room is named for its need:
 
