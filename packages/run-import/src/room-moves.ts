@@ -73,6 +73,7 @@ import type { RunImportContext } from './import';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import { candidateAnswers } from './open-questions';
 import type { RunImportArea, RunImportReportEntry } from './report';
+import type { RoomView } from './room-view';
 import { stateFingerprint } from './room-search';
 import { collectedSources, isChallengeSwitch, pickupUseNameOf } from './room-uses';
 import { replaceOwnerReward } from './rerolls';
@@ -302,7 +303,7 @@ type LiveItem = LiveRoom['gaps'][number]['items'][number];
 /** The record facts of an occurrence's visits that prune its moves. */
 interface RoomFacts {
   readonly roomIndex: number;
-  readonly visits: readonly number[];
+  readonly visits: readonly RoomView[];
   readonly biomeKey: string;
   readonly occurrenceId: OccurrenceId;
   readonly address: OccurrenceAddress;
@@ -413,7 +414,7 @@ function predictedTraits(
       return { reference, gained: [] };
     case 'interactKeepsakeRack': {
       const swap = facts.visits
-        .map((index) => context.wholeRecord.rooms[index]!.keepsakeSwap)
+        .map((visit) => visit.room.keepsakeSwap)
         .find((entry) => entry !== undefined);
       return swap === undefined ? undefined : { reference, gained: [swap.to] };
     }
@@ -463,16 +464,15 @@ export function drawsFit(
 function roomFacts(context: RunImportContext, roomIndex: number): RoomFacts {
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
-  const known = context.occurrences.visitsOf(occurrenceId);
-  const visits = known.length === 0 ? [roomIndex] : known;
+  const known = context.visitRooms(occurrenceId);
+  const visits = known.length === 0 ? [context.roomOf(roomIndex)] : known;
   const uses = new Map<string, number>();
   const namedGods = new Set<string>();
   let artificer = 0;
   let timePiece = 0;
   let copies = 0;
   let presses = 0;
-  for (const index of visits) {
-    const room = context.wholeRecord.rooms[index]!;
+  for (const { room } of visits) {
     for (const [name, count] of Object.entries(room.uses)) {
       namedGods.add(name);
       if (!isChallengeSwitch(context.catalog, name)) uses.set(name, (uses.get(name) ?? 0) + count);
@@ -690,7 +690,11 @@ function itemMoves(
         ...counted,
         label: base,
         commands: verb.commands,
-        ...(recordedObjectUses(context, facts.visits, object) > 0
+        ...(recordedObjectUses(
+          context,
+          facts.visits.map((visit) => visit.room),
+          object,
+        ) > 0
           ? {}
           : { pruned: 'unrecordedUse' }),
       });
@@ -1996,8 +2000,7 @@ function shipSides(
   context: RunImportContext,
   facts: RoomFacts,
 ): { readonly wheels: readonly string[]; readonly left: number } | undefined {
-  for (const index of facts.visits) {
-    const room = context.wholeRecord.rooms[index]!;
+  for (const { room } of facts.visits) {
     if (room.wheels === undefined) continue;
     const left = mixedLeftUses(room);
     return left === undefined
@@ -2013,7 +2016,7 @@ function owns(context: RunImportContext, facts: RoomFacts, reason: SemanticFindi
   if (occurrenceId === facts.occurrenceId) return true;
   const offered =
     occurrenceId === undefined ? undefined : context.occurrences.offeredDoor(occurrenceId);
-  return offered !== undefined && facts.visits.includes(offered.roomIndex);
+  return offered !== undefined && facts.visits.some((visit) => visit.index === offered.roomIndex);
 }
 
 /** Whether the walk reached the room's next entry save, or the record has none to reach. */
@@ -2062,7 +2065,12 @@ function uncountedFacts(
   ][]) {
     const used =
       occurrence?.roomActions.order.some((reference) => reference.kind === kind) ?? false;
-    const recorded = recordedObjectUses(context, facts.visits, object) > 0;
+    const recorded =
+      recordedObjectUses(
+        context,
+        facts.visits.map((visit) => visit.room),
+        object,
+      ) > 0;
     if (
       used !== recorded &&
       (used || hostsObject(context, facts.biomeKey, facts.occurrenceId, object))
@@ -2613,7 +2621,7 @@ export function composeRoom(
     choice !== undefined &&
     (choice.resolved || !choice.chosen.uncounted.some((entry) => entry.area === 'conversion'))
   )
-    for (const index of facts.visits) context.used.add(`conversion:${index}`);
+    for (const { index } of facts.visits) context.used.add(`conversion:${index}`);
   for (const entry of [
     ...untakenCageEntries(search, choice),
     ...fallbacks,
@@ -2633,7 +2641,7 @@ export function composeRoom(
   ])
     context.note({ ...entry, record: recordAt(roomIndex) });
   for (const entry of pinEntries(context, roomIndex, search, choice)) context.note(entry);
-  for (const index of facts.visits) context.used.add(`rerolls:${index}`);
+  for (const { index } of facts.visits) context.used.add(`rerolls:${index}`);
   return judged;
 }
 

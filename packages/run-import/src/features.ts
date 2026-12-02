@@ -35,6 +35,7 @@ import {
   pickupUseName,
 } from '@run-planner/engine/reward-kernel';
 import type {
+  RunRecordRoom,
   RunRecordSpell,
   RunRecordTraitAcquisition,
   RunRecordTraitScreen,
@@ -144,10 +145,8 @@ function spellVisit(
   context: RunImportContext,
   occurrenceId: string,
 ): { readonly roomIndex: number; readonly spell: RunRecordSpell } | undefined {
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const spell = context.wholeRecord.rooms[roomIndex]!.spell;
-    if (spell !== undefined) return { roomIndex, spell };
-  }
+  for (const { index: roomIndex, room } of context.visitRooms(occurrenceId))
+    if (room.spell !== undefined) return { roomIndex, spell: room.spell };
   return undefined;
 }
 
@@ -747,15 +746,14 @@ export function chaosUnpickedCurses(
  */
 export function recordedObjectUses(
   context: RunImportContext,
-  visits: readonly number[],
+  rooms: readonly RunRecordRoom[],
   object: 'fountain' | 'keepsakeRack',
 ): number {
-  return visits.some((index) => {
-    const room = context.wholeRecord.rooms[index]!;
-    return object === 'fountain'
+  return rooms.some((room) =>
+    object === 'fountain'
       ? usedRoomFountain(context.catalog, room)
-      : room.keepsakeSwap !== undefined || (room.uses['GiftRack'] ?? 0) > 0;
-  })
+      : room.keepsakeSwap !== undefined || (room.uses['GiftRack'] ?? 0) > 0,
+  )
     ? 1
     : 0;
 }
@@ -1027,7 +1025,8 @@ function importRack(
     (entry) => entry.kind === 'interactKeepsakeRack',
   );
   // A used rack's keepsake is chosen once its interaction is placed.
-  if (!present && recordedObjectUses(context, [roomIndex], 'keepsakeRack') > 0) return;
+  if (!present && recordedObjectUses(context, [context.roomOf(roomIndex).room], 'keepsakeRack') > 0)
+    return;
   context.used.add(used);
   const { room } = context.roomOf(roomIndex);
   const address = createOccurrenceAddress(
@@ -1044,7 +1043,7 @@ function importRack(
     });
   const rack: RoomActionReference = { kind: 'interactKeepsakeRack' };
   // A rack left untouched has no interaction; the room search places a used one's.
-  if (recordedObjectUses(context, [roomIndex], 'keepsakeRack') === 0) {
+  if (recordedObjectUses(context, [context.roomOf(roomIndex).room], 'keepsakeRack') === 0) {
     if (present && !removeRoomAction(context, biomeKey, occurrence.occurrenceId, rack)) refused();
     return;
   }

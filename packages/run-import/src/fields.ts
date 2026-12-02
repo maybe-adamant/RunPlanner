@@ -43,10 +43,8 @@ function fieldsVisit(
 ):
   | { readonly roomIndex: number; readonly room: RunRecordRoom; readonly fields: RunRecordFields }
   | undefined {
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const room = context.wholeRecord.rooms[roomIndex]!;
+  for (const { index: roomIndex, room } of context.visitRooms(occurrenceId))
     if (room.fields !== undefined) return { roomIndex, room, fields: room.fields };
-  }
   return undefined;
 }
 
@@ -149,7 +147,7 @@ function optionalStoreDraws(
 ): ReadonlyMap<string, number> | undefined {
   const storeKeys = context.catalog.rooms.byKey[gameName]?.fieldsOptionalRewards?.reward.storeKeys;
   if (storeKeys === undefined || storeKeys.length === 0) return undefined;
-  const losses = savedLosses(context, [visit.roomIndex]);
+  const losses = savedLosses(context, [context.roomOf(visit.roomIndex)]);
   const drawn = new Map<string, number>();
   for (const storeKey of storeKeys) {
     const lost = losses.get(storeKey);
@@ -380,12 +378,10 @@ function importFieldsEntry(
 
 /** The cage count a source's doors show: the entered Fields room's, or a door never taken. */
 function observedCageCount(context: RunImportContext, occurrenceId: string): number | undefined {
-  const visits = context.occurrences.visitsOf(occurrenceId);
-  const next = visits
-    .map((index) => context.wholeRecord.rooms[index + 1])
-    .find((room) => room?.fields);
+  const visits = context.visitRooms(occurrenceId);
+  const next = visits.map((visit) => visit.exit).find((exit) => exit?.fields);
   const untaken = visits
-    .flatMap((index) => context.wholeRecord.rooms[index]!.doors)
+    .flatMap((visit) => visit.room.doors)
     .find((door) => door.cageRewards !== undefined);
   return next?.fields?.cages.length ?? untaken?.cageRewards?.length;
 }
@@ -431,10 +427,10 @@ function enteredCageOutcome(
   occurrenceId: string,
   minimum: number,
 ): 'min' | 'max' | undefined {
-  const entered = context.occurrences
-    .visitsOf(occurrenceId)
-    .map((index) => context.wholeRecord.rooms[index + 1])
-    .find((room) => room?.fields);
+  const entered = context
+    .visitRooms(occurrenceId)
+    .map((visit) => visit.exit)
+    .find((exit) => exit?.fields);
   if (entered?.fields === undefined) return undefined;
   const count = entered.fields.cages.length;
   if (count !== minimum) return 'max';
@@ -484,12 +480,10 @@ function answerCageOutcome(context: RunImportContext, decision: Origin<'exitDeci
     context.refuse();
     return false;
   }
-  const visits = context.occurrences.visitsOf(decision.source.occurrenceId);
-  const next = visits
-    .map((index) => context.wholeRecord.rooms[index + 1])
-    .find((room) => room?.fields);
+  const visits = context.visitRooms(decision.source.occurrenceId);
+  const next = visits.map((visit) => visit.exit).find((exit) => exit?.fields);
   const untaken = visits
-    .flatMap((index) => context.wholeRecord.rooms[index]!.doors)
+    .flatMap((visit) => visit.room.doors)
     .find((door) => door.cageRewards !== undefined);
   const count = observedCageCount(context, decision.source.occurrenceId);
   if (count === undefined || policy?.kind !== 'fields') return false;
@@ -522,7 +516,7 @@ function answerCageOutcome(context: RunImportContext, decision: Origin<'exitDeci
         reason: 'assumption',
         address: decision,
         applied: command,
-        record: record(visits[0]!),
+        record: record(visits[0]!.index),
       });
     return true;
   }

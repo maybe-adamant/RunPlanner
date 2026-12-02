@@ -137,6 +137,11 @@ export interface RunImportContext {
   /** The facts of the record room whose turn it is. */
   readonly turnRoom: () => RoomView;
   /**
+   * The facts of each of an occurrence's record visits, oldest first. A main
+   * room's later visits are among them: its room search composes all of them.
+   */
+  readonly visitRooms: (occurrenceId: string) => readonly RoomView[];
+  /**
    * The whole record, for the reads that still look past a room's own facts:
    * temporary — removed by the room fence steps 3–5.
    */
@@ -437,6 +442,8 @@ export class RunImportWalk {
       runFacts: this.view.run,
       roomOf: (roomIndex) => this.view.room(roomIndex),
       turnRoom: () => this.view.room(this.turnRoom),
+      visitRooms: (occurrenceId) =>
+        this.occurrences.visitsOf(occurrenceId).map((index) => this.view.room(index)),
       wholeRecord: record,
       occurrences: this.occurrences,
       assembly: () => this.assembly,

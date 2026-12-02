@@ -13,6 +13,7 @@ import {
   type Catalog,
 } from '@run-planner/engine/catalog-schema';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import { deliveredCageReward, deliveredIncomingReward } from './occurrences';
 import { recordedSpellAt } from './features';
 import { fountainRarityRise } from './vocabulary';
@@ -204,7 +205,7 @@ export function stampInversions(
     .assembly()
     .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)
     ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId);
-  const visits = context.occurrences.visitsOf(occurrenceId);
+  const visits = context.visitRooms(occurrenceId);
   const inversions = new Set<string>();
   if (occurrence === undefined || visits.length === 0) return inversions;
   const { times: timed } = timedActions(
@@ -243,11 +244,11 @@ function screenInversions(
   context: RunImportContext,
   biome: BiomeAddress,
   occurrence: RoomOccurrence,
-  visits: readonly number[],
+  visits: readonly RoomView[],
 ): ReadonlySet<string> {
   const givers = context.catalog.traitGiverByAcquisitionGameName;
-  const recorded = visits.flatMap((index) =>
-    context.wholeRecord.rooms[index]!.traitScreens.map((screen) => givers[screen.giver]),
+  const recorded = visits.flatMap(({ room }) =>
+    room.traitScreens.map((screen) => givers[screen.giver]),
   );
   const opening = occurrence.roomActions.order.map((reference) => ({
     key: roomActionKey(reference),
@@ -292,7 +293,7 @@ export function skeletonGaps(
     .assembly()
     .project.route.biomes.find((entry) => entry.biomeKey === biomeKey)
     ?.topology?.occurrences.find((entry) => entry.occurrenceId === occurrenceId);
-  const visits = context.occurrences.visitsOf(occurrenceId);
+  const visits = context.visitRooms(occurrenceId);
   const gaps = new Set<string>();
   if (occurrence === undefined || visits.length === 0) return gaps;
   const { times, claimed } = timedActions(
@@ -311,8 +312,7 @@ export function skeletonGaps(
     return time === undefined ? [] : [{ key, time, last: reference === appended?.reference }];
   });
   const marker = shrinePendingMarker(context.catalog, 0)?.name;
-  for (const index of visits) {
-    const room = context.wholeRecord.rooms[index]!;
+  for (const { room } of visits) {
     const picks = new Set(
       room.traitScreens.flatMap((screen) =>
         screen.options.filter((option) => option.chosen).map((option) => option.name),
@@ -355,22 +355,22 @@ function timedActions(
   context: RunImportContext,
   biome: BiomeAddress,
   occurrence: RoomOccurrence,
-  visits: readonly number[],
+  visits: readonly RoomView[],
   appended?: AppendedAction,
 ): { readonly times: Map<string, number>; readonly claimed: ReadonlySet<object> } {
   const order = [
     ...occurrence.roomActions.order,
     ...(appended === undefined ? [] : [appended.reference]),
   ];
-  const gained = visits.flatMap((index) => context.wholeRecord.rooms[index]!.traits.acquired);
-  const upgraded = visits.flatMap((index) => context.wholeRecord.rooms[index]!.traits.upgraded);
+  const gained = visits.flatMap(({ room }) => room.traits.acquired);
+  const upgraded = visits.flatMap(({ room }) => room.traits.upgraded);
   const claimed = new Set<object>();
   const times = new Map<string, number>();
-  const spell = recordedSpellAt(context, visits[0]!);
+  const spell = recordedSpellAt(context, visits[0]!.index);
   // A fountain grants nothing itself; with the Phial it raises a boon's rarity. That rise is the
   // fountain's alone: a Pom of the same boon in the room never claims its stamp.
   const rise = visits
-    .map((index) => fountainRarityRise(context.catalog, context.wholeRecord.rooms[index]!))
+    .map(({ room }) => fountainRarityRise(context.catalog, room))
     .find((upgrade) => upgrade !== undefined);
   const reserved: object | undefined = rise;
   for (const reference of order) {

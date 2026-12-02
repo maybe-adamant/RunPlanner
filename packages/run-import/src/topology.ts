@@ -78,8 +78,8 @@ function createStart(context: RunImportContext, biome: Origin<'biome'>): boolean
 
 /** The record visit whose doors an occurrence source offered: its first visit that recorded doors. */
 function sourceVisit(context: RunImportContext, occurrenceId: string): number | undefined {
-  const visits = context.occurrences.visitsOf(occurrenceId);
-  return visits.find((index) => context.wholeRecord.rooms[index]!.doors.length > 0) ?? visits[0];
+  const visits = context.visitRooms(occurrenceId);
+  return (visits.find((visit) => visit.room.doors.length > 0) ?? visits[0])?.index;
 }
 
 /** The source visit's ordinary doors, before any order is applied. */
@@ -728,7 +728,7 @@ function createTakeover(
 
 function selectExit(context: RunImportContext, selection: Origin<'exitSelection'>): boolean {
   if (selection.source.kind !== 'occurrence') return false;
-  const visits = context.occurrences.visitsOf(selection.source.occurrenceId);
+  const visits = context.visitRooms(selection.source.occurrenceId);
   const project = context.assembly().project;
   const topology = project.route.biomes.find(
     (biome) => biome.biomeKey === selection.biomeKey,
@@ -736,11 +736,10 @@ function selectExit(context: RunImportContext, selection: Origin<'exitSelection'
   if (topology === undefined || topology === null) return false;
   const decision = exitDecisionForSource(topology, selection.source);
   if (decision === undefined) return false;
-  for (const roomIndex of visits) {
-    const next = roomIndex + 1;
-    if (next >= context.wholeRecord.rooms.length) continue;
-    const nextId = context.occurrences.occurrenceOf(next);
-    if (chaosRoom(context, context.wholeRecord.rooms[next]!.name)) {
+  for (const { index: roomIndex, exit } of visits) {
+    if (exit === undefined) continue;
+    const nextId = context.occurrences.occurrenceOf(roomIndex + 1);
+    if (chaosRoom(context, exit.name)) {
       ensureChaos(context, selection.biomeKey, roomIndex);
       if (
         context.apply({
@@ -751,7 +750,7 @@ function selectExit(context: RunImportContext, selection: Origin<'exitSelection'
       )
         return true;
     }
-    if (contractRoom(context, context.wholeRecord.rooms[next]!.name)) {
+    if (contractRoom(context, exit.name)) {
       ensureZagreusContract(context, selection.biomeKey, roomIndex);
       if (
         context.apply({

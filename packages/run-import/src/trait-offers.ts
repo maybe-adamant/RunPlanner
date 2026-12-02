@@ -23,7 +23,7 @@ import {
   deliveredIncomingReward,
   occurrenceIdOf,
 } from './occurrences';
-import { occurrenceSnapshot, recordedEntryStates } from './conformance';
+import { occurrenceSnapshot } from './conformance';
 import { searchRoom } from './room-search';
 import { chaosOffer, chaosPick, chaosUnpickedCurses, type ChaosPick } from './features';
 import { applyScreenRerolls, reportAuthoredScreenRerolls, traitScreenRerollCount } from './rerolls';
@@ -249,8 +249,9 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
     levelResolution,
   );
   if (occurrenceId === undefined || capability === undefined) return false;
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId))
-    for (const [position, screen] of context.wholeRecord.rooms[roomIndex]!.traitScreens.entries()) {
+  const visits = context.visitRooms(occurrenceId);
+  for (const { index: roomIndex, room } of visits)
+    for (const [position, screen] of room.traitScreens.entries()) {
       const key = `screen:${roomIndex}:${position}`;
       const chosen = screen.options.find((option) => option.chosen)?.name;
       if (
@@ -290,10 +291,8 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
       }
     }
   // A random level-up without a screen leaves only its upgraded trait in the record.
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId))
-    for (const [position, upgrade] of context.wholeRecord.rooms[
-      roomIndex
-    ]!.traits.upgraded.entries()) {
+  for (const { index: roomIndex, room } of visits)
+    for (const [position, upgrade] of room.traits.upgraded.entries()) {
       const key = `upgrade:${roomIndex}:${position}`;
       if (context.used.has(key)) continue;
       const value = { kind: 'random', targetTraitKey: upgrade.name } as const;
@@ -306,11 +305,9 @@ export function answerLevelResolution(context: RunImportContext, reason: Semanti
     }
   // A trait acquired and raised in one room shows only as a level rise between entry saves.
   if (capability.surface.effectKind !== 'random') return false;
-  const states = recordedEntryStates(context.wholeRecord);
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const before = states[roomIndex];
-    const after = states[roomIndex + 1];
-    if (before === undefined || after === undefined) continue;
+  for (const { index: roomIndex, entryState: before, exit } of visits) {
+    const after = exit?.entryState;
+    if (after === undefined) continue;
     const supported = [...after.traits]
       .filter(([name, row]) => {
         const held = before.traits.get(name);
@@ -753,8 +750,8 @@ function answerTraitOfferScreens(context: RunImportContext, trait: TraitOfferAdd
   const occurrenceId = occurrenceIdOf(trait.owner);
   if (occurrenceId === undefined) return false;
   const giver = ownerGiver(context, trait);
-  const screens = context.occurrences.visitsOf(occurrenceId).flatMap((roomIndex) =>
-    context.wholeRecord.rooms[roomIndex]!.traitScreens.flatMap((screen, position) => {
+  const screens = context.visitRooms(occurrenceId).flatMap(({ index: roomIndex, room }) =>
+    room.traitScreens.flatMap((screen, position) => {
       const key = `screen:${roomIndex}:${position}`;
       return context.used.has(key) ||
         opensLevelChoiceScreen(context.catalog.rewards, screen.giver) ||

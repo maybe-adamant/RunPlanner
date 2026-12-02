@@ -594,10 +594,10 @@ function childQuestion(
   const occurrenceId = occurrenceIdOf(trait.owner);
   if (offer?.kind !== 'traits' || occurrenceId === undefined) return undefined;
   const picked = offer.options[optionIndex(offer.selectedOptionKey)]?.traitKey;
-  const visits = context.occurrences.visitsOf(occurrenceId);
-  const roomIndex =
-    visits.find((index) => acquiredAt(context.wholeRecord.rooms[index]!, picked) !== undefined) ??
-    visits[0];
+  const visits = context.visitRooms(occurrenceId);
+  const roomIndex = (
+    visits.find((visit) => acquiredAt(visit.room, picked) !== undefined) ?? visits[0]
+  )?.index;
   return roomIndex === undefined ? undefined : { trait, offer, roomIndex };
 }
 

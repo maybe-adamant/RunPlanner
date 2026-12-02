@@ -44,8 +44,8 @@ function recordedEncounter(
     return recordedCageEncounter(context, phase.owner.occurrenceId, phase.phaseKey);
   const position = slots?.findIndex((slot) => slot.key === phase.phaseKey) ?? -1;
   if (position < 0) return undefined;
-  for (const roomIndex of context.occurrences.visitsOf(phase.owner.occurrenceId)) {
-    const encounter = context.wholeRecord.rooms[roomIndex]!.encounters[position];
+  for (const { index: roomIndex, room } of context.visitRooms(phase.owner.occurrenceId)) {
+    const encounter = room.encounters[position];
     if (encounter !== undefined) return { encounter, roomIndex };
   }
   return undefined;

@@ -17,6 +17,9 @@ const pom: RoomActionReference = {
   entryKey: 'pom',
 } as RoomActionReference;
 
+/** A one-room record read as the walk reads it. */
+const recordView = (room: unknown) => new RecordView({ rooms: [room] } as unknown as RunRecord);
+
 /**
  * A context standing on one occurrence, N_PostBoss01 of the Surface capture:
  * its rack took Lucky Tooth at 150, and with the Phial its fountain raised
@@ -66,9 +69,8 @@ function postbossContext(order: readonly RoomActionReference[]): RunImportContex
   };
   return {
     catalog,
-    wholeRecord: { rooms: [room] },
-    roomOf: (index: number) =>
-      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
+    roomOf: (index: number) => recordView(room).room(index),
+    visitRooms: () => [recordView(room).room(0)],
     assembly: () => ({ project }),
     occurrences: { visitsOf: () => [0] },
   } as unknown as RunImportContext;
@@ -146,9 +148,8 @@ function shopContext(boxGod: 'Apollo' | 'Zeus'): RunImportContext {
   };
   return {
     catalog,
-    wholeRecord: { rooms: [room] },
-    roomOf: (index: number) =>
-      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
+    roomOf: (index: number) => recordView(room).room(index),
+    visitRooms: () => [recordView(room).room(0)],
     assembly: () => ({
       project: {
         route: {
@@ -209,9 +210,8 @@ function shrineContext(order: readonly RoomActionReference[]): RunImportContext 
   };
   return {
     catalog,
-    wholeRecord: { rooms: [room] },
-    roomOf: (index: number) =>
-      new RecordView({ rooms: [room] } as unknown as RunRecord).room(index),
+    roomOf: (index: number) => recordView(room).room(index),
+    visitRooms: () => [recordView(room).room(0)],
     assembly: () => ({
       project: {
         route: {

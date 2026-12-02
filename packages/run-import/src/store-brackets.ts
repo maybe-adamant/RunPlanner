@@ -1,7 +1,8 @@
 import { countedStoreProfile, type CountedStoreProfile } from '@run-planner/engine/reward-kernel';
 import { runStateStores } from '@run-planner/engine/simulation';
-import { entrySnapshot, recordedEntryStates, type RecordedEntryState } from './conformance';
+import { entrySnapshot, type RecordedEntryState } from './conformance';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 
 /*
  * The store arithmetic of one record room's save-to-save window: what the
@@ -247,14 +248,13 @@ export function lossesAcross(
  */
 export function savedLosses(
   context: RunImportContext,
-  visits: readonly number[],
+  visits: readonly RoomView[],
 ): ReadonlyMap<string, Counts> {
-  const saved = recordedEntryStates(context.wholeRecord);
   const windows: StoreWindow[] = [];
-  for (const roomIndex of visits) {
-    const before = saved[roomIndex]?.rewardStores;
-    const after = saved[roomIndex + 1]?.rewardStores;
-    if (before === undefined || after === undefined) return new Map();
+  for (const { entryState, exit } of visits) {
+    const before = entryState.rewardStores;
+    const after = exit?.entryState.rewardStores;
+    if (after === undefined) return new Map();
     windows.push({ before, after });
   }
   return lossesAcross(windows, (storeKey) => profileOf(context, storeKey));

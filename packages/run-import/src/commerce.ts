@@ -52,6 +52,7 @@ import type {
 } from './run-record/model';
 import { insertRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import type { RunImportArea } from './report';
 import { isQuestionFinding } from './areas';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
@@ -83,8 +84,7 @@ function storeVisit(
   occurrenceId: string,
   kind: RunRecordStoreKind,
 ): StoreVisit | undefined {
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const room = context.wholeRecord.rooms[roomIndex]!;
+  for (const { index: roomIndex, room } of context.visitRooms(occurrenceId)) {
     if (room.store?.kind !== kind) continue;
     return offeredStore(context, room, room.store, roomIndex)
       ? { roomIndex, room, store: room.store }
@@ -616,13 +616,12 @@ function shrineDeliveryRewardTypes(
 function unclaimedScreenGivers(
   context: RunImportContext,
   entry: Origin<'acquisitionEntry'>,
-  visits: readonly number[],
+  visits: readonly RoomView[],
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   const answered = new Map<string, number>();
   const bought = new Map<string, number>();
-  for (const roomIndex of visits) {
-    const room = context.wholeRecord.rooms[roomIndex]!;
+  for (const { index: roomIndex, room } of visits) {
     for (const [position, screen] of room.traitScreens.entries()) {
       const tally = context.used.has(`screen:${roomIndex}:${position}`) ? answered : counts;
       tally.set(screen.giver, (tally.get(screen.giver) ?? 0) + 1);
@@ -670,8 +669,8 @@ function answerAcquisitionEntry(
   const hostId = occurrenceIdOf(entry);
   const rewardTypes = derived?.rewardTypes ?? shrineDeliveryRewardTypes(context, entry);
   if (rewardTypes === undefined || hostId === undefined) return false;
-  const visits = context.occurrences.visitsOf(hostId);
-  const rooms = visits.map((index) => context.wholeRecord.rooms[index]!);
+  const visits = context.visitRooms(hostId);
+  const rooms = visits.map((visit) => visit.room);
   const named = (source: string) =>
     rooms.some(
       (room) =>
@@ -722,7 +721,7 @@ function answerAcquisitionEntry(
   }
   const guessed = commands.filter((_command, index) => !recorded(supported[index]!));
   // Several reward types, or a god no room record names: what the next entry save accepts.
-  const roomIndex = visits[0];
+  const roomIndex = visits[0]?.index;
   const answer =
     roomIndex === undefined || guessed.length === 0
       ? undefined
@@ -756,8 +755,8 @@ const isHammer = (context: RunImportContext, traitKey: string) =>
 function answerAnvil(context: RunImportContext, acquisition: Origin<'acquisitionRole'>): boolean {
   const occurrenceId = occurrenceIdOf(acquisition);
   if (occurrenceId === undefined) return false;
-  for (const roomIndex of context.occurrences.visitsOf(occurrenceId)) {
-    const traits = context.wholeRecord.rooms[roomIndex]!.traits;
+  for (const { room } of context.visitRooms(occurrenceId)) {
+    const traits = room.traits;
     const added = traits.acquired
       .map((trait) => trait.name)
       .filter((name) => isHammer(context, name));
@@ -1433,11 +1432,11 @@ function importTwist(
 function importPool(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const used = `pool:${occurrence.occurrenceId}`;
   if (context.used.has(`${used}:slots`) || occurrence.purgingPool === undefined) return;
-  const roomIndex = context.occurrences
-    .visitsOf(occurrence.occurrenceId)
-    .find((index) => context.wholeRecord.rooms[index]!.pool !== undefined);
-  if (roomIndex === undefined) return;
-  const { room } = context.roomOf(roomIndex);
+  const visit = context
+    .visitRooms(occurrence.occurrenceId)
+    .find((entry) => entry.room.pool !== undefined);
+  if (visit === undefined) return;
+  const { index: roomIndex, room } = visit;
   const pool = room.pool!;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const address = createOccurrenceAddress(biome, occurrence.occurrenceId);
