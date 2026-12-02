@@ -716,6 +716,48 @@ function TestRuntimeComposition.testAdmissionReadsTheActiveSlotFileEachTime()
     lfs.rmdir(root)
 end
 
+function TestRuntimeComposition.testTheVerbGuardFollowsItsOptionAfterTheTimePiece()
+    local order, guardArgs, asked = {}, nil, {}
+    local room = {}
+    local function freshImport(importPath)
+        if importPath == "mods/run_modifiers/hooks.lua" then return { attach = function() return { verifyNative = function() end } end } end
+        if importPath == "mods/runtime/composition.lua" then return assert(loadfile("src/" .. importPath))() end
+        if importPath == "mods/host/active_slot.lua" then return { create = function() return {} end } end
+        if importPath == "mods/host/settings.lua" then
+            return { create = function() return {
+                seedFromLegacy = function() end,
+                enabled = function(option) asked[#asked + 1] = option; return option == "verbGuard" end,
+            } end }
+        end
+        if importPath == "mods/protocol/json.lua" or importPath == "mods/protocol/decoder.lua" then
+            return { decode = function(value) return value end, versionLabel = function() return "96.0" end }
+        end
+        if importPath == "mods/host/inbox.lua" then
+            return { create = function() return { activeSlot = function() return 1 end } end }
+        end
+        if importPath == "mods/room/coordinator.lua" then return room end
+        if importPath == "mods/room/timeline/encounters/thessaly.lua" then return { create = shipCombatStub } end
+        if importPath == "mods/room/timeline/encounters/generated.lua" then
+            return { create = generatedEncounterStub }
+        end
+        if importPath == "mods/keepsakes/time_piece.lua" then
+            return { attach = function() order[#order + 1] = "timePiece" end }
+        end
+        if importPath == "mods/room/timeline/acquisitions/verb_guard.lua" then
+            return { attach = function(...) order[#order + 1] = "verbGuard"; guardArgs = { ... } end }
+        end
+        return { create = function() return { attach = function() end } end, attach = function() return {} end }
+    end
+    _G.import = freshImport
+    _G.rom = { path = { combine = function(base, name) return base .. "/" .. name end }, log = { info = function() end } }
+    freshImport("mods/runtime/composition.lua").bind("/tmp/run-planner-test").attach({ isEnabled = function() return true end })
+
+    lu.assertEquals(order, { "timePiece", "verbGuard" })
+    lu.assertTrue(rawequal(guardArgs[3], room))
+    lu.assertTrue(guardArgs[4]())
+    lu.assertEquals(asked, { "verbGuard" })
+end
+
 function TestRuntimeComposition.testRuntimeCompositionInstallsSupportedHookGroups()
     local module, names, callbacks = capture()
     local hexTree = hexTreeDefinition.create()

@@ -32,6 +32,12 @@ const OPTIONS: readonly Omit<GameSettingRow, 'enabled'>[] = [
     label: 'Snap back to the plan',
     description: 'After the run goes off plan, the next door brings it back.',
   },
+  {
+    option: 'verbGuard',
+    label: 'Block off-plan pickup actions',
+    description:
+      'Collect, Transform or Goldify does nothing when the plan takes the pickup another way.',
+  },
 ];
 
 /**

@@ -333,6 +333,9 @@ function composition.bind(root, moduleVersion, legacyConfig)
             generatedEncounter)
         featureInventory.attach(module, session, getState, report, room, route, highlights)
         import("mods/keepsakes/time_piece.lua").attach(module, session, getState, report, room)
+        import("mods/room/timeline/acquisitions/verb_guard.lua").attach(module, getState, room, function()
+            return settingsFile.enabled("verbGuard")
+        end)
         interactionHooks.attach(module, session, getState, report, room, route)
         -- A commit that turns the module off ends a live session at once.
         if module.overlays then

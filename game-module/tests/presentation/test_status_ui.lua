@@ -40,7 +40,7 @@ end
 -- settings.json as the window sees it; a write fails while failing is set.
 local function settingsStore(values)
     local store = { values = values or {}, writes = {}, reads = 0, failing = false }
-    for _, option in ipairs({ "showRoomGuide", "highlightPlannedChoices", "snapMode" }) do
+    for _, option in ipairs({ "showRoomGuide", "highlightPlannedChoices", "snapMode", "verbGuard" }) do
         store.values[option] = store.values[option] == true
     end
     function store.read() store.reads = store.reads + 1; return store.values, "present" end
@@ -160,13 +160,14 @@ local function harness(options)
         end,
         button = function(label, opts) seen(label); return table.remove(h.presses, 1) == opts.id end,
     }
-    local guide, highlight, snap = viewField(false), viewField(false), viewField(false)
+    local guide, highlight, snap, verbGuard = viewField(false), viewField(false), viewField(false), viewField(false)
     local ctx = {
         data = { get = function(alias)
             if alias == "ActivePlanSlot" then return h.field end
             if alias == "ShowRoomGuide" then return guide end
             if alias == "HighlightPlannedChoices" then return highlight end
             if alias == "SnapMode" then return snap end
+            if alias == "VerbGuard" then return verbGuard end
             if alias == "DebugMode" then return viewField(h.debug) end
             error("unexpected alias " .. alias)
         end },
@@ -186,7 +187,7 @@ local function harness(options)
             if entry.label == h.tab then entry.draw(nil, ctx) end
         end
         h.lines, h.tabs, h.dropdown, h.checkboxes = lines, tabs, dropdown, checkboxes
-        h.guide, h.highlight, h.snap = guide, highlight, snap
+        h.guide, h.highlight, h.snap, h.verbGuard = guide, highlight, snap, verbGuard
         return table.concat(lines, "\n")
     end
     return h
@@ -209,12 +210,12 @@ end
 
 function TestStatusUi.testStorageIncludesTheViewSlotAndDefaultDisabledGuidanceSettings()
     local storage = hostData.buildStorage()
-    lu.assertEquals(#storage, 4)
+    lu.assertEquals(#storage, 5)
     lu.assertEquals(storage[1], {
         type = "int", alias = "ActivePlanSlot", default = 1, min = 0, max = 12, persist = false,
     })
     -- The options live in settings.json, which the planner also writes, never in Lib config.
-    for index, alias in ipairs({ "ShowRoomGuide", "HighlightPlannedChoices", "SnapMode" }) do
+    for index, alias in ipairs({ "ShowRoomGuide", "HighlightPlannedChoices", "SnapMode", "VerbGuard" }) do
         lu.assertEquals(storage[index + 1].alias, alias)
         lu.assertFalse(storage[index + 1].default)
         lu.assertFalse(storage[index + 1].persist)
@@ -243,8 +244,11 @@ end
 function TestStatusUi.testOptionCheckboxesMirrorTheSettingsFileAndWriteOneOptionEach()
     local h = harness({ settings = settingsStore({ snapMode = true }) })
     h.draw()
-    lu.assertEquals({ h.checkboxes[1].shown, h.checkboxes[2].shown, h.checkboxes[3].shown }, { false, false, true })
+    lu.assertEquals({ h.checkboxes[1].shown, h.checkboxes[2].shown, h.checkboxes[3].shown, h.checkboxes[4].shown },
+        { false, false, true, false })
     lu.assertEquals(h.checkboxes[3].opts, { id = "snap_mode", label = "Snap back to the plan" })
+    lu.assertEquals(h.checkboxes[4].opts, { id = "verb_guard", label = "Block off-plan pickup actions" })
+    lu.assertIs(h.checkboxes[4].target, h.verbGuard)
     -- A change the planner made shows on the next draw.
     h.settings.values.showRoomGuide = true
     h.draw()
@@ -261,6 +265,10 @@ function TestStatusUi.testOptionCheckboxesMirrorTheSettingsFileAndWriteOneOption
     h.toggles.snap_mode = false
     lu.assertNotStrContains(h.draw(), "Could not save the option.")
     lu.assertFalse(h.settings.values.snapMode)
+    h.toggles.verb_guard = true
+    h.draw()
+    lu.assertEquals(h.settings.writes[#h.settings.writes], { "verbGuard", true })
+    lu.assertTrue(h.verbGuard.value)
 end
 
 local EVENT = { id = "2026-w42-staff", title = "Week 42: Staff sprint", endsAt = "2026-10-19T00:00:00Z" }

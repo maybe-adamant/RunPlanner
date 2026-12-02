@@ -41,6 +41,8 @@ local OPTION_CHECKBOXES = {
         opts = { id = "highlight_planned_choices", label = "Highlight planned choices" } },
     { alias = "SnapMode", option = "snapMode",
         opts = { id = "snap_mode", label = "Snap back to the plan" } },
+    { alias = "VerbGuard", option = "verbGuard",
+        opts = { id = "verb_guard", label = "Block off-plan pickup actions" } },
 }
 
 local function safeText(value)

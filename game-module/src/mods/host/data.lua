@@ -37,6 +37,13 @@ function data.buildStorage()
             default = false,
             persist = false,
         },
+        {
+            type = "bool",
+            alias = "VerbGuard",
+            label = "Block off-plan pickup actions",
+            default = false,
+            persist = false,
+        },
     }
 end
 

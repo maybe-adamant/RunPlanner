@@ -324,7 +324,7 @@ on window focus and after every game action.
 
 - **Game module:** its status, install or update as the one primary action,
   and its facts grouped into location, one overall state and ordered steps.
-- **In-game options:** the module's three options as
+- **In-game options:** the module's options as
   [`settings.json`](PLAN_SLOTS_AND_PUBLICATION.md#options) holds them, each a
   checkbox in the game window's order and wording with a one-line description.
   A change writes that option at once and reads the status again; a change the

@@ -729,6 +729,9 @@ describe('Game screen', () => {
     expect(option('Show room guide').checked).toBe(false);
     expect(option('Highlight planned choices').checked).toBe(true);
     expect(option('Snap back to the plan').checked).toBe(false);
+    expect(option('Block off-plan pickup actions').checked).toBe(false);
+    await user.click(option('Block off-plan pickup actions'));
+    expect(game.host.setGameSetting).toHaveBeenCalledWith('verbGuard', true);
     // A change made in the game shows at the next status read.
     game.host.status.mockResolvedValue(withSettings(true));
     window.dispatchEvent(new Event('focus'));

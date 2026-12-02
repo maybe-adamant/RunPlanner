@@ -9,7 +9,7 @@ const enabledOptions = (status: Parameters<typeof projectGameSettings>[0]) =>
     .map((row) => row.option);
 
 describe('Game settings projection', () => {
-  it('lists the three options in the game window’s order as the file holds them', () => {
+  it('lists the four options in the game window’s order as the file holds them', () => {
     const status = gameModuleStatus({
       inspection: {
         settings: {
@@ -18,7 +18,7 @@ describe('Game settings projection', () => {
             showRoomGuide: true,
             highlightPlannedChoices: false,
             snapMode: true,
-            verbGuard: false,
+            verbGuard: true,
           },
         },
       },
@@ -27,8 +27,9 @@ describe('Game settings projection', () => {
       'showRoomGuide',
       'highlightPlannedChoices',
       'snapMode',
+      'verbGuard',
     ]);
-    expect(enabledOptions(status)).toEqual(['showRoomGuide', 'snapMode']);
+    expect(enabledOptions(status)).toEqual(['showRoomGuide', 'snapMode', 'verbGuard']);
   });
 
   it('shows every option off for a missing or invalid file, as the module reads it', () => {
