@@ -51,4 +51,13 @@ describe('record occurrences of an Ephyra Hub', () => {
     expect(occurrences.visitsOf('N-side')).toEqual([4]);
     expect(occurrences.boardVisits('N')).toEqual([2, 6]);
   });
+
+  it("reads only through a board stay's exit at its turn, and the main room's stay at the main room's", () => {
+    const occurrences = new RecordOccurrences(catalog, record);
+    occurrences.bindEngineOccurrences(renamed());
+    expect(occurrences.visitsThrough('N-main', 2)).toEqual([3]);
+    expect(occurrences.visitsThrough('N-side', 2)).toEqual([]);
+    expect(occurrences.visitsThrough('N-main', 3)).toEqual([3, 5]);
+    expect(occurrences.visitsThrough('N-side', 3)).toEqual([4]);
+  });
 });

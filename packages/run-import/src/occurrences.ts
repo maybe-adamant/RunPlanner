@@ -162,14 +162,16 @@ export class RecordOccurrences {
   /**
    * The occurrence's visits a turn may read: in a Hub biome, those before the
    * board's next stay after the turn, so a main room's turn reads its side
-   * rooms and its return; elsewhere every visit.
+   * rooms and its return, while a board stay's turn reads only through its
+   * exit; elsewhere every visit.
    */
   visitsThrough(occurrenceId: string, turn: number): readonly number[] {
     const visits = this.visitsOf(occurrenceId);
     const first = visits[0];
     if (first === undefined) return visits;
-    const nextStay = this.boardVisits(this.biomeOfRoom[first]!).find((board) => board > turn);
-    return nextStay === undefined ? visits : visits.filter((visit) => visit < nextStay);
+    const boards = this.boardVisits(this.biomeOfRoom[first]!);
+    const cut = boards.includes(turn) ? turn + 2 : boards.find((board) => board > turn);
+    return cut === undefined ? visits : visits.filter((visit) => visit < cut);
   }
 
   /** The record visits of a Hub biome's board, in order; none outside a Hub biome. */
