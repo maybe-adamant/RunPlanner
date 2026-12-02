@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 104,
+  "schemaVersion": 105,
   "projectId": "surface-2",
   "name": "New plan",
   "catalogVersion": "0.55.0-anvil-of-fates",
@@ -2089,12 +2089,14 @@
                     "rewardType": "Devotion",
                     "payload": {
                       "kind": "DevotionPair",
-                      "chosenSource": "AresUpgrade",
-                      "spurnedSource": "HephaestusUpgrade"
+                      "gods": [
+                        "AresUpgrade",
+                        "HephaestusUpgrade"
+                      ]
                     }
                   },
                   "traitOffersByAcquisitionRole": {
-                    "chosenSource": {
+                    "lootA": {
                       "kind": "traits",
                       "giverKey": "Ares",
                       "options": [
@@ -2114,7 +2116,8 @@
                       "selectedOptionKey": "option1",
                       "rarificationActions": []
                     },
-                    "spurnedSource": {
+                    "lootB": null,
+                    "remainingGod": {
                       "kind": "traits",
                       "giverKey": "Hephaestus",
                       "options": [
@@ -2136,10 +2139,13 @@
                     }
                   },
                   "dispositionByAcquisitionRole": {
-                    "chosenSource": {
+                    "lootA": {
                       "kind": "normal"
                     },
-                    "spurnedSource": {
+                    "lootB": {
+                      "kind": "normal"
+                    },
+                    "remainingGod": {
                       "kind": "normal"
                     }
                   }
@@ -2158,7 +2164,7 @@
                   {
                     "kind": "interactIncomingReward",
                     "producerPoint": "beforeCombat",
-                    "acquisitionRole": "chosenSource",
+                    "acquisitionRole": "lootA",
                     "content": [
                       "native",
                       "Devotion",
@@ -2169,7 +2175,7 @@
                   {
                     "kind": "interactIncomingReward",
                     "producerPoint": "afterCombat",
-                    "acquisitionRole": "spurnedSource",
+                    "acquisitionRole": "remainingGod",
                     "content": [
                       "native",
                       "Devotion",

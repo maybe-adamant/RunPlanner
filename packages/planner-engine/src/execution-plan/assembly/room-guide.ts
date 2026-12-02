@@ -127,9 +127,6 @@ function guideRow(
 ): ExecutionGuideRow {
   if (phrase.subject === undefined)
     throw new CompilerError('executionCoverageMissing', `${where} has no subject`);
-  // A goldify row names the pickup the walk saw the Time Piece destroy.
-  if (phrase.verb === 'goldify' && phrase.qualifiers.pickupName === undefined)
-    throw new CompilerError('executionCoverageMissing', `${where} goldifies no reached pickup`);
   return Object.freeze({
     key,
     verb: phrase.verb,

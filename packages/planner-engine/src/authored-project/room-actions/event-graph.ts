@@ -208,6 +208,29 @@ export interface RoomEventGraph {
   readonly events: readonly RoomEvent[];
 }
 
+/**
+ * The role of the room reward's pickup a gate takes: of its pickups at the
+ * gate's point, the first the Timeline places, else the first the reward has.
+ */
+function gateRole(
+  pickups: readonly RoomActionReference[],
+  order: readonly RoomActionReference[],
+  atGate: (reference: RoomActionReference) => boolean,
+): string | undefined {
+  const roles = pickups.flatMap((reference) =>
+    atGate(reference) && reference.kind === 'interactIncomingReward'
+      ? [reference.acquisitionRole]
+      : [],
+  );
+  const placed = order.find(
+    (reference) =>
+      atGate(reference) &&
+      reference.kind === 'interactIncomingReward' &&
+      roles.includes(reference.acquisitionRole),
+  );
+  return placed?.kind === 'interactIncomingReward' ? placed.acquisitionRole : roles[0];
+}
+
 function frozen<T>(value: T): T {
   return Object.freeze(value);
 }
@@ -478,7 +501,8 @@ export function assembleRoomEventGraph(options: {
             action: frozen({ kind: 'completeFieldsCage', phaseKey: phase.phaseKey }),
           })
         : AUTOMATIC;
-    // The gate uses the room reward's pickup at the producer point its role is taken at.
+    // The gate uses the room reward's pickup at the producer point its roles are taken at.
+    const gateRoles: readonly string[] = gate.kind === 'useItemRole' ? gate.roles : [];
     const gatePoints =
       gate.kind !== 'useItemRole' || !options.producer || profile.producer.kind === 'none'
         ? []
@@ -489,7 +513,7 @@ export function assembleRoomEventGraph(options: {
                   options.catalog.rewards.producerLifecycles.byKey[key]?.rewardTypes.values ?? []
                 ).flatMap((reward) =>
                   reward.acquisitionLifecycle.flatMap((binding) =>
-                    binding.role === gate.role && binding.automatic !== true
+                    gateRoles.includes(binding.role) && binding.automatic !== true
                       ? [binding.lifecyclePoint]
                       : [],
                   ),
@@ -499,25 +523,28 @@ export function assembleRoomEventGraph(options: {
           ];
     if (gatePoints.length > 1)
       throw new Error(
-        `${options.occurrence.gameName} gate role ${gate.kind === 'useItemRole' ? gate.role : ''} has no single ${profile.key} producer point`,
+        `${options.occurrence.gameName} gate roles ${gateRoles.join(', ')} have no single ${profile.key} producer point`,
       );
     const gatePoint = gatePoints[0];
+    // The room reward's pickup at the gate's point, whatever role it spawns as.
+    const gatePickup = (reference: RoomActionReference): boolean =>
+      reference.kind === 'interactIncomingReward' && reference.producerPoint === gatePoint;
     const startedTrigger: RoomEventTrigger =
       gate.kind === 'useItemRole' && gatePoint !== undefined
         ? frozen({
             kind: 'action',
-            // The gate uses the room reward's pickup at its point, whatever role it spawns as.
-            action:
-              options.incomingRewardPickups?.find(
-                (reference) =>
-                  reference.kind === 'interactIncomingReward' &&
-                  reference.producerPoint === gatePoint,
-              ) ??
-              frozen({
-                kind: 'interactIncomingReward',
-                producerPoint: gatePoint,
-                acquisitionRole: gate.role,
-              }),
+            // Any one of the gate's pickups starts the fight: the first the Timeline places,
+            // else the room reward's first pickup at the point.
+            action: frozen({
+              kind: 'interactIncomingReward',
+              producerPoint: gatePoint,
+              acquisitionRole:
+                gateRole(
+                  options.incomingRewardPickups ?? [],
+                  options.occurrence.roomActions.order,
+                  gatePickup,
+                ) ?? gateRoles[0]!,
+            }),
           })
         : gate.kind === 'wheelUse' && phase.rewardWheelKey !== undefined
           ? frozen({

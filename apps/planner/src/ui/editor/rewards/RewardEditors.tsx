@@ -63,7 +63,7 @@ function triggerIcon(
 ): ArtworkSource | undefined {
   if (step === undefined || offer.payload?.kind !== 'DevotionPair') return offerIcon(offer);
   return step === 'spurned'
-    ? [rewardIcon(offer.payload.chosenSource), undefined]
+    ? [rewardIcon(offer.payload.gods[0]), undefined]
     : rewardIcon('Devotion');
 }
 

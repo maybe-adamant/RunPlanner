@@ -530,8 +530,8 @@ export type EncounterEnvelopeKind =
 export type EncounterGate =
   /** Automatic: `StartEncounter` calls `StartEncounterEffects` itself, or its own event list does. */
   | { readonly kind: 'none' }
-  /** Using the room reward's pickup in this producer role starts combat. */
-  | { readonly kind: 'useItemRole'; readonly role: string }
+  /** Using the room reward's pickup in any one of these producer roles starts combat. */
+  | { readonly kind: 'useItemRole'; readonly roles: readonly string[] }
   /** Using a Ship wheel selects the phase's reward and starts its combat. */
   | { readonly kind: 'wheelUse' }
   /** Activating a Fields cage starts its encounter. */

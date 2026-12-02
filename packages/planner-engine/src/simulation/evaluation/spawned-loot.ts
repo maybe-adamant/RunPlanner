@@ -31,7 +31,8 @@ import {
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
-import { resolveAcquisitionRole } from '../../reward-kernel';
+import { resolveAcquisitionRole, roleStaticAcquisition } from '../../reward-kernel';
+import { takenPairRole } from '../../authored-project/room-actions/pair-pick';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import {
@@ -294,7 +295,7 @@ export function rewardOutcome(
     (declaration?.acquisitionRoles.values ?? []).some(
       (each) =>
         (role === undefined || each.key === role) &&
-        each.resolution.kind !== 'payloadSource' &&
+        (each.resolution.kind === 'self' || each.resolution.kind === 'fixed') &&
         resolveAcquisitionRole(catalog.rewards, reward.offer, each.key, 'roomRewardPickup')
           .acquisition.gameName === 'SpellDrop',
     )
@@ -314,12 +315,7 @@ export function rewardOutcome(
       (reward.offer.payload === undefined || !(each.resolution.field in reward.offer.payload))
     )
       continue;
-    const { gameName } = resolveAcquisitionRole(
-      catalog.rewards,
-      reward.offer,
-      each.key,
-      'roomRewardPickup',
-    ).acquisition;
+    const { gameName } = roleStaticAcquisition(catalog.rewards, reward.offer, each.key);
     const acquisition = catalog.rewards.acquisitions.byKey[gameName];
     if (acquisition?.pickupEffect?.kind === 'anvilOfFates') return 'anvilResult';
     if (acquisition?.pathPointGrant !== undefined) return 'hexActivation';
@@ -380,6 +376,21 @@ function derivedOffer(capability: {
   return rewardType === undefined ? undefined : Object.freeze({ rewardType });
 }
 
+/** The authored Timeline of the room an incoming reward belongs to. */
+function occurrenceOrder(
+  assembly: ProjectEvaluationAssembly,
+  owner: Extract<SemanticAddress, { readonly kind: 'incomingReward' }>,
+): readonly RoomActionReference[] {
+  const route = assembly.project.route;
+  if (route.routeKey !== owner.routeKey) return [];
+  return (
+    route.biomes
+      .find((plan) => plan.biomeKey === owner.biomeKey)
+      ?.topology?.occurrences.find((occurrence) => occurrence.occurrenceId === owner.occurrenceId)
+      ?.roomActions.order ?? []
+  );
+}
+
 const REWARD_OWNER_KINDS: ReadonlySet<string> = new Set([
   'incomingReward',
   'localReward',
@@ -427,6 +438,24 @@ function spawnedReward(
       role.resolution.field
     ];
     if (typeof gameName === 'string') return Object.freeze({ kind: 'pickup' as const, gameName });
+  }
+  // A Trial's god: its own, or for the god that remains, the one its room does not take.
+  if (role?.resolution.kind === 'pairMember' || role?.resolution.kind === 'pairRemainder') {
+    const taken =
+      rewardOwner.kind === 'incomingReward'
+        ? takenPairRole(catalog, offer, occurrenceOrder(assembly, rewardOwner))
+        : undefined;
+    if (role.resolution.kind === 'pairMember' || taken !== undefined)
+      return Object.freeze({
+        kind: 'pickup' as const,
+        gameName: resolveAcquisitionRole(
+          catalog.rewards,
+          offer,
+          role.key,
+          'roomRewardPickup',
+          taken,
+        ).acquisition.gameName,
+      });
   }
   return Object.freeze({ kind: 'offer' as const, offer });
 }

@@ -40,10 +40,14 @@ export interface BoonSourcePayload {
   readonly source: string;
 }
 
+/**
+ * A Trial's two gods, as one unordered pair: compared as a set, kept in the
+ * order it was authored. Which god is taken first is not stored; the room's
+ * Timeline decides it.
+ */
 export interface DevotionPairPayload {
   readonly kind: 'DevotionPair';
-  readonly chosenSource: string;
-  readonly spurnedSource: string;
+  readonly gods: readonly [string, string];
 }
 
 export type RewardPayload = BoonSourcePayload | DevotionPairPayload;
@@ -140,7 +144,22 @@ export type AcquisitionRoleResolution =
   | {
       readonly kind: 'payloadSource';
       readonly acquisitionKind: AcquisitionKind;
-      readonly field: 'chosenSource' | 'source' | 'spurnedSource';
+      readonly field: 'source';
+    }
+  /** One member of a pair payload, by its position in the pair. */
+  | {
+      readonly kind: 'pairMember';
+      readonly acquisitionKind: AcquisitionKind;
+      readonly index: 0 | 1;
+    }
+  /**
+   * The pair member whose role in `of` was not taken: resolved only once the
+   * room's Timeline has taken one of them.
+   */
+  | {
+      readonly kind: 'pairRemainder';
+      readonly acquisitionKind: AcquisitionKind;
+      readonly of: readonly [string, string];
     };
 
 export interface AcquisitionRoleDeclaration {

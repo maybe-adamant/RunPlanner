@@ -73,9 +73,12 @@ export function migrateProjectDocumentTo(
     throw new Error(`schema ${target} is newer than the current schema ${CURRENT_SCHEMA_VERSION}`);
   if (source > target) throw new Error(`schema ${source} is already newer than ${target}`);
   let migrated = document;
-  // Timed outcomes saved by phase before schema 99 are read at 98; the 103 -> 104 step recovers them.
+  // Timed outcomes saved by phase before schema 99 are read at 98; the 104 -> 105 step recovers them.
   let legacyTimedOutcomes = [];
-  const saved = Object.freeze({ schemaVersion: source });
+  const saved = Object.freeze({
+    schemaVersion: source,
+    schemaRevision: Number.isInteger(document.schemaRevision) ? document.schemaRevision : 0,
+  });
   for (const transition of TRANSITIONS) {
     if (transition.source < source) continue;
     if (transition.target > target) break;

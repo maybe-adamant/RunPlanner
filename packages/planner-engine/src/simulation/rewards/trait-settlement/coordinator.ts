@@ -257,6 +257,7 @@ function reduceTraitFindingEmissions(
 type TraitAcquisitionReward = {
   readonly origin: SemanticAddress;
   readonly offer?: CanonicalResolvedIncomingReward['offer'];
+  readonly takenPairRole?: string;
   readonly producerLifecycleKey?: string;
   readonly producerKind?: CanonicalResolvedIncomingReward['producerKind'];
   readonly traitOffersByAcquisitionRole?: CanonicalResolvedIncomingReward['traitOffersByAcquisitionRole'];
@@ -307,6 +308,8 @@ function settleMissingOffer(
   branch: RewardBranchState,
   generation: SimulationState,
   sourceTraitContext: TraitOfferSourceContext,
+  /** A screen held for a god the role no longer resolves to blocks as its own finding. */
+  heldGiverKey?: string,
 ): {
   readonly settled: SettledAcquisition;
   readonly findingEmissions: readonly TraitFindingEmission[];
@@ -317,7 +320,7 @@ function settleMissingOffer(
     sourceTraitContext.resolvedProviderKey ??
     (reward.offer === undefined
       ? undefined
-      : traitGiverForAcquisitionRole(catalog, reward.offer, role));
+      : traitGiverForAcquisitionRole(catalog, reward.offer, role, reward.takenPairRole));
   return {
     findingEmissions:
       owner === undefined
@@ -328,9 +331,9 @@ function settleMissingOffer(
               role,
               lifecyclePoint,
               sequence,
-              'traitOfferMissing',
+              heldGiverKey === undefined ? 'traitOfferMissing' : 'traitOfferGiverChanged',
               undefined,
-              undefined,
+              heldGiverKey === undefined ? undefined : `${heldGiverKey} -> ${giver ?? ''}`,
               undefined,
               findingChronology,
             ),
@@ -1086,6 +1089,27 @@ function applyTraitOfferForAcquisitionInternal(
     const missing = settleMissingOffer(inputs, branch, generation, sourceTraitContext);
     findingEmissions.push(...missing.findingEmissions);
     return settle(missing.settled);
+  }
+  // A Trial's after-combat screen is held for one god; taking the other on
+  // entry leaves it for the wrong god, kept with its finding.
+  const expectedGiver =
+    authored === undefined || reward.offer === undefined || reward.takenPairRole === undefined
+      ? undefined
+      : traitGiverForAcquisitionRole(catalog, reward.offer, role, reward.takenPairRole);
+  if (
+    authored !== undefined &&
+    expectedGiver !== undefined &&
+    authored.giverKey !== expectedGiver
+  ) {
+    const changed = settleMissingOffer(
+      inputs,
+      branch,
+      generation,
+      sourceTraitContext,
+      authored.giverKey,
+    );
+    findingEmissions.push(...changed.findingEmissions);
+    return settle(changed.settled);
   }
   const { callingCard, effectiveAuthored, effectiveBranch } = applyCallingCard(
     inputs,

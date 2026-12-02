@@ -233,8 +233,7 @@ describe('OccurrenceRoomFeatures', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'AphroditeUpgrade',
+          gods: ['ApolloUpgrade', 'AphroditeUpgrade'] as const,
         },
       },
     });

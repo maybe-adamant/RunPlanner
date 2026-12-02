@@ -1,6 +1,6 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 11
+  "schemaVersion": 105,
+  "schemaRevision": 0
 }

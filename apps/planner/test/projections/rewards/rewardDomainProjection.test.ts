@@ -149,8 +149,7 @@ describe('relational reward domain projection', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'AphroditeUpgrade',
-        spurnedSource: 'AresUpgrade',
+        gods: ['AphroditeUpgrade', 'AresUpgrade'] as const,
       },
     };
     const prepared = prepareRewardDomain(catalog, ['Devotion'], selected);
@@ -159,8 +158,7 @@ describe('relational reward domain projection', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
+        gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
       },
     };
     const projected = projectRewardDomain(
@@ -198,8 +196,7 @@ describe('relational reward domain projection', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'AresUpgrade',
+          gods: ['ApolloUpgrade', 'AresUpgrade'] as const,
         },
       },
       offerEvaluation: { kind: 'incomingReward', result: { supported: false } },
@@ -220,8 +217,7 @@ describe('relational reward domain projection', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['AphroditeUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });

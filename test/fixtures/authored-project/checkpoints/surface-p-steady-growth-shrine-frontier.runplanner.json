@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 104,
+  "schemaVersion": 105,
   "projectId": "run-plan",
   "name": "New plan",
   "catalogVersion": "0.55.0-anvil-of-fates",
@@ -1781,12 +1781,14 @@
                     "rewardType": "Devotion",
                     "payload": {
                       "kind": "DevotionPair",
-                      "chosenSource": "ZeusUpgrade",
-                      "spurnedSource": "HeraUpgrade"
+                      "gods": [
+                        "ZeusUpgrade",
+                        "HeraUpgrade"
+                      ]
                     }
                   },
                   "traitOffersByAcquisitionRole": {
-                    "chosenSource": {
+                    "lootA": {
                       "kind": "traits",
                       "giverKey": "Zeus",
                       "options": [
@@ -1806,7 +1808,8 @@
                       "selectedOptionKey": "option1",
                       "rarificationActions": []
                     },
-                    "spurnedSource": {
+                    "lootB": null,
+                    "remainingGod": {
                       "kind": "traits",
                       "giverKey": "Hera",
                       "options": [
@@ -1828,10 +1831,13 @@
                     }
                   },
                   "dispositionByAcquisitionRole": {
-                    "chosenSource": {
+                    "lootA": {
                       "kind": "normal"
                     },
-                    "spurnedSource": {
+                    "lootB": {
+                      "kind": "normal"
+                    },
+                    "remainingGod": {
                       "kind": "normal"
                     }
                   }
@@ -1850,23 +1856,23 @@
                   {
                     "kind": "interactIncomingReward",
                     "producerPoint": "beforeCombat",
-                    "acquisitionRole": "chosenSource",
+                    "acquisitionRole": "lootA",
                     "content": [
                       "native",
                       "Devotion",
-                      "ZeusUpgrade",
-                      "HeraUpgrade"
+                      "HeraUpgrade",
+                      "ZeusUpgrade"
                     ]
                   },
                   {
                     "kind": "interactIncomingReward",
                     "producerPoint": "afterCombat",
-                    "acquisitionRole": "spurnedSource",
+                    "acquisitionRole": "remainingGod",
                     "content": [
                       "native",
                       "Devotion",
-                      "ZeusUpgrade",
-                      "HeraUpgrade"
+                      "HeraUpgrade",
+                      "ZeusUpgrade"
                     ]
                   }
                 ]

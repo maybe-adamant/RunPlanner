@@ -31,7 +31,7 @@ function offer(rewardType: string, source?: string): ResolvedRewardOffer {
     (candidate) =>
       source === undefined ||
       (candidate.payload?.kind === 'BoonSource' && candidate.payload.source === source) ||
-      (candidate.payload?.kind === 'DevotionPair' && candidate.payload.chosenSource === source),
+      (candidate.payload?.kind === 'DevotionPair' && candidate.payload.gods[0] === source),
   );
   if (found === undefined) throw new Error(`no ${rewardType} offer from ${source}`);
   return found;

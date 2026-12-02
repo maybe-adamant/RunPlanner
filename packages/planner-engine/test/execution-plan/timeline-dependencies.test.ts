@@ -320,8 +320,8 @@ describe('natively ordered trait mutations', () => {
     createRouteStartKeepsakeSelectionAddress('Underworld'),
   );
   const reward = createIncomingRewardAddress(biome, occurrenceId);
-  const chosen = createAcquisitionRoleAddress(reward, 'chosenSource');
-  const spurned = createAcquisitionRoleAddress(reward, 'spurnedSource');
+  const chosen = createAcquisitionRoleAddress(reward, 'lootA');
+  const spurned = createAcquisitionRoleAddress(reward, 'remainingGod');
 
   it('publishes an automatic outcome edge only where the screen can open before it', () => {
     const { room: automaticRoom, transactions } = room(

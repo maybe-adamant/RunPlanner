@@ -12,6 +12,8 @@ import type { ResolvedAcquisitionSource } from '../model';
 export interface AcquisitionSource {
   readonly origin: TraitOfferOwnerAddress;
   readonly offer: ResolvedRewardOffer;
+  /** The pair-member role its room takes; a pair's remainder role resolves by it. */
+  readonly takenPairRole?: string;
   readonly producerLifecycleKey: string;
   readonly resolvedStoreKey?: string;
   /** Exact generated-parent provenance; consumers must never recover this from encoded keys. */

@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 11,
+  "schemaVersion": 105,
+  "schemaRevision": 0,
   "projectId": "golden-fg",
   "routeKey": "Underworld",
   "startingLoadout": {
@@ -769,7 +769,7 @@
           "key": "[\"interactAcquisitionEntry\",\"[\\\"acquisitionSite\\\",\\\"Underworld\\\",\\\"F\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Underworld\\\\\\\",\\\\\\\"F\\\\\\\",\\\\\\\"golden-f-b1-e1\\\\\\\"]\\\",\\\"artificerSource:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D\\\"]\",\"artificer:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D:self\"]",
           "verb": "goldify",
           "subject": { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" },
-          "qualifiers": { "pickupName": "ZeusUpgrade", "origin": { "kind": "artificer" } },
+          "qualifiers": { "origin": { "kind": "artificer" } },
           "transactionOwner": "[\"acquisitionEntry\",\"Underworld\",\"F\",\"[\\\"acquisitionSite\\\",\\\"Underworld\\\",\\\"F\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Underworld\\\\\\\",\\\\\\\"F\\\\\\\",\\\\\\\"golden-f-b1-e1\\\\\\\"]\\\",\\\"artificerSource:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D\\\"]\",\"artificer:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D:self\"]"
         },
         {
@@ -2952,5 +2952,5 @@
       }
     }
   ],
-  "planFingerprint": "ce8e46d0"
+  "planFingerprint": "f7259ea9"
 }

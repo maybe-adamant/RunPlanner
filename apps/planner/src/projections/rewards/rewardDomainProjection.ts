@@ -117,7 +117,7 @@ function payloadDomain(
     ...new Set(
       selectedOffers.flatMap((candidate) =>
         candidate.payload?.kind === 'DevotionPair'
-          ? [candidate.payload.chosenSource, candidate.payload.spurnedSource]
+          ? [candidate.payload.gods[0], candidate.payload.gods[1]]
           : [],
       ),
     ),
@@ -126,9 +126,9 @@ function payloadDomain(
   const chosenSources = values.map((source) => {
     let witnesses: readonly ResolvedRewardOffer[] = selectedOffers.filter(
       (candidate) =>
-        candidate.payload?.kind === 'DevotionPair' && candidate.payload.chosenSource === source,
+        candidate.payload?.kind === 'DevotionPair' && candidate.payload.gods[0] === source,
     );
-    if (source === selectedPair?.chosenSource) {
+    if (source === selectedPair?.gods[0]) {
       witnesses = appendUnique(witnesses, selected);
     }
     const preferred =
@@ -138,31 +138,24 @@ function payloadDomain(
             rewardType: selected.rewardType,
             payload: {
               kind: 'DevotionPair' as const,
-              chosenSource: source,
-              spurnedSource: selectedPair.spurnedSource,
+              gods: [source, selectedPair.gods[1]] as const,
             },
           };
-    return option(source, witnesses, source === selectedPair?.chosenSource ? selected : preferred);
+    return option(source, witnesses, source === selectedPair?.gods[0] ? selected : preferred);
   });
   const spurnedSources = values
-    .filter(
-      (source) => source !== selectedPair?.chosenSource || source === selectedPair?.spurnedSource,
-    )
+    .filter((source) => source !== selectedPair?.gods[0] || source === selectedPair?.gods[1])
     .map((source) => {
       let witnesses: readonly ResolvedRewardOffer[] = selectedOffers.filter(
         (candidate) =>
           candidate.payload?.kind === 'DevotionPair' &&
-          candidate.payload.chosenSource === selectedPair?.chosenSource &&
-          candidate.payload.spurnedSource === source,
+          candidate.payload.gods[0] === selectedPair?.gods[0] &&
+          candidate.payload.gods[1] === source,
       );
-      if (source === selectedPair?.spurnedSource) {
+      if (source === selectedPair?.gods[1]) {
         witnesses = appendUnique(witnesses, selected);
       }
-      return option(
-        source,
-        witnesses,
-        source === selectedPair?.spurnedSource ? selected : undefined,
-      );
+      return option(source, witnesses, source === selectedPair?.gods[1] ? selected : undefined);
     });
   return Object.freeze({
     kind: 'distinctPair',

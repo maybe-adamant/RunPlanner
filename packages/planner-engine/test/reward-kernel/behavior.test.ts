@@ -23,6 +23,7 @@ import {
   isOfferSupportedAtResolutionPoint,
   locallyValidRewardOffers,
   resolveAcquisitionRole,
+  sameRewardOffer,
   simulateShopPurchases,
   supportedPayloads,
   type AuthoredShopOffer,
@@ -183,21 +184,30 @@ describe('source support', () => {
     ]);
   });
 
-  it('constructs ordered Devotion roles from distinct acquired ordinary sources', () => {
+  it('constructs each unordered Devotion pair of distinct acquired ordinary sources once', () => {
     expect(
       supportedPayloads(rewardKernelCatalog, devotionType, facts(['ApolloUpgrade', 'ZeusUpgrade'])),
-    ).toEqual([
-      {
-        kind: 'DevotionPair',
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
-      },
-      {
-        kind: 'DevotionPair',
-        chosenSource: 'ZeusUpgrade',
-        spurnedSource: 'ApolloUpgrade',
-      },
-    ]);
+    ).toEqual([{ kind: 'DevotionPair', gods: ['ApolloUpgrade', 'ZeusUpgrade'] }]);
+  });
+
+  it('compares a Devotion pair as a set, whatever its stored order', () => {
+    const pair = (first: string, second: string) => ({
+      rewardType: 'Devotion',
+      payload: { kind: 'DevotionPair' as const, gods: [first, second] as const },
+    });
+    const zeusApollo = pair('ZeusUpgrade', 'ApolloUpgrade');
+    expect(sameRewardOffer(zeusApollo, pair('ApolloUpgrade', 'ZeusUpgrade'))).toBe(true);
+    expect(sameRewardOffer(zeusApollo, pair('ZeusUpgrade', 'AresUpgrade'))).toBe(false);
+    // Either order of an acquired pair is supported at its offer.
+    for (const offer of [zeusApollo, pair('ApolloUpgrade', 'ZeusUpgrade')])
+      expect(
+        isOfferSupportedAtResolutionPoint(
+          rewardKernelCatalog,
+          offer,
+          facts(['ApolloUpgrade', 'ZeusUpgrade']),
+          'offer',
+        ),
+      ).toBe(true);
   });
 
   it('lets a Fields or Hub batch repeat a god only once the acquired gods are all shown', () => {
@@ -331,38 +341,35 @@ describe('locally valid complete offer domains', () => {
     );
 
     const devotion = locallyValidRewardOffers(rewardKernelCatalog, 'Devotion');
-    expect(devotion).toHaveLength(72);
+    // Nine gods make 36 unordered pairs, each once.
+    expect(devotion).toHaveLength(36);
     expect(devotion.slice(0, 3)).toEqual([
       {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'ApolloUpgrade',
+          gods: ['AphroditeUpgrade', 'ApolloUpgrade'] as const,
         },
       },
       {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'AresUpgrade',
+          gods: ['AphroditeUpgrade', 'AresUpgrade'] as const,
         },
       },
       {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'DemeterUpgrade',
+          gods: ['AphroditeUpgrade', 'DemeterUpgrade'] as const,
         },
       },
     ]);
     expect(
       devotion.every(
         (offer) =>
-          offer.payload?.kind === 'DevotionPair' &&
-          offer.payload.chosenSource !== offer.payload.spurnedSource,
+          offer.payload?.kind === 'DevotionPair' && offer.payload.gods[0] !== offer.payload.gods[1],
       ),
     ).toBe(true);
   });
@@ -641,13 +648,12 @@ describe('offer and acquisition projections', () => {
     expect(history.useRecord).toEqual({});
   });
 
-  it('records Devotion spacing on offer and its chosen/spurned acquisitions in order', () => {
+  it('records Devotion spacing on offer and resolves its remaining god by the god taken', () => {
     const offer = {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
+        gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
       },
     };
     let history = applyOfferProjection(
@@ -659,18 +665,23 @@ describe('offer and acquisition projections', () => {
     expect(history.lastDevotionDepth).toBe(12);
     expect(history.offerHistory).toEqual([offer]);
 
-    const chosen = resolveAcquisitionRole(
-      rewardKernelCatalog,
-      offer,
-      'chosenSource',
-      'beforeCombat',
-    );
+    const chosen = resolveAcquisitionRole(rewardKernelCatalog, offer, 'lootA', 'beforeCombat');
     const spurned = resolveAcquisitionRole(
       rewardKernelCatalog,
       offer,
-      'spurnedSource',
+      'remainingGod',
       'afterCombat',
+      'lootA',
     );
+    expect(spurned.acquisition.gameName).toBe('ZeusUpgrade');
+    expect(
+      resolveAcquisitionRole(rewardKernelCatalog, offer, 'remainingGod', 'afterCombat', 'lootB')
+        .acquisition.gameName,
+    ).toBe('ApolloUpgrade');
+    // Before either god is taken the remaining god is unknown.
+    expect(() =>
+      resolveAcquisitionRole(rewardKernelCatalog, offer, 'remainingGod', 'afterCombat'),
+    ).toThrow(/resolves only once a member is taken/);
     expect([chosen.lifecyclePoint, spurned.lifecyclePoint]).toEqual([
       'beforeCombat',
       'afterCombat',
@@ -690,8 +701,7 @@ describe('offer and acquisition projections', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
       facts([], { runDepthCache: 12 }),

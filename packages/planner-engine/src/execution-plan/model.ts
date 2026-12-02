@@ -1238,8 +1238,6 @@ export interface ExecutionGuideQualifiers {
   readonly phialTrait?: { readonly traitKey: string };
   /** The keepsake a rack equips. */
   readonly keepsake?: { readonly keepsakeKey: string };
-  /** On every goldify row and only there: the native pickup the Time Piece destroys, by its game name. */
-  readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ExecutionGuideSubject;
   /**

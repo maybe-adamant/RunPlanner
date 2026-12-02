@@ -149,7 +149,7 @@ describe('encounter marker triggers', () => {
           key({
             kind: 'interactIncomingReward',
             producerPoint: 'beforeCombat',
-            acquisitionRole: 'chosenSource',
+            acquisitionRole: 'lootA',
           }),
         ],
       ]),

@@ -220,6 +220,7 @@ export function applyProducerRoleHistory(
       incoming.offer,
       resolution.role,
       resolution.lifecyclePoint,
+      incoming.takenPairRole,
     );
     // Loot the walk did not spawn earlier (an Opening or Devotion gate reward)
     // spawns at this contact; loot already spawned keeps its spawn's decision.

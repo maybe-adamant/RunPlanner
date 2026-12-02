@@ -21,8 +21,7 @@ describe('offer facts read from declarations', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ZeusUpgrade',
-          spurnedSource: 'HeraUpgrade',
+          gods: ['ZeusUpgrade', 'HeraUpgrade'] as const,
         },
       }),
     ).toBeUndefined();
@@ -34,8 +33,7 @@ describe('offer facts read from declarations', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'ZeusUpgrade',
-        spurnedSource: 'HeraUpgrade',
+        gods: ['ZeusUpgrade', 'HeraUpgrade'] as const,
       },
     };
     const box = {
@@ -52,7 +50,9 @@ describe('offer facts read from declarations', () => {
     ).toBe('ZeusUpgrade');
     // The first declared role is the object picked up.
     expect(pickupUseName(rewards, devotion)).toBe('ZeusUpgrade');
-    expect(pickupUseName(rewards, devotion, 'spurnedSource')).toBe('HeraUpgrade');
+    expect(pickupUseName(rewards, devotion, 'lootB')).toBe('HeraUpgrade');
+    // The god a Trial leaves is known only once its room takes the other.
+    expect(pickupUseName(rewards, devotion, 'remainingGod')).toBeUndefined();
     expect(pickupUseName(rewards, box)).toBe('BlindBoxLoot');
     expect(pickupUseName(rewards, box, 'hiddenSource')).toBe('ApolloUpgrade');
     // A boon without its god, an unknown role or a type without roles names no object.

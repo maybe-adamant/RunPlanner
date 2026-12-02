@@ -363,7 +363,10 @@ export function occurrenceActionLabelParts(
       const role = reference.acquisitionRole;
       if (role === 'chosenSource' || role === 'spurnedSource') {
         const payload = rewardControl?.offer?.payload;
-        const source = payload?.kind === 'DevotionPair' ? payload[role] : undefined;
+        const source =
+          payload?.kind === 'DevotionPair'
+            ? payload.gods[role === 'chosenSource' ? 0 : 1]
+            : undefined;
         const side = role === 'chosenSource' ? 'Chosen' : 'Spurned';
         if (source === undefined) return plain(`${verb} ${side} boon`);
         // The god's icon names the row, its side marked on it.

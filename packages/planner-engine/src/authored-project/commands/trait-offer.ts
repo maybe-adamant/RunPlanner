@@ -1,3 +1,4 @@
+import { takenPairRole } from '../room-actions/pair-pick';
 import { routeRoomDeclaration } from '../route-profile';
 import {
   normalizeRerolledChaosScreen,
@@ -13,6 +14,7 @@ import {
 import { locateReward, replaceOccurrenceReward } from './acquisition/reward-source';
 import type { Catalog } from '../../catalog-schema';
 import {
+  possibleTraitGiversForAcquisitionRole,
   traitGiverForAcquisitionRole,
   traitScreenFallsBackToGold,
   traitOfferSupportsShortScreen,
@@ -788,16 +790,33 @@ function applyTraitOfferValueCommand(
   const existing = reward.reward.traitOffersByAcquisitionRole[trait.acquisitionRole];
   if (existing === undefined)
     failCommand(command, `no trait offer at role ${trait.acquisitionRole}`);
+  // A Trial's remaining god is the one its Timeline does not take on entry;
+  // before either is taken its screen may be held for either god.
+  const takenRole =
+    owner.kind === 'incomingReward'
+      ? takenPairRole(catalog, reward.reward.offer, occurrence.roomActions.order)
+      : undefined;
   const expectedGiver = traitGiverForAcquisitionRole(
     catalog,
     reward.reward.offer,
     trait.acquisitionRole,
+    takenRole,
   );
-  if (expectedGiver === undefined) {
+  const allowedGivers =
+    expectedGiver === undefined
+      ? possibleTraitGiversForAcquisitionRole(catalog, reward.reward.offer, trait.acquisitionRole)
+      : [expectedGiver];
+  if (allowedGivers.length === 0) {
     failCommand(command, `no catalog trait provider at role ${trait.acquisitionRole}`);
   }
-  if (existing !== null && existing.giverKey !== expectedGiver) {
-    failCommand(command, `trait offer giver must be ${expectedGiver}`);
+  const givers = allowedGivers.join(' or ');
+  // A screen held for the god no longer taken is replaced whole.
+  if (
+    existing !== null &&
+    !allowedGivers.includes(existing.giverKey) &&
+    command.kind !== 'ReplaceTraitOffer'
+  ) {
+    failCommand(command, `trait offer giver must be ${givers}`);
   }
   if (command.kind === 'ReplaceGorgonAthenaOffer')
     failCommand(command, 'Gorgon Athena decisions require a Gorgon phase owner');
@@ -816,8 +835,8 @@ function applyTraitOfferValueCommand(
     failCommand(command, 'selected option is not materialized by this trait offer');
   const value = replaceTraitOfferValue(catalog, existing, command);
   if (value === null) failCommand(command, 'only encounter-owned trait offers can be reset');
-  if (value.giverKey !== expectedGiver) {
-    failCommand(command, `trait offer giver must be ${expectedGiver}`);
+  if (!allowedGivers.includes(value.giverKey)) {
+    failCommand(command, `trait offer giver must be ${givers}`);
   }
   if (sameOccurrenceValue(value, existing)) return document;
   if (owner.kind === 'acquisitionEntry') {

@@ -1024,8 +1024,7 @@ describe('authored-project incoming reward commands', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'ApolloUpgrade',
+          gods: ['AphroditeUpgrade', 'ApolloUpgrade'] as const,
         },
       },
     });
@@ -1042,8 +1041,7 @@ describe('authored-project incoming reward commands', () => {
         offer: {
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'AphroditeUpgrade',
-            spurnedSource: 'ApolloUpgrade',
+            gods: ['AphroditeUpgrade', 'ApolloUpgrade'] as const,
           },
         },
       },

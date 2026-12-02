@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 9,
+  "schemaVersion": 105,
+  "schemaRevision": 0,
   "projectId": "surface-2",
   "routeKey": "Surface",
   "startingLoadout": {
@@ -5503,7 +5503,7 @@
         "transactions": [
           {
             "kind": "acquisition",
-            "owner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"chosenSource\"]",
+            "owner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]",
             "sourceOwner": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]",
             "reward": {
               "rewardType": "Devotion",
@@ -5515,14 +5515,14 @@
             "producerLifecycleKey": "RoomReward",
             "roles": [
               {
-                "role": "chosenSource",
+                "role": "lootA",
                 "disposition": "normal",
                 "lifecyclePoint": "beforeCombat",
                 "kind": "loot",
                 "gameName": "AresUpgrade",
                 "settlement": {
                   "site": "[\"acquisitionSite\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"beforeCombat\"]",
-                  "entry": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-devotion\\\\\\\"]\\\",\\\"beforeCombat\\\"]\",\"chosenSource\"]"
+                  "entry": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-devotion\\\\\\\"]\\\",\\\"beforeCombat\\\"]\",\"lootA\"]"
                 },
                 "traitOffer": {
                   "kind": "traits",
@@ -5558,7 +5558,7 @@
           },
           {
             "kind": "acquisition",
-            "owner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"spurnedSource\"]",
+            "owner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"remainingGod\"]",
             "sourceOwner": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]",
             "reward": {
               "rewardType": "Devotion",
@@ -5570,14 +5570,14 @@
             "producerLifecycleKey": "RoomReward",
             "roles": [
               {
-                "role": "spurnedSource",
+                "role": "remainingGod",
                 "disposition": "normal",
                 "lifecyclePoint": "afterCombat",
                 "kind": "loot",
                 "gameName": "HephaestusUpgrade",
                 "settlement": {
                   "site": "[\"acquisitionSite\",\"Surface\",\"O\",\"[\\\"occurrence\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"afterCombat\"]",
-                  "entry": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-devotion\\\\\\\"]\\\",\\\"afterCombat\\\"]\",\"spurnedSource\"]"
+                  "entry": "[\"acquisitionEntry\",\"Surface\",\"O\",\"[\\\"acquisitionSite\\\",\\\"Surface\\\",\\\"O\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Surface\\\\\\\",\\\\\\\"O\\\\\\\",\\\\\\\"surface-o-devotion\\\\\\\"]\\\",\\\"afterCombat\\\"]\",\"remainingGod\"]"
                 },
                 "traitOffer": {
                   "kind": "traits",
@@ -5642,18 +5642,18 @@
       },
       "roomGuide": [
         {
-          "key": "[\"interactIncomingReward\",\"beforeCombat\",\"chosenSource\"]",
+          "key": "[\"interactIncomingReward\",\"beforeCombat\",\"lootA\"]",
           "verb": "collect",
           "subject": { "kind": "reward", "rewardType": "Devotion", "source": "AresUpgrade" },
           "qualifiers": { "devotionRole": "chosen" },
-          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"chosenSource\"]"
+          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]"
         },
         {
-          "key": "[\"interactIncomingReward\",\"afterCombat\",\"spurnedSource\"]",
+          "key": "[\"interactIncomingReward\",\"afterCombat\",\"remainingGod\"]",
           "verb": "collect",
           "subject": { "kind": "reward", "rewardType": "Devotion", "source": "HephaestusUpgrade" },
           "qualifiers": { "devotionRole": "spurned" },
-          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"spurnedSource\"]"
+          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"remainingGod\"]"
         },
         {
           "key": "[\"interactAcquisitionEntry\",\"hermesShrineDelivery\",\"hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22initial%3AsecondLeft%22%5D\"]",
@@ -6517,5 +6517,5 @@
       }
     }
   ],
-  "planFingerprint": "d3ca76a5"
+  "planFingerprint": "409caacc"
 }

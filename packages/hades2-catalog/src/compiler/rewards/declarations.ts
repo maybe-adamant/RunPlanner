@@ -33,8 +33,14 @@ const ACQUISITION_KINDS = ['consumable', 'loot', 'resource'] as const;
 const HISTORY_PROJECTIONS = ['consumableAndUse', 'lootAndUse'] as const;
 const OFFER_PROJECTIONS = ['devotionSpacing', 'none'] as const;
 const PAYLOAD_DOMAIN_KINDS = ['distinctPair', 'oneOf'] as const;
-const ROLE_RESOLUTION_KINDS = ['fixed', 'payloadSource', 'self'] as const;
-const PAYLOAD_SOURCE_FIELDS = ['chosenSource', 'source', 'spurnedSource'] as const;
+const ROLE_RESOLUTION_KINDS = [
+  'fixed',
+  'pairMember',
+  'pairRemainder',
+  'payloadSource',
+  'self',
+] as const;
+const PAYLOAD_SOURCE_FIELDS = ['source'] as const;
 const SOURCE_RESOLUTION_KINDS = ['acquisitionRole', 'offer'] as const;
 const SOURCE_SUPPORT_POLICIES = [
   'devotionAcquiredPair',
@@ -124,6 +130,35 @@ function normalizeRoleResolution(
         ),
         field: requireClosedValue(resolution.field, PAYLOAD_SOURCE_FIELDS, `${path}.field`),
       });
+    case 'pairMember':
+      if (resolution.index !== 0 && resolution.index !== 1) fail(`${path}.index`, 'must be 0 or 1');
+      return Object.freeze({
+        kind: 'pairMember',
+        acquisitionKind: requireClosedValue(
+          resolution.acquisitionKind,
+          ACQUISITION_KINDS,
+          `${path}.acquisitionKind`,
+        ),
+        index: resolution.index,
+      });
+    case 'pairRemainder': {
+      if (!Array.isArray(resolution.of) || resolution.of.length !== 2)
+        fail(`${path}.of`, 'must name the two pair-member roles');
+      const of = Object.freeze([
+        requireNonEmpty(resolution.of[0], `${path}.of[0]`),
+        requireNonEmpty(resolution.of[1], `${path}.of[1]`),
+      ] as const);
+      if (of[0] === of[1]) fail(`${path}.of`, 'must name two distinct roles');
+      return Object.freeze({
+        kind: 'pairRemainder',
+        acquisitionKind: requireClosedValue(
+          resolution.acquisitionKind,
+          ACQUISITION_KINDS,
+          `${path}.acquisitionKind`,
+        ),
+        of,
+      });
+    }
   }
 }
 
@@ -648,13 +683,22 @@ export function normalizeRewardTypes(
         if (acquisition?.kind !== role.resolution.acquisition.kind)
           fail(rolePath, 'fixed role must reference a matching concrete acquisition');
       } else if (domain === undefined) {
-        fail(rolePath, 'payloadSource role requires a payload domain');
-      } else if (
-        (domain.kind === 'oneOf' && role.resolution.field !== 'source') ||
-        (domain.kind === 'distinctPair' && role.resolution.field === 'source')
-      ) {
-        fail(rolePath, `field is incompatible with payload domain ${domain.key}`);
+        fail(rolePath, `${role.resolution.kind} role requires a payload domain`);
+      } else if ((domain.kind === 'oneOf') !== (role.resolution.kind === 'payloadSource')) {
+        fail(rolePath, `${role.resolution.kind} is incompatible with payload domain ${domain.key}`);
       } else {
+        if (role.resolution.kind === 'pairRemainder') {
+          // The remainder names the two member roles, one per pair position.
+          const members = role.resolution.of.map(
+            (key) => rewardType.acquisitionRoles.byKey[key]?.resolution,
+          );
+          if (
+            members.some((member) => member?.kind !== 'pairMember') ||
+            new Set(members.map((member) => (member?.kind === 'pairMember' ? member.index : -1)))
+              .size !== 2
+          )
+            fail(`${rolePath}.of`, "must name the reward type's two pairMember roles");
+        }
         const acquisitionKind = role.resolution.acquisitionKind;
         const valueDomain = domain.kind === 'oneOf' ? domain : domains.byKey[domain.valueDomain];
         if (
@@ -686,6 +730,27 @@ export function normalizeRewardTypes(
         `rewardTypes.${rewardType.gameName}.payloadDomain`,
         `Devotion source policy must use the ordinary-source domain ${ordinaryDomain}`,
       );
+  }
+  // A pair's remainder role reads its static pickup facts before the pick decides its god.
+  for (const domain of domains.values) {
+    if (domain.kind !== 'distinctPair') continue;
+    const values = domains.byKey[domain.valueDomain];
+    if (values?.kind !== 'oneOf') continue;
+    const facts = (gameName: string) => {
+      const acquisition = acquisitions.byKey[gameName];
+      return JSON.stringify([
+        acquisition?.kind,
+        acquisition?.historyProjection,
+        acquisition?.canDuplicate,
+        acquisition?.artificerConversionEligible,
+        acquisition?.goldConversionEligible,
+        acquisition?.pickupEffect,
+        acquisition?.pathPointGrant,
+        acquisition?.resourceGrant,
+      ]);
+    };
+    if (new Set(values.values.map(facts)).size > 1)
+      fail(`payloadDomains.${domain.key}`, 'pair gods must share their static pickup facts');
   }
   const ordinaryDomainDeclaration = domains.byKey[ordinaryDomain];
   const ordinarySources =

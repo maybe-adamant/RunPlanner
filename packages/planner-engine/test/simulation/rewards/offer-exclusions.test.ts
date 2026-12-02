@@ -333,8 +333,7 @@ describe('door and local reward offer exclusions', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ZeusUpgrade',
-            spurnedSource: 'HeraUpgrade',
+            gods: ['ZeusUpgrade', 'HeraUpgrade'] as const,
           },
         }),
       )?.map((reason) => reason.kind),
@@ -351,8 +350,7 @@ describe('door and local reward offer exclusions', () => {
             rewardType: 'Devotion',
             payload: {
               kind: 'DevotionPair',
-              chosenSource: 'ZeusUpgrade',
-              spurnedSource: 'HeraUpgrade',
+              gods: ['ZeusUpgrade', 'HeraUpgrade'] as const,
             },
           },
           { binding: null },

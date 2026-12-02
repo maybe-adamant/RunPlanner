@@ -13,6 +13,7 @@ export {
   createRoomActionAddress,
   createTraitOfferAddress,
   encodeProjectDocument,
+  occurrenceTrialPick,
   parseProjectDocument,
   roomActionKey,
 } from '@run-planner/engine/authored-project';
@@ -29,3 +30,4 @@ export { catalog } from '@run-planner/hades2-catalog';
 export { legacySchema99Body } from '../../test/fixtures/authored-project/legacy-schema-99.ts';
 export { legacySchema100Body } from '../../test/fixtures/authored-project/legacy-schema-100.ts';
 export { legacySchema101Body } from '../../test/fixtures/authored-project/legacy-schema-101.ts';
+export { legacySchema104Body } from '../../test/fixtures/authored-project/legacy-schema-104.ts';

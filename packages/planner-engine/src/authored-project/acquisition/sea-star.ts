@@ -15,7 +15,7 @@ import {
 } from '../addresses';
 import { acquisitionSiteFromStorageKey, parseArtificerReplacementEntryKey } from './artificer';
 import { createUnresolvedAcquisitionRewardState } from '../traits/state';
-import { resolveAcquisitionRole } from '../../reward-kernel/history';
+import { roleStaticAcquisition } from '../../reward-kernel/history';
 
 export const SEA_STAR_DUPLICATE_ENTRY_KEY = 'seaStarDuplicate';
 
@@ -25,15 +25,10 @@ export function seaStarDuplicateUsesFreshObject(
   source: AuthoredRewardState,
   acquisitionRole: string,
 ): boolean {
-  const resolved = resolveAcquisitionRole(
-    catalog.rewards,
-    source.offer,
-    acquisitionRole,
-    'roomRewardPickup',
-  );
+  const resolved = roleStaticAcquisition(catalog.rewards, source.offer, acquisitionRole);
   return (
-    catalog.rewards.acquisitions.byKey[resolved.acquisition.gameName]?.canDuplicate === true &&
-    resolved.acquisition.kind === 'loot'
+    catalog.rewards.acquisitions.byKey[resolved.gameName]?.canDuplicate === true &&
+    resolved.kind === 'loot'
   );
 }
 

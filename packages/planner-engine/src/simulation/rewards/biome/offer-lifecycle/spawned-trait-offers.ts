@@ -14,6 +14,7 @@ import {
 } from '../../../../authored-project/hermes-shrine-delivery';
 import {
   applyTraitOfferContextTransition,
+  discardPendingTraitOffer,
   spawnPendingTraitOffers,
   traitOfferRoomKey,
   type SpawnedTraitOffer,
@@ -28,6 +29,7 @@ import {
 } from '../../../state/pending-resource-pickups';
 import {
   resolveAcquisitionRole,
+  roleResolvesFromOffer,
   type ConcreteAcquisitionEvent,
   type ProducerLifecyclePointKey,
   type ResolvedRewardOffer,
@@ -86,6 +88,8 @@ export interface RewardSpawn {
   readonly origin: TraitOfferOwnerAddress;
   readonly offer: ResolvedRewardOffer;
   readonly producerLifecycleKey: string;
+  /** The pair-member role its room takes, which a pair's remainder role resolves by. */
+  readonly takenPairRole?: string;
   /**
    * It spawns through `SpawnRoomReward` (RewardLogic.lua:303-420), whose Boon
    * or Hermes reward Forfeit may replace; Devotion, deliveries and purchases do not.
@@ -290,10 +294,21 @@ export function settleRewardSpawn(
     );
   let keepsakes = branch.state.keepsakes;
   for (const binding of bindings) {
+    // A Trial's remaining god spawns only once its room took the other.
+    if (
+      spawn.takenPairRole === undefined &&
+      !roleResolvesFromOffer(catalog.rewards, spawn.offer, binding.role)
+    )
+      continue;
     const giver =
       catalog.traitGiverByAcquisitionGameName[
-        resolveAcquisitionRole(catalog.rewards, spawn.offer, binding.role, binding.lifecyclePoint)
-          .acquisition.gameName
+        resolveAcquisitionRole(
+          catalog.rewards,
+          spawn.offer,
+          binding.role,
+          binding.lifecyclePoint,
+          spawn.takenPairRole,
+        ).acquisition.gameName
       ];
     if (giver !== undefined)
       keepsakes = consumeOlympianProviderMaterialized(keepsakes, giver, 'free');
@@ -308,23 +323,73 @@ function spawnIncomingReward(
   room: CanonicalAuthoredRoom,
   branch: RewardBranchState,
   sequence: number,
+  /** Which of its roles, by their bindings, this spawn creates; every role by default. */
+  spawns: (
+    binding: { readonly lifecyclePoint: ProducerLifecyclePointKey } | undefined,
+  ) => boolean = () => true,
 ): RewardBranchState {
   const reward = room.incomingReward;
   if (reward === undefined) return branch;
+  const spawn = { ...reward, forfeitEligible: reward.producerLifecycleKey === 'RoomReward' };
   const settled = settledRoles(branch, reward.origin);
+  const points = new Map(
+    spawnRoles(catalog, spawn).map((binding) => [binding.role, binding] as const),
+  );
   const unsettled = (
     catalog.rewards.rewardTypes.byKey[reward.offer.rewardType]?.acquisitionRoles.values ?? []
   )
     .map((role) => role.key)
-    .filter((role) => !settled.includes(role));
-  const decided = settleRewardSpawn(
-    catalog,
-    branch,
-    { ...reward, forfeitEligible: reward.producerLifecycleKey === 'RoomReward' },
-    sequence,
-    unsettled,
-  );
+    .filter((role) => !settled.includes(role) && spawns(points.get(role)));
+  const decided = settleRewardSpawn(catalog, branch, spawn, sequence, unsettled);
   return withState(decided, spawnPickups(catalog, decided.state, [reward], unsettled));
+}
+
+/**
+ * A room reward's roles taken before combat spawn as the room is entered: a
+ * Trial's encounter gives both gods' loot before either is chosen
+ * (EncounterLogic.lua:1682-1730), each spending a keepsake that forces its god.
+ */
+export function spawnIncomingRewardAtEntry(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  branch: RewardBranchState,
+  sequence: number,
+): RewardBranchState {
+  const reward = room.incomingReward;
+  const bindings =
+    reward === undefined
+      ? []
+      : (catalog.rewards.producerLifecycles.byKey[reward.producerLifecycleKey]?.rewardTypes.byKey[
+          reward.offer.rewardType
+        ]?.acquisitionLifecycle ?? []);
+  if (!bindings.some((binding) => binding.lifecyclePoint === 'beforeCombat')) return branch;
+  return spawnIncomingReward(
+    catalog,
+    room,
+    branch,
+    sequence,
+    (binding) => binding?.lifecyclePoint === 'beforeCombat',
+  );
+}
+
+/**
+ * As combat starts, the pair-member loot the room did not take is destroyed
+ * (EncounterLogic.lua:1698-1716): it no longer lies in the room.
+ */
+export function discardUntakenPairLoot(
+  catalog: Catalog,
+  room: CanonicalAuthoredRoom,
+  branch: RewardBranchState,
+): RewardBranchState {
+  const reward = room.incomingReward;
+  const taken = reward?.takenPairRole;
+  if (reward === undefined || taken === undefined) return branch;
+  let state = branch.state;
+  for (const role of catalog.rewards.rewardTypes.byKey[reward.offer.rewardType]?.acquisitionRoles
+    .values ?? [])
+    if (role.resolution.kind === 'pairMember' && role.key !== taken)
+      state = discardPendingTraitOffer(state, createTraitOfferAddress(reward.origin, role.key));
+  return withState(branch, state);
 }
 
 /** Whether one of the room's encounters spawns its incoming reward before combat. */
@@ -352,10 +417,11 @@ export function spawnIncomingRewardAtEncounterStart(
 
 /**
  * Otherwise an incoming reward spawns at the end of its producing encounter:
- * the last completed encounter before the role's producer point. Roles already
- * acquired before that encounter (Devotion's chosen pair) are not respawned.
- * This relies on the declared lifecycles: every post-combat producer point
- * follows the room's last encounter, and pre-combat roles settle before combat.
+ * the last completed encounter before the role's producer point. Roles taken
+ * before combat spawned on entry and are not respawned; a Trial's god not
+ * taken spawns afresh as its remainder role. This relies on the declared
+ * lifecycles: every post-combat producer point follows the room's last
+ * encounter.
  */
 export function spawnIncomingRewardAtEncounterCompletion(
   catalog: Catalog,
@@ -366,7 +432,13 @@ export function spawnIncomingRewardAtEncounterCompletion(
 ): RewardBranchState {
   return incomingRewardCreatedAtEncounterStart(catalog, roomEncounterKeys)
     ? branch
-    : spawnIncomingReward(catalog, room, branch, sequence);
+    : spawnIncomingReward(
+        catalog,
+        room,
+        branch,
+        sequence,
+        (binding) => binding?.lifecyclePoint !== 'beforeCombat',
+      );
 }
 
 /** A ship wheel's selected reward spawns after its own phase's combat. */

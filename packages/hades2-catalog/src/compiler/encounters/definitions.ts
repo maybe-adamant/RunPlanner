@@ -39,7 +39,15 @@ function normalizeGate(raw: EncounterGate | undefined, path: string): EncounterG
     case 'cageActivation':
       return Object.freeze({ kind: raw.kind });
     case 'useItemRole':
-      return Object.freeze({ kind: raw.kind, role: requireNonEmpty(raw.role, `${path}.role`) });
+      if (!Array.isArray(raw.roles) || raw.roles.length === 0)
+        fail(`${path}.roles`, 'must name at least one role');
+      if (new Set(raw.roles).size !== raw.roles.length) fail(`${path}.roles`, 'must be unique');
+      return Object.freeze({
+        kind: raw.kind,
+        roles: Object.freeze(
+          raw.roles.map((role, index) => requireNonEmpty(role, `${path}.roles[${index}]`)),
+        ),
+      });
     default:
       fail(`${path}.kind`, `unknown encounter gate ${String(receivedKind)}`);
   }

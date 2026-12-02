@@ -54,6 +54,7 @@ describe('schema 101 to 102 migration', () => {
   let step;
   let nextStep;
   let currentStep;
+  let finalStep;
   let engine;
   before(async () => {
     ({ module: step } = await runnerImport(
@@ -68,6 +69,10 @@ describe('schema 101 to 102 migration', () => {
       join(root, 'apps/planner/src/persistence/project-103-to-104.js'),
       runner,
     ));
+    ({ module: finalStep } = await runnerImport(
+      join(root, 'apps/planner/src/persistence/project-104-to-105.js'),
+      runner,
+    ));
     ({ module: engine } = await runnerImport(
       fileURLToPath(new URL('./test-support/strict-decode.js', import.meta.url)),
       runner,
@@ -78,7 +83,9 @@ describe('schema 101 to 102 migration', () => {
     engine.parseProjectDocument(
       JSON.stringify(
         document.schemaVersion === 102
-          ? currentStep.liftProjectDocument(nextStep.liftProjectDocument(document)).document
+          ? finalStep.liftProjectDocument(
+              currentStep.liftProjectDocument(nextStep.liftProjectDocument(document)),
+            ).document
           : document,
       ),
       engine.catalog,

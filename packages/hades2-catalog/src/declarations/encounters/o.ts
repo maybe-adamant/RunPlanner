@@ -141,8 +141,8 @@ export const oEncounterDefinitions = [
   },
   {
     key: 'DevotionTestO',
-    // StartDevotionTest starts combat after the god is chosen (EncounterData_Devotion.lua:52; EncounterLogic.lua:1729).
-    script: { gate: { kind: 'useItemRole', role: 'chosenSource' } },
+    // StartDevotionTest starts combat once either god's loot is used (EncounterData_Devotion.lua:52; EncounterLogic.lua:1698-1729).
+    script: { gate: { kind: 'useItemRole', roles: ['lootA', 'lootB'] } },
     moneyStore: devotionMoneyStore,
     customization: [generatedEncounterChoices.DevotionTestO],
     label: 'Devotion combat',

@@ -219,7 +219,7 @@ describe('timeline action labels', () => {
   it('names only the corresponding Trial god while retaining Chosen and Spurned roles', () => {
     const control = labelRewardControl({
       rewardType: 'Devotion',
-      payload: { kind: 'DevotionPair', chosenSource: 'ZeusUpgrade', spurnedSource: 'HeraUpgrade' },
+      payload: { kind: 'DevotionPair', gods: ['ZeusUpgrade', 'HeraUpgrade'] as const },
     });
     const labels = (['chosenSource', 'spurnedSource'] as const).map((acquisitionRole) =>
       occurrenceActionLabel(

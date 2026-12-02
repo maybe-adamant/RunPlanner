@@ -1553,7 +1553,7 @@ function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop(
         plan.occurrences[1].roomGuide = tagged({ {
             key = "pedestal", transactionOwner = "pedestal", verb = verb or "collect",
             subject = { kind = "reward", rewardType = "StackUpgrade" },
-            qualifiers = verb == "goldify" and { pickupName = "StackUpgrade" } or {},
+            qualifiers = {},
         } }, "roomGuide", true)
         refreshFingerprint(plan)
         return plan
@@ -2665,8 +2665,8 @@ function TestProtocol.testScreenRerollRowsPrecedeTheirPick()
     end
 end
 
--- A goldify row, and only one, names the native pickup the Time Piece destroys.
-function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
+-- A goldify row names no pickup: the module reads its subject.
+function TestProtocol.testGoldifyRowsNameNoPickup()
     local function collectOf(plan)
         for _, occurrence in ipairs(plan.occurrences) do
             for _, row in ipairs(occurrence.roomGuide) do
@@ -2675,19 +2675,14 @@ function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
         end
     end
     local accepted, acceptedError = decodeEdited("fg", function(plan)
-        local row = collectOf(plan)
-        row.verb, row.qualifiers.pickupName = "goldify", "StackUpgrade"
+        collectOf(plan).verb = "goldify"
     end)
     lu.assertNotNil(accepted, acceptedError)
-    for _, case in ipairs({
-        { function(row) row.verb = "goldify" end, "must name its pickup exactly when it goldifies" },
-        { function(row) row.qualifiers.pickupName = "StackUpgrade" end, "must name its pickup exactly when it goldifies" },
-        { function(row) row.verb, row.qualifiers.pickupName = "goldify", 7 end, ".pickupName is invalid" },
-    }) do
-        local rejected, rejectedError = decodeEdited("fg", function(plan) case[1](collectOf(plan)) end)
-        lu.assertNil(rejected)
-        lu.assertStrContains(rejectedError, case[2])
-    end
+    local rejected, rejectedError = decodeEdited("fg", function(plan)
+        collectOf(plan).qualifiers.pickupName = "StackUpgrade"
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "unknown field pickupName")
 end
 
 -- A Keepsake Rack row names its keepsake by key and short name.

@@ -78,7 +78,7 @@ export function recordedOffer(
       ? undefined
       : {
           rewardType: 'Devotion',
-          payload: { kind: 'DevotionPair', chosenSource: pair[0], spurnedSource: pair[1] },
+          payload: { kind: 'DevotionPair', gods: [pair[0], pair[1]] },
         };
   }
   return { rewardType: type };

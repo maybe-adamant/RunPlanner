@@ -2243,15 +2243,9 @@ describe('execution-plan compiler and codec', () => {
     rejects((row) => void (row.subject = { kind: 'reward', rewardType: 'Boon', name: 'Boon' }));
     rejects((row) => void (row.subject = { kind: 'object', object: 'challengeSwitch' }));
     rejects((row) => void (row.description = { kind: 'interactIncomingReward' }));
-    // A goldify row, and only one, names the pickup the Time Piece destroys.
-    rejects((row) => void (row.verb = 'goldify'));
+    // A goldify row names no pickup: the game module reads the subject.
     rejects((row) => void (row.qualifiers = { pickupName: 'ApolloUpgrade' }));
-    rejects((row) => void Object.assign(row, { verb: 'goldify', qualifiers: { pickupName: 7 } }));
-    occurrence.roomGuide[occurrence.roomGuide.indexOf(associated)] = {
-      ...valid,
-      verb: 'goldify',
-      qualifiers: { ...valid.qualifiers, pickupName: 'ApolloUpgrade' },
-    };
+    occurrence.roomGuide[occurrence.roomGuide.indexOf(associated)] = { ...valid, verb: 'goldify' };
     refreshWireFingerprint(wire);
     expect(() => decodeExecutionPlan(wire)).not.toThrow();
     occurrence.roomGuide[occurrence.roomGuide.findIndex((row) => row.key === associated.key)] =

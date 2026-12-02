@@ -36,7 +36,7 @@ export function offerIcon(
   if (offer.rewardType === 'BlindBoxLoot') return rewardIcon(offer.rewardType);
   if (payload?.kind === 'BoonSource') return rewardIcon(payload.source, look);
   if (payload?.kind === 'DevotionPair')
-    return [rewardIcon(payload.chosenSource), rewardIcon(payload.spurnedSource)];
+    return [rewardIcon(payload.gods[0]), rewardIcon(payload.gods[1])];
   return rewardIcon(offer.rewardType, look);
 }
 

@@ -32,7 +32,7 @@ import {
   type DoorGuidePreview,
   type RoomObjectKey,
 } from '../../catalog-schema';
-import type { ResolvedRewardOffer } from '../../reward-kernel';
+import { resolveAcquisitionRole, type ResolvedRewardOffer } from '../../reward-kernel';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import type { HistoryEvent } from '../history';
 import {
@@ -148,8 +148,6 @@ export interface ActionQualifiers {
   readonly phialTrait?: string;
   /** The keepsake a rack equips. */
   readonly keepsakeKey?: string;
-  /** The native pickup a Time Piece goldifies, by its game name, once the walk reached it. */
-  readonly pickupName?: string;
   /** What the action turns its subject into: a reroll's draw, the Artificer's or a Twist's result. */
   readonly result?: ActionSubject;
   /**
@@ -254,22 +252,51 @@ const firstDraw = (reward: {
   readonly reroll?: CanonicalRewardReroll;
 }): ResolvedRewardOffer => reward.reroll?.generatedOffer ?? reward.offer;
 
-/** The reward subject an offer shows for one acquisition role, with its role-borne detail. */
+/**
+ * A Trial's two gods as its room plays them: the god its Timeline takes, then
+ * the god that remains; the pair's own order while neither is taken.
+ */
+function pairGodsInPlay(
+  catalog: Catalog,
+  offer: ResolvedRewardOffer,
+  takenRole: string | undefined,
+): readonly [string, string] | undefined {
+  if (offer.payload?.kind !== 'DevotionPair') return undefined;
+  const gods = offer.payload.gods;
+  if (takenRole === undefined) return gods;
+  const taken = resolveAcquisitionRole(catalog.rewards, offer, takenRole, 'beforeCombat')
+    .acquisition.gameName;
+  return taken === gods[1] ? [gods[1], gods[0]] : gods;
+}
+
+/**
+ * The reward subject an offer shows for one acquisition role, with its
+ * role-borne detail. A Trial's chosen and spurned marks are derived from the
+ * room's Timeline: a god taken on entry is chosen, the god that remains after
+ * combat is spurned.
+ */
 function rewardSubject(
   catalog: Catalog,
   offer: ResolvedRewardOffer,
   role?: string,
+  takenRole?: string,
 ): { readonly subject: ActionSubject; readonly qualifiers: ActionQualifiers } {
   const payload = offer.payload;
   if (payload?.kind === 'DevotionPair') {
-    const spurned = role === 'spurnedSource';
+    const resolution =
+      role === undefined
+        ? undefined
+        : catalog.rewards.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.byKey[role]
+            ?.resolution;
+    const remaining = resolution?.kind === 'pairRemainder';
+    const inPlay = pairGodsInPlay(catalog, offer, takenRole)!;
+    const source =
+      resolution?.kind === 'pairMember'
+        ? payload.gods[resolution.index]
+        : inPlay[remaining ? 1 : 0];
     return {
-      subject: frozen({
-        kind: 'reward',
-        rewardType: offer.rewardType,
-        source: spurned ? payload.spurnedSource : payload.chosenSource,
-      }),
-      qualifiers: role === undefined ? {} : { devotionRole: spurned ? 'spurned' : 'chosen' },
+      subject: frozen({ kind: 'reward', rewardType: offer.rewardType, source }),
+      qualifiers: role === undefined ? {} : { devotionRole: remaining ? 'spurned' : 'chosen' },
     };
   }
   if (payload?.kind === 'BoonSource') {
@@ -345,10 +372,11 @@ function doorShows(
   if (preview.kind === 'rewards' && preview.forcedRewardType !== undefined)
     rewards = [frozen({ kind: 'requiredDrop', dropKey: preview.forcedRewardType })];
   else if (chosen.offer?.payload?.kind === 'DevotionPair')
-    rewards = [
-      rewardSubject(catalog, chosen.offer).subject,
-      rewardSubject(catalog, chosen.offer, 'spurnedSource').subject,
-    ];
+    rewards = (
+      pairGodsInPlay(catalog, chosen.offer, chosen.room.incomingReward?.takenPairRole) ?? []
+    ).map((source) =>
+      frozen({ kind: 'reward' as const, rewardType: chosen.offer!.rewardType, source }),
+    );
   else if (chosen.offer !== undefined) rewards = [resultSubject(catalog, chosen.offer)];
   else
     rewards = (chosen.room.localRewards ?? [])
@@ -480,6 +508,7 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
     authored:
       | {
           readonly offer: ResolvedRewardOffer;
+          readonly takenPairRole?: string;
           readonly dispositionByAcquisitionRole?: Readonly<
             Record<string, { readonly kind: DispositionKind }>
           >;
@@ -511,25 +540,13 @@ export function roomActionPhrases(input: RoomActionPhraseInput): RoomActionPhras
     );
     const shown: ReturnType<typeof rewardSubject> =
       forfeit === undefined
-        ? rewardSubject(catalog, offer, role)
+        ? rewardSubject(catalog, offer, role, authored?.takenPairRole)
         : {
             subject: frozen({ kind: 'reward', rewardType: forfeit.replacementRewardType }),
             qualifiers: {},
           };
     const all = { ...shown.qualifiers, ...qualifiers };
-    if (converted('timePiece')) {
-      const pickupNames = new Set(
-        reached.flatMap((event) =>
-          event.kind === 'conversionToGold' ? [event.acquisition.acquisition.gameName] : [],
-        ),
-      );
-      // One row goldifies one pickup; a row whose roles destroy different pickups names none.
-      const [pickupName] = pickupNames.size === 1 ? pickupNames : [];
-      return phrase('goldify', shown.subject, {
-        ...all,
-        ...(pickupName === undefined ? {} : { pickupName }),
-      });
-    }
+    if (converted('timePiece')) return phrase('goldify', shown.subject, all);
     if (converted('artificer')) {
       const transformed = reached.find((event) => event.kind === 'artificerConversion');
       const artificerRole =

@@ -31,6 +31,25 @@ npm run test:schema:migrate
 
 ## History
 
+Schema 105 stores a Trial's two gods as one unordered pair (`gods`) and names
+its pickups structurally: each god's entry pickup by its place in the pair
+(`lootA`, `lootB`) and the after-combat pickup as the god that remains
+(`remainingGod`). Which god the Trial takes is the entry pickup its Timeline
+places first, not a stored order; chosen and spurned are derived. The
+104 → 105 transition keeps every pick and outcome: the pair keeps the order it
+was played in, so the god taken is `lootA`, its row, screen and disposition
+move to `lootA` and the after-combat ones to `remainingGod`, and the god never
+taken gets an entry pickup with no screen. Every stored reference to the old
+role names, including Sea Star, Artificer and encoded trait-offer keys, is
+renamed, and a Trial's row content names its pair in sorted order. The goldify
+guide row no longer names its pickup. The 103 → 104 step keeps its bare lift,
+holding a plan's timed outcomes on their sources, and this step does its work
+for a plan saved before 104, as the 103 → 104 step did for 103: it places those
+outcomes at their landings and, for a plan saved before 103, recovers the pre-99
+outcomes, upgrade-settles the plan and stamps its Trial rows; a plan saved
+before 103.2 has its reached blanks filled. The migration context carries the
+revision the plan was saved at. The plan wire and game module admit 105.0.
+
 Revision 104.11 publishes Fallback Gold wherever the game shows it: a Hammer
 or NPC screen with nothing left to offer, and a Pom screen with no boon to
 level, published as no rows and no pick. Saved plans do not change, so there is

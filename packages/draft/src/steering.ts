@@ -217,7 +217,7 @@ export function draftGrantsGodBoon(catalog: Catalog, offer: ResolvedRewardOffer)
     offer.payload?.kind === 'BoonSource'
       ? offer.payload.source
       : offer.payload?.kind === 'DevotionPair'
-        ? offer.payload.chosenSource
+        ? offer.payload.gods[0]
         : undefined;
   const giverKey =
     source === undefined ? undefined : catalog.traitGiverByAcquisitionGameName[source];
@@ -680,7 +680,7 @@ export class DraftSteering {
       offer.payload?.kind === 'BoonSource'
         ? offer.payload.source
         : offer.payload?.kind === 'DevotionPair'
-          ? offer.payload.chosenSource
+          ? offer.payload.gods[0]
           : undefined;
     const giverKey =
       source === undefined ? undefined : this.catalog.traitGiverByAcquisitionGameName[source];
@@ -751,7 +751,7 @@ export class DraftSteering {
       offer.payload?.kind === 'BoonSource'
         ? offer.payload.source
         : offer.payload?.kind === 'DevotionPair'
-          ? offer.payload.chosenSource
+          ? offer.payload.gods[0]
           : undefined;
     const giverKey =
       source === undefined ? undefined : this.catalog.traitGiverByAcquisitionGameName[source];

@@ -78,8 +78,9 @@ export const producerLifecycles = [
       {
         rewardType: 'Devotion',
         acquisitionLifecycle: [
-          { role: 'chosenSource', lifecyclePoint: 'beforeCombat' },
-          { role: 'spurnedSource', lifecyclePoint: 'afterCombat' },
+          { role: 'lootA', lifecyclePoint: 'beforeCombat' },
+          { role: 'lootB', lifecyclePoint: 'beforeCombat' },
+          { role: 'remainingGod', lifecyclePoint: 'afterCombat' },
         ],
       },
       {

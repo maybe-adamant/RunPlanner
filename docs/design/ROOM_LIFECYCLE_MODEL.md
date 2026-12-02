@@ -908,8 +908,9 @@ also delivers on entry. Loot spawned before it
 can be taken is locked until an unlock frees it: a Fields cage's reward at its
 cage encounter's end, and an H miniboss's caged reward at that encounter's
 end. The query lists each unlock with the items it frees. Devotion locks
-nothing: the chosen boon is taken on entry, both entry loots are then
-destroyed, and the spurned god's reward spawns afresh at the combat's end.
+nothing: both gods' loot spawns on entry, each spending a keepsake that
+forces its god; taking one starts the fight, which destroys the other, and
+the god not taken spawns afresh at the combat's end.
 Loot whose existence or identity an encounter outcome decides spawns at that
 outcome, after its choice and never under the action that leads to it: a
 Nemesis trade's result exists only once accepted and a contest's follows its
@@ -1318,13 +1319,19 @@ commitRoom
 exitRoom
 ```
 
-The chosen-source decision and acquisition occur before combat, followed
-immediately by the encounter start; the spurned source is created only after
-combat. Both precede outgoing generation. The game exposes no unrelated room
-feature, door, or free room action between the required first choice and
-combat activation, so the player-facing Encounter boundary groups that
-closed mandatory sequence without moving the two roles: chosen remains before
-combat and spurned after Encounter ended. Devotion's spacing projection is an
+Both gods' loot spawns on entry. The two entry pickups (`lootA`, `lootB`)
+are one required choice: the room takes the god whose pickup its Timeline
+places first, and that pickup's use starts the encounter, so only its role
+advances at the point before combat. Until one is placed both are required
+and the walk stops at them; nothing places either on the owner's behalf. Once
+one is placed the other is optional and due before the fight its sibling
+starts: placed after it, it is past its deadline, an ordinary placement
+finding. The god not taken (`remainingGod`) spawns afresh only after combat.
+All precede outgoing generation. The game exposes no unrelated room feature,
+door, or free room action between the first choice and combat activation, so
+the player-facing Encounter boundary groups that closed mandatory sequence
+without moving the roles. Which god is chosen and which spurned is an engine
+query over the Timeline, not stored. Devotion's spacing projection is an
 offer-time event that occurred when the predecessor generated this room.
 
 ### Narcissus Story Room
@@ -1385,8 +1392,8 @@ commitRoom
 exitRoom
 ```
 
-Devotion, when supported by a producer, still emits its chosen and spurned
-roles at their declared points. The required Soul Pylon spawns at entry and
+Devotion, when supported by a producer, still emits its taken god and the god
+that remains at their declared points. The required Soul Pylon spawns at entry and
 completes after combat but before reward pickup, local side-room generation, or
 exit. Ephyra side rooms use the standard combat-then-reward order without
 outgoing generation; the persistent Hub uses entry, one stable-board

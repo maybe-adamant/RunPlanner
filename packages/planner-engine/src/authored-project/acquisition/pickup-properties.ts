@@ -1,6 +1,6 @@
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel';
-import { resolveAcquisitionRole } from '../../reward-kernel/history';
+import { roleStaticAcquisition } from '../../reward-kernel/history';
 import type { AcquisitionRoleAddress, BiomeAddress, TraitOfferOwnerAddress } from '../addresses';
 import { semanticAddressKey } from '../addresses';
 import type { AuthoredRewardState, RoomOccurrence } from '../model';
@@ -217,15 +217,10 @@ export function artificerReplacementProperties(
   parentOffer: ResolvedRewardOffer,
   acquisitionRole: string,
 ): PickupProperties {
-  const acquisition = resolveAcquisitionRole(
-    catalog.rewards,
-    parentOffer,
-    acquisitionRole,
-    'roomRewardPickup',
-  );
+  const acquisition = roleStaticAcquisition(catalog.rewards, parentOffer, acquisitionRole);
   return PICKUP_CARRY.artificer.properties(
     parent,
-    catalog.rewards.acquisitions.byKey[acquisition.acquisition.gameName]?.canDuplicate === true,
+    catalog.rewards.acquisitions.byKey[acquisition.gameName]?.canDuplicate === true,
   );
 }
 
@@ -474,12 +469,7 @@ export function authoredPickupRoleStatic(
     ),
     reward.offer,
     acquisition.acquisitionRole,
-    resolveAcquisitionRole(
-      catalog.rewards,
-      reward.offer,
-      acquisition.acquisitionRole,
-      'roomRewardPickup',
-    ).acquisition.gameName,
+    roleStaticAcquisition(catalog.rewards, reward.offer, acquisition.acquisitionRole).gameName,
   );
 }
 

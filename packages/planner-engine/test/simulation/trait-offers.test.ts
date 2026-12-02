@@ -954,8 +954,8 @@ describe('trait legality and derived facts', () => {
         ),
       ).toBe(true);
       if (routeKey === 'Surface') {
-        expect(events.some((event) => event.acquisitionRole === 'chosenSource')).toBe(true);
-        expect(events.some((event) => event.acquisitionRole === 'spurnedSource')).toBe(true);
+        expect(events.some((event) => event.acquisitionRole === 'lootA')).toBe(true);
+        expect(events.some((event) => event.acquisitionRole === 'remainingGod')).toBe(true);
       }
       expect(finalBranch.state.rewardHistory.traitFacts.upgradableTraitCount).toBe(
         finalBranch.state.traitHistory.upgradableTraitCount,
@@ -1023,7 +1023,7 @@ describe('reached trait offer chronology', () => {
     const first = evaluateReachedTraitOffer(
       catalog,
       owner,
-      'chosenSource',
+      'lootA',
       offer('Apollo', ['ApolloWeaponBoon', 'ApolloSpecialBoon', 'ApolloRetaliateBoon']),
       traitFrontierState(createTraitHistoryState()),
       {},
@@ -1035,7 +1035,7 @@ describe('reached trait offer chronology', () => {
     const second = evaluateReachedTraitOffer(
       catalog,
       owner,
-      'chosenSource',
+      'lootA',
       offer('Apollo', ['ApolloWeaponBoon', 'ApolloSpecialBoon', 'ApolloCastBoon']),
       first.state,
       {},

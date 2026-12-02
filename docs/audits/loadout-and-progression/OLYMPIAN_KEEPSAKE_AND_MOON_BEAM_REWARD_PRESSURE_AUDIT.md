@@ -214,12 +214,12 @@ provider order; Devotion uses last-qualifying provider order. Gift-created
 unslotted traits retain their acquisition position, so coexistence remains
 deterministic.
 
-The planner's existing `DevotionPair` payload intentionally records the
-player's later `chosenSource`/`spurnedSource` execution order, not the game's
-generated Loot A/Loot B identity. The representation-equivalent disposition
-therefore requires the last qualifying forced provider to be present in the
-generated pair while accepting either later execution orientation. It does not
-add a second generated-pair order solely for this keepsake effect.
+The planner's `DevotionPair` payload holds the pair unordered and does not
+record which god was generated as Loot A; which god the player takes is read
+from the room's Timeline. The representation-equivalent disposition therefore
+requires the last qualifying forced provider to be present in the generated
+pair, whichever god is later taken. It does not add a generated-pair order
+solely for this keepsake effect.
 
 ## Provider-force consumption is loot materialization
 
@@ -259,8 +259,10 @@ use belongs to the producer's loot-materialization lifecycle, not its optional
 pickup disposition: a room reward spends it as it spawns, a Fields cage on
 room entry and never at its completion, and a reward Vow of Forfeit replaces
 spends none, since Forfeit returns before `GiveLoot`. An Opening reward's use
-and Devotion's two are spent at the pickup (each god's, for Devotion) rather
-than at encounter start; no door generation separates the two. Purchases are excluded by provenance. No new player-facing
+is spent at the pickup rather than at encounter start; Devotion's two entry
+loots spend theirs as they spawn on entry, each god's, and the god not taken
+spends again as its loot spawns after combat; no door generation separates
+them. Purchases are excluded by provenance. No new player-facing
 choice is implied by this automatic effect.
 
 ## Provider-specific rarification

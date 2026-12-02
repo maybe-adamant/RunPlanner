@@ -53,9 +53,20 @@ export function replaceTestRoomActionOrder(
     throw new Error('test room-action domain is missing');
   }
   if (structurallyActiveOccurrenceIds(topology).has(occurrenceId)) {
+    // One pickup of a choice (a Trial's two gods) stands for all of them.
+    const answered = new Set(
+      domain.contributions.flatMap((entry) =>
+        entry.choiceGroup !== undefined && requestedKeys.includes(roomActionKey(entry.reference))
+          ? [entry.choiceGroup]
+          : [],
+      ),
+    );
     const requiredKeys = new Set(
       domain.contributions.flatMap((entry) =>
-        entry.participation === 'required' ? [roomActionKey(entry.reference)] : [],
+        entry.participation === 'required' &&
+        (entry.choiceGroup === undefined || !answered.has(entry.choiceGroup))
+          ? [roomActionKey(entry.reference)]
+          : [],
       ),
     );
     const omitted = [...requiredKeys].filter((key) => !requestedKeys.includes(key));
@@ -429,10 +440,17 @@ export function scheduleTestRequiredRoomActions(
     if (located === undefined) continue;
     const order = located.occurrence.roomActions.order;
     const placed = new Set(order.map(roomActionKey));
+    // Of a choice's pickups (a Trial's two gods) the test takes the first.
+    const chosen = new Set<string>();
     const requiredKeys = new Set(
-      located.domain.contributions.flatMap((entry) =>
-        entry.participation === 'required' ? [roomActionKey(entry.reference)] : [],
-      ),
+      located.domain.contributions.flatMap((entry) => {
+        if (entry.participation !== 'required') return [];
+        if (entry.choiceGroup !== undefined) {
+          if (chosen.has(entry.choiceGroup)) return [];
+          chosen.add(entry.choiceGroup);
+        }
+        return [roomActionKey(entry.reference)];
+      }),
     );
     const scheduled = scheduleRequiredRoomActions({
       catalog,

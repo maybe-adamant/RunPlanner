@@ -134,8 +134,7 @@ describe('reward editor projections', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         }}
       />,
@@ -421,8 +420,7 @@ describe('reward editor projections', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'AphroditeUpgrade',
-        spurnedSource: 'AresUpgrade',
+        gods: ['AphroditeUpgrade', 'AresUpgrade'] as const,
       },
     };
     const onReplace = vi.fn();
@@ -449,8 +447,7 @@ describe('reward editor projections', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair',
-        chosenSource: 'AresUpgrade',
-        spurnedSource: 'HephaestusUpgrade',
+        gods: ['AresUpgrade', 'HephaestusUpgrade'] as const,
       },
     });
   });
@@ -461,8 +458,7 @@ describe('reward editor projections', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'AresUpgrade',
-        spurnedSource: 'HephaestusUpgrade',
+        gods: ['AresUpgrade', 'HephaestusUpgrade'] as const,
       },
     };
     const onReplace = vi.fn();
@@ -473,8 +469,7 @@ describe('reward editor projections', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'AresUpgrade',
+          gods: ['AphroditeUpgrade', 'AresUpgrade'] as const,
         },
       },
       onReplace,
@@ -503,8 +498,7 @@ describe('reward editor projections', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'AresUpgrade',
+          gods: ['AphroditeUpgrade', 'AresUpgrade'] as const,
         },
       },
       onReplace,

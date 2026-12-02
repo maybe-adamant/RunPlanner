@@ -136,7 +136,7 @@ function devotionByPick(
 ): { readonly offer: ResolvedRewardOffer; readonly roomIndex: number; readonly exact: boolean } {
   const roomIndex = enteredIndex ?? sourceIndex;
   if (offer.payload?.kind !== 'DevotionPair') return { offer, roomIndex, exact: true };
-  const { chosenSource, spurnedSource } = offer.payload;
+  const [chosenSource, spurnedSource] = offer.payload.gods;
   const first =
     enteredIndex === undefined
       ? undefined
@@ -149,11 +149,7 @@ function devotionByPick(
       first === spurnedSource
         ? {
             ...offer,
-            payload: {
-              kind: 'DevotionPair',
-              chosenSource: spurnedSource,
-              spurnedSource: chosenSource,
-            },
+            payload: { kind: 'DevotionPair', gods: [spurnedSource, chosenSource] },
           }
         : offer,
     roomIndex,

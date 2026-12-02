@@ -4,13 +4,13 @@ import type { LegacyTimedOutcome } from '@run-planner/engine/project-migration';
 /**
  * What a step may know beyond the document: its plan name before 98, the
  * catalog it opens against, the timed outcomes a save before 99 held and the
- * schema the plan was saved at.
+ * schema and revision the plan was saved at.
  */
 export interface ProjectTransitionContext {
   readonly name?: string;
   readonly catalog: Catalog;
   readonly legacyTimedOutcomes?: readonly LegacyTimedOutcome[];
-  readonly saved?: { readonly schemaVersion: number };
+  readonly saved?: { readonly schemaVersion: number; readonly schemaRevision?: number };
 }
 
 export interface ProjectTransitionStep {

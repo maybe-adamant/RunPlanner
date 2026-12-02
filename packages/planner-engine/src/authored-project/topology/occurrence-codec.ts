@@ -39,7 +39,7 @@ import { decodeRoomEncounterState } from '../room-state/decoding/encounter-state
 import { createBiomeAddress, semanticAddressKey } from '../addresses';
 import { authoredShopOfferFromState } from '../shop';
 import { authoredAcquisitionSources } from '../acquisition/acquisition-sources';
-import { resolveAcquisitionRole } from '../../reward-kernel/history';
+import { roleStaticAcquisition } from '../../reward-kernel/history';
 import {
   createSeaStarDuplicateRewardState,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
@@ -1316,13 +1316,12 @@ export function decodeRoomOccurrence(input: {
         `${rawOccurrence.path}.acquisitionSites.${siteKey}`,
         'cannot duplicate a Sea Star duplicate',
       );
-    const resolved = resolveAcquisitionRole(
+    const resolved = roleStaticAcquisition(
       catalog.rewards,
       source.reward.offer,
       seaStar.acquisitionRole,
-      'roomRewardPickup',
     );
-    if (catalog.rewards.acquisitions.byKey[resolved.acquisition.gameName]?.canDuplicate !== true)
+    if (catalog.rewards.acquisitions.byKey[resolved.gameName]?.canDuplicate !== true)
       failProjectDocument(
         `${rawOccurrence.path}.acquisitionSites.${siteKey}`,
         'source declaration cannot duplicate',

@@ -69,11 +69,17 @@ describe('item content', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ZeusUpgrade',
-          spurnedSource: 'HeraUpgrade',
+          gods: ['ZeusUpgrade', 'HeraUpgrade'] as const,
         },
       }),
-    ).toEqual(['Devotion', 'ZeusUpgrade', 'HeraUpgrade']);
+    ).toEqual(['Devotion', 'HeraUpgrade', 'ZeusUpgrade']);
+    // A Trial's pair is unordered: either order names the same item.
+    expect(
+      rewardOfferToken(catalog, {
+        rewardType: 'Devotion',
+        payload: { kind: 'DevotionPair', gods: ['HeraUpgrade', 'ZeusUpgrade'] as const },
+      }),
+    ).toEqual(['Devotion', 'HeraUpgrade', 'ZeusUpgrade']);
     // A Mystery Box's god is what opening it resolves, not another item.
     expect(
       rewardOfferToken(catalog, {

@@ -187,7 +187,7 @@ local function place(value, doors, label)
 end
 
 local QUALIFIERS = { "slot", "roll", "outcome", "origin", "place", "devotionRole", "quality", "hiddenGod",
-    "phialTrait", "keepsake", "pickupName", "result", "rewards" }
+    "phialTrait", "keepsake", "result", "rewards" }
 
 -- What a chosen door shows: one or more reward or required drop subjects.
 local function shownRewards(value, doors, label)
@@ -219,9 +219,6 @@ local function qualifiers(value, doors, label)
         return p.fail(label .. ".devotionRole is unsupported")
     end
     if record.quality ~= nil and record.quality ~= "boosted" then return p.fail(label .. ".quality is unsupported") end
-    if record.pickupName ~= nil and not p.str(record.pickupName, label .. ".pickupName") then
-        return p.fail(label .. ".pickupName is invalid")
-    end
     local checks = {
         { "origin", function(item, path) return origin(item, path) end },
         { "place", function(item, path) return place(item, doors, path) end },
@@ -279,9 +276,6 @@ function guide.rows(value, transactionOwners, doors, label)
         end
         local details, qualifiersError = qualifiers(row.qualifiers, doors, rowLabel .. ".qualifiers")
         if qualifiersError then return nil, qualifiersError end
-        if (row.verb == "goldify") ~= (details.pickupName ~= nil) then
-            return p.fail(rowLabel .. " must name its pickup exactly when it goldifies")
-        end
         -- A door the game draws nothing on has no choice row.
         if row.key == guide.EXIT_KEY and subjectRow.preview == nil
             and (details == nil or details.rewards == nil or #details.rewards == 0) then

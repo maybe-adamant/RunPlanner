@@ -316,7 +316,6 @@ function guideQualifiers(
       'hiddenGod',
       'phialTrait',
       'keepsake',
-      'pickupName',
       'result',
       'rewards',
     ],
@@ -343,7 +342,6 @@ function guideQualifiers(
     ...optional('hiddenGod', (value, path) => namedKey(value, 'source', path)),
     ...optional('phialTrait', (value, path) => namedKey(value, 'traitKey', path)),
     ...optional('keepsake', (value, path) => namedKey(value, 'keepsakeKey', path)),
-    ...optional('pickupName', (value, path) => stringValue(value, path)),
     ...optional('result', (value, path) => guideSubject(value, context, path)),
     ...optional('rewards', (value, path) => {
       const rewards = array(value, path).map((reward, index) =>
@@ -387,8 +385,6 @@ export function guideRows(
       if (key === EXECUTION_GUIDE_EXIT_KEY && verb !== 'go')
         fail(`${rowLabel} must go through a door`);
       const qualifiers = guideQualifiers(record.qualifiers, context, `${rowLabel}.qualifiers`);
-      if ((verb === 'goldify') !== (qualifiers.pickupName !== undefined))
-        fail(`${rowLabel} must name its pickup exactly when it goldifies`);
       // A door the game draws nothing on has no choice row.
       if (
         key === EXECUTION_GUIDE_EXIT_KEY &&

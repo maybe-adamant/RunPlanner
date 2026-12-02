@@ -211,8 +211,7 @@ describe('encounter phase authored domains', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         },
       }),
@@ -243,8 +242,7 @@ describe('encounter phase authored domains', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         },
       });

@@ -84,6 +84,84 @@ describe('reward compiler acquisition and producer lifecycle normalizers', () =>
     );
   });
 
+  it('declares a Trial’s two entry pickups and the god not taken, rejecting a malformed pair', () => {
+    const devotion = rewardKernelCatalog.rewardTypes.byKey.Devotion;
+    expect(devotion?.acquisitionRoles.values.map((role) => [role.key, role.resolution])).toEqual([
+      ['lootA', { kind: 'pairMember', acquisitionKind: 'loot', index: 0 }],
+      ['lootB', { kind: 'pairMember', acquisitionKind: 'loot', index: 1 }],
+      ['remainingGod', { kind: 'pairRemainder', acquisitionKind: 'loot', of: ['lootA', 'lootB'] }],
+    ]);
+    const withDevotionRoles = (
+      roles: NonNullable<RawRewardKernelInput['rewardTypes'][number]['acquisitionRoles']>,
+    ) =>
+      rawInput({
+        ...rewardKernelDeclarations,
+        rewardTypes: rewardKernelDeclarations.rewardTypes.map((rewardType) =>
+          rewardType.gameName === 'Devotion'
+            ? { ...rewardType, acquisitionRoles: roles }
+            : rewardType,
+        ),
+      });
+    const members = devotion!.acquisitionRoles.values.slice(0, 2);
+    // The remainder names the pair's two member roles, one per position.
+    expect(() =>
+      createRewardKernelCatalog(
+        withDevotionRoles([
+          ...members,
+          {
+            key: 'remainingGod',
+            resolution: { kind: 'pairRemainder', acquisitionKind: 'loot', of: ['lootA', 'lootA'] },
+          },
+        ]),
+      ),
+    ).toThrow(CatalogContractError);
+    expect(() =>
+      createRewardKernelCatalog(
+        withDevotionRoles([
+          members[0]!,
+          {
+            key: 'remainingGod',
+            resolution: { kind: 'pairRemainder', acquisitionKind: 'loot', of: ['lootA', 'lootB'] },
+          },
+        ]),
+      ),
+    ).toThrow(CatalogContractError);
+    // A pair member reads a pair payload, never a single god's.
+    expect(() =>
+      createRewardKernelCatalog(
+        rawInput({
+          ...rewardKernelDeclarations,
+          rewardTypes: rewardKernelDeclarations.rewardTypes.map((rewardType) =>
+            rewardType.gameName === 'Boon'
+              ? {
+                  ...rewardType,
+                  acquisitionRoles: [
+                    {
+                      key: 'source',
+                      resolution: { kind: 'pairMember', acquisitionKind: 'loot', index: 0 },
+                    },
+                  ],
+                }
+              : rewardType,
+          ),
+        }),
+      ),
+    ).toThrow(CatalogContractError);
+    // The remainder reads its static pickup facts before the pick, so the pair's gods share them.
+    expect(() =>
+      createRewardKernelCatalog(
+        rawInput({
+          ...rewardKernelDeclarations,
+          acquisitions: rewardKernelDeclarations.acquisitions.map((acquisition) =>
+            acquisition.gameName === 'ZeusUpgrade'
+              ? { ...acquisition, canDuplicate: !acquisition.canDuplicate }
+              : acquisition,
+          ),
+        }),
+      ),
+    ).toThrow('pair gods must share their static pickup facts');
+  });
+
   it('rejects drift in Echo last-reward eligibility and exact-source recreation', () => {
     expect(() =>
       createRewardKernelCatalog(
@@ -229,8 +307,9 @@ describe('reward compiler acquisition and producer lifecycle normalizers', () =>
       { role: 'source', lifecyclePoint: 'roomRewardPickup' },
     ]);
     expect(roomReward?.rewardTypes.byKey.Devotion?.acquisitionLifecycle).toEqual([
-      { role: 'chosenSource', lifecyclePoint: 'beforeCombat' },
-      { role: 'spurnedSource', lifecyclePoint: 'afterCombat' },
+      { role: 'lootA', lifecyclePoint: 'beforeCombat' },
+      { role: 'lootB', lifecyclePoint: 'beforeCombat' },
+      { role: 'remainingGod', lifecyclePoint: 'afterCombat' },
     ]);
     // Zagreus grants the Contract trait once his fight ends; nothing is picked up.
     expect(roomReward?.rewardTypes.byKey.InfernalContractBoon?.acquisitionLifecycle).toEqual([
@@ -418,7 +497,7 @@ describe('reward compiler acquisition and producer lifecycle normalizers', () =>
             overrides: [
               {
                 rewardType: 'Devotion',
-                acquisitionLifecycle: [{ role: 'chosenSource', lifecyclePoint: 'beforeCombat' }],
+                acquisitionLifecycle: [{ role: 'lootA', lifecyclePoint: 'beforeCombat' }],
               },
             ],
           },

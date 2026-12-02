@@ -124,6 +124,8 @@ export type RewardGenerationFindingCode =
 export type TraitFindingCode =
   | 'callingCardRarificationUnavailable'
   | 'traitOfferMissing'
+  /** A screen held for a god its role no longer resolves to (a Trial whose taken god changed). */
+  | 'traitOfferGiverChanged'
   | 'rerolledScreenMissing'
   | 'alreadyEquipped'
   | 'previouslyPicked'

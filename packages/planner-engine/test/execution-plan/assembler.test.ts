@@ -832,8 +832,7 @@ describe('engine-owned F/G execution semantic product', () => {
         rewardType: 'Boon',
         source: 'ApolloUpgrade',
       },
-      // The native pickup the walk saw the Time Piece destroy.
-      qualifiers: { pickupName: 'ApolloUpgrade' },
+      qualifiers: {},
     });
     expect(goldifyRows.length).toBeGreaterThan(0);
     for (const row of goldifyRows) expect(goldifyOwners.has(row.transactionOwner!)).toBe(true);

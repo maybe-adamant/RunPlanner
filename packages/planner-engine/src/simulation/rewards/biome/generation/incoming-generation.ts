@@ -119,6 +119,14 @@ function completeIncomingOfferCandidate(
         ? Object.freeze([])
         : Object.freeze(
             lifecycle.acquisitionLifecycle.flatMap((binding) => {
+              // Of a Trial's two entry gods, only the one its room takes is acquired.
+              if (
+                catalog.rewards.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.byKey[
+                  binding.role
+                ]?.resolution.kind === 'pairMember' &&
+                binding.role !== entry.incoming.takenPairRole
+              )
+                return [];
               const reached = entry.producerPoints.find(
                 (point) =>
                   point.point === binding.lifecyclePoint && point.sequence <= entry.reachedThrough,

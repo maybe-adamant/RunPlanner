@@ -971,7 +971,11 @@ a required reference the owner did not place, so the order holds exactly the
 interactions the owner placed. A required reference left out is ordinary
 incomplete state. Evaluation retains its missing-required finding and
 publishes one engine-owned canonical restore intent. Optional actions remain
-membership-controlled by their existing owner. A required row may be moved
+membership-controlled by their existing owner. Some required pickups form one
+choice: a Trial's two entry pickups, of which the room takes the one its
+Timeline places first. Each stays required until one is placed, then the other
+is optional, due before the fight the taken one starts; no default schedule or
+collection places either on the owner's behalf. A required row may be moved
 within its legal range or removed by `RemoveRoomAction`, a cross-room delivery
 by `UnplaceGeneratedDelivery`; its item is then live again with its finding.
 `InsertRoomAction` places it at the canonical index or at any other index the
@@ -1025,8 +1029,8 @@ kind:
 | Pool sale                                     | the slot's trait in its list                                                                    |
 | Acquisition entry                             | its payload's reward; a Nemesis result also its event kind, a switch claim the switch's variant |
 
-A reward is named by its type and the gods its payload names (a Devotion
-pair's chosen and spurned gods both). A Mystery Box is named by its type
+A reward is named by its type and the gods its payload names (a Trial's
+two gods, in sorted order since the pair is unordered). A Mystery Box is named by its type
 alone: its god is what opening it resolves, so another god opens the same
 box. An item not observed yet (an unpinned
 Well or Pool slot, an unset reward, a payload not authored, Echo's replays)

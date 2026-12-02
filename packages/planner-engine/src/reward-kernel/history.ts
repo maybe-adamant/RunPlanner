@@ -182,17 +182,28 @@ export function applyOfferProjection(
   }
 }
 
+/**
+ * The concrete acquisition one role of an offer resolves to. A pair's
+ * remainder role resolves only with `takenRole`, the member role the room's
+ * Timeline took: it is the other member.
+ */
 export function resolveAcquisitionRole(
   catalog: RewardKernelCatalog,
   offer: ResolvedRewardOffer,
   roleKey: string,
   lifecyclePoint: ProducerLifecyclePointKey,
+  takenRole?: string,
 ): ConcreteAcquisitionEvent {
   const rewardType = catalog.rewardTypes.byKey[offer.rewardType];
   const role = rewardType?.acquisitionRoles.byKey[roleKey];
   if (rewardType === undefined || role === undefined) {
     throw new Error(`unknown acquisition role ${offer.rewardType}.${roleKey}`);
   }
+  const pairGod = (index: 0 | 1): string => {
+    if (offer.payload?.kind !== 'DevotionPair')
+      throw new Error(`${offer.rewardType}.${roleKey} cannot resolve a pair member`);
+    return offer.payload.gods[index];
+  };
 
   let acquisition: ConcreteAcquisitionAddress;
   switch (role.resolution.kind) {
@@ -204,18 +215,95 @@ export function resolveAcquisitionRole(
       break;
     case 'payloadSource': {
       const payload = offer.payload;
-      if (payload === undefined || !(role.resolution.field in payload)) {
+      if (payload?.kind !== 'BoonSource') {
         throw new Error(`${offer.rewardType}.${roleKey} cannot resolve its payload source`);
       }
-      const gameName = payload[role.resolution.field as keyof typeof payload];
-      if (typeof gameName !== 'string') {
-        throw new Error(`${offer.rewardType}.${roleKey} resolved a non-string payload source`);
-      }
-      acquisition = { kind: role.resolution.acquisitionKind, gameName };
+      acquisition = { kind: role.resolution.acquisitionKind, gameName: payload.source };
+      break;
+    }
+    case 'pairMember':
+      acquisition = {
+        kind: role.resolution.acquisitionKind,
+        gameName: pairGod(role.resolution.index),
+      };
+      break;
+    case 'pairRemainder': {
+      const remaining = pairRemainderMember(rewardType, role.resolution.of, takenRole);
+      if (remaining === undefined)
+        throw new Error(`${offer.rewardType}.${roleKey} resolves only once a member is taken`);
+      acquisition = { kind: role.resolution.acquisitionKind, gameName: pairGod(remaining) };
       break;
     }
   }
   return Object.freeze({ role: roleKey, lifecyclePoint, acquisition: Object.freeze(acquisition) });
+}
+
+/** The pair position a remainder resolves to: the member of `of` other than the taken role. */
+function pairRemainderMember(
+  rewardType: NonNullable<RewardKernelCatalog['rewardTypes']['byKey'][string]>,
+  of: readonly [string, string],
+  takenRole: string | undefined,
+): 0 | 1 | undefined {
+  if (takenRole === undefined || !of.includes(takenRole)) return undefined;
+  const other = rewardType.acquisitionRoles.byKey[of[0] === takenRole ? of[1] : of[0]];
+  return other?.resolution.kind === 'pairMember' ? other.resolution.index : undefined;
+}
+
+/**
+ * Whether a role resolves from the offer alone. A pair's remainder role also
+ * needs the member role its room took.
+ */
+export function roleResolvesFromOffer(
+  catalog: RewardKernelCatalog,
+  offer: ResolvedRewardOffer,
+  roleKey: string,
+): boolean {
+  return (
+    catalog.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.byKey[roleKey]?.resolution
+      .kind !== 'pairRemainder'
+  );
+}
+
+/**
+ * The concrete acquisition whose static facts (kind, duplication, conversion
+ * eligibility, grants) a role has. A pair's remainder role not yet resolved
+ * reads its first god: the catalog holds a pair's gods to the same static
+ * facts, so either answers alike.
+ */
+export function roleStaticAcquisition(
+  catalog: RewardKernelCatalog,
+  offer: ResolvedRewardOffer,
+  roleKey: string,
+  takenRole?: string,
+): ConcreteAcquisitionAddress {
+  if (takenRole === undefined && !roleResolvesFromOffer(catalog, offer, roleKey)) {
+    const first = possibleRoleAcquisitions(catalog, offer, roleKey)[0];
+    if (first === undefined)
+      throw new Error(`${offer.rewardType}.${roleKey} has no possible acquisition`);
+    return first;
+  }
+  return resolveAcquisitionRole(catalog, offer, roleKey, 'roomRewardPickup', takenRole).acquisition;
+}
+
+/**
+ * Every concrete acquisition a role can resolve to whatever its room takes:
+ * one, or both pair gods for a pair's remainder role.
+ */
+export function possibleRoleAcquisitions(
+  catalog: RewardKernelCatalog,
+  offer: ResolvedRewardOffer,
+  roleKey: string,
+): readonly ConcreteAcquisitionAddress[] {
+  const role = catalog.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.byKey[roleKey];
+  if (role?.resolution.kind === 'pairRemainder') {
+    const kind = role.resolution.acquisitionKind;
+    return offer.payload?.kind === 'DevotionPair'
+      ? Object.freeze(offer.payload.gods.map((gameName) => Object.freeze({ kind, gameName })))
+      : Object.freeze([]);
+  }
+  return Object.freeze([
+    resolveAcquisitionRole(catalog, offer, roleKey, 'roomRewardPickup').acquisition,
+  ]);
 }
 
 /**
@@ -249,6 +337,8 @@ export function pickupEffectForOffer(
   let result:
     { readonly role: string; readonly effect: ConcreteAcquisitionPickupEffect } | undefined;
   for (const role of declaration.acquisitionRoles.values) {
+    // A pair's remainder is one of its members, each already read.
+    if (role.resolution.kind === 'pairRemainder') continue;
     const resolved = resolveAcquisitionRole(catalog, offer, role.key, 'roomRewardPickup');
     const effect = catalog.acquisitions.byKey[resolved.acquisition.gameName]?.pickupEffect;
     if (effect === undefined) continue;

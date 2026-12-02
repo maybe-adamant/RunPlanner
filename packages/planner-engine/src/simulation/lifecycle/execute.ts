@@ -173,6 +173,8 @@ const roomEffects = {
     context: OperationContext,
     state: ExecutionState,
     point: ProducerLifecyclePointKey,
+    /** A gate's pickup advances only its own role: the other pickups at its point are destroyed. */
+    onlyRole?: string,
   ): ExecutionState => {
     const producer = context.input.producer;
     const lifecycle = context.producerRewardLifecycle;
@@ -183,8 +185,19 @@ const roomEffects = {
     }
     let next = appendEvent(state, context, { kind: 'producerPointReached', point });
     if (producer.acquisitionEnabled === false) return next;
+    // A gate's pickup advances its own role where the point holds it; any one stands for all.
+    const advanced =
+      onlyRole !== undefined &&
+      lifecycle.acquisitionLifecycle.some(
+        (binding) => binding.lifecyclePoint === point && binding.role === onlyRole,
+      )
+        ? onlyRole
+        : undefined;
     for (const binding of lifecycle.acquisitionLifecycle) {
-      if (binding.lifecyclePoint === point) {
+      if (
+        binding.lifecyclePoint === point &&
+        (advanced === undefined || binding.role === advanced)
+      ) {
         next = appendEvent(next, context, {
           kind: 'producerRoleAdvanced',
           producerLifecycleKey: producer.lifecycleProfileKey,
@@ -729,10 +742,11 @@ function createRoomActionSchedule(context: ExecutionContext) {
             operationContext,
             state,
             row.reference.producerPoint as ProducerLifecyclePointKey,
+            row.reference.acquisitionRole,
           );
         if (context.producerRewardLifecycle === undefined) return state;
         throw new LifecycleExecutionContractError(
-          `${row.reference.kind} reached outside its declared lifecycle insertion point`,
+          `${row.key} reached outside its declared lifecycle insertion point`,
         );
     }
   };

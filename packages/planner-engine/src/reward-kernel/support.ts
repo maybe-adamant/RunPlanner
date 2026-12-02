@@ -24,17 +24,31 @@ export function sameRewardOffer(left: ResolvedRewardOffer, right: ResolvedReward
   const b = right.payload;
   if (a === undefined || b === undefined) return a === b;
   if (a.kind === 'BoonSource') return b.kind === 'BoonSource' && a.source === b.source;
+  return b.kind === 'DevotionPair' && samePair(a, b);
+}
+
+/** Whether two Trial pairs name the same two gods, in either order. */
+function samePair(left: DevotionPairPayload, right: DevotionPairPayload): boolean {
   return (
-    b.kind === 'DevotionPair' &&
-    a.chosenSource === b.chosenSource &&
-    a.spurnedSource === b.spurnedSource
+    (left.gods[0] === right.gods[0] && left.gods[1] === right.gods[1]) ||
+    (left.gods[0] === right.gods[1] && left.gods[1] === right.gods[0])
+  );
+}
+
+/** Every unordered pair of distinct values, each once, in the values' order. */
+function unorderedPairs(values: readonly string[]): readonly DevotionPairPayload[] {
+  return values.flatMap((first, index) =>
+    values.slice(index + 1).map((second) =>
+      Object.freeze({
+        kind: 'DevotionPair' as const,
+        gods: Object.freeze([first, second] as const),
+      }),
+    ),
   );
 }
 
 function payloadSources(payload: RewardPayload): readonly string[] {
-  return payload.kind === 'BoonSource'
-    ? [payload.source]
-    : [payload.chosenSource, payload.spurnedSource];
+  return payload.kind === 'BoonSource' ? [payload.source] : payload.gods;
 }
 
 function sourceDomainValues(
@@ -87,21 +101,9 @@ export function locallyValidRewardOffers(
   if (domain?.kind !== 'distinctPair') {
     throw new Error(`${rewardType.gameName} has no normalized payload domain`);
   }
-  const values = sourceDomainValues(catalog, rewardType);
   return Object.freeze(
-    values.flatMap((chosenSource) =>
-      values
-        .filter((spurnedSource) => spurnedSource !== chosenSource)
-        .map((spurnedSource) =>
-          Object.freeze({
-            rewardType: rewardType.gameName,
-            payload: Object.freeze({
-              kind: 'DevotionPair' as const,
-              chosenSource,
-              spurnedSource,
-            }),
-          }),
-        ),
+    unorderedPairs(sourceDomainValues(catalog, rewardType)).map((payload) =>
+      Object.freeze({ rewardType: rewardType.gameName, payload }),
     ),
   );
 }
@@ -262,16 +264,7 @@ function devotionSupport(
   rewardType: RewardTypeDeclaration,
   facts: RewardKernelFacts,
 ): readonly DevotionPairPayload[] {
-  const acquired = devotionAcquiredSources(catalog, rewardType, facts);
-  return acquired.flatMap((chosenSource) =>
-    acquired
-      .filter((spurnedSource) => spurnedSource !== chosenSource)
-      .map((spurnedSource) => ({
-        kind: 'DevotionPair' as const,
-        chosenSource,
-        spurnedSource,
-      })),
-  );
+  return unorderedPairs(devotionAcquiredSources(catalog, rewardType, facts));
 }
 
 /**
@@ -345,12 +338,7 @@ function payloadEquals(left: RewardPayload, right: RewardPayload): boolean {
   if (left.kind === 'BoonSource' && right.kind === 'BoonSource') {
     return left.source === right.source;
   }
-  return (
-    left.kind === 'DevotionPair' &&
-    right.kind === 'DevotionPair' &&
-    left.chosenSource === right.chosenSource &&
-    left.spurnedSource === right.spurnedSource
-  );
+  return left.kind === 'DevotionPair' && right.kind === 'DevotionPair' && samePair(left, right);
 }
 
 export function isPayloadLocallyValid(
@@ -371,7 +359,7 @@ export function isPayloadLocallyValid(
   if (domain.kind === 'oneOf') {
     return payload.kind === 'BoonSource' && domain.values.includes(payload.source);
   }
-  if (payload.kind !== 'DevotionPair' || payload.chosenSource === payload.spurnedSource) {
+  if (payload.kind !== 'DevotionPair' || payload.gods[0] === payload.gods[1]) {
     return false;
   }
   const sourceDomain = catalog.payloadDomains.byKey[domain.valueDomain];

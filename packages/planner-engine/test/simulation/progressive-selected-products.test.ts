@@ -1102,8 +1102,7 @@ describe('progressive selected and blocked products', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });
@@ -1115,8 +1114,7 @@ describe('progressive selected and blocked products', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });

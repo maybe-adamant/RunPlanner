@@ -120,7 +120,12 @@ from the complete offer. The resolution vocabulary is deliberately small:
   acquisition kind;
 - `fixed` resolves to one declared concrete acquisition address;
 - `payloadSource` resolves one semantically named field from the reward type's
-  typed payload domain.
+  typed payload domain;
+- `pairMember` resolves one god of a pair payload by its position in the pair;
+- `pairRemainder` resolves the god of a pair whose member role its room did
+  not take. It names the two member roles, and resolves only once the room's
+  Timeline has taken one of them; before that, only its static pickup facts,
+  which the catalog holds alike for every god of a pair, are known.
 
 Producer and encounter declarations bind the roles to lifecycle points.
 Concrete acquisition declarations project history. No generic `acquiredAs`
@@ -131,7 +136,8 @@ producer-lifecycle profile enumerates the reward types it supports, supplies
 one default point for their roles, and may explicitly override the complete
 role binding for a supported reward type. The `RoomReward` profile binds
 ordinary roles to `roomRewardPickup`, while its declaration binds Devotion's
-`chosenSource` to `beforeCombat` and `spurnedSource` to `afterCombat`. A binding
+two entry pickups, `lootA` and `lootB` (the game's LootA and LootB), to
+`beforeCombat` and the god not taken, `remainingGod`, to `afterCombat`. A binding
 may be automatic: the game grants the role at its point with nothing to pick
 up, so no room action takes it and the point acquires it on its own. The
 Zagreus contract's `InfernalContractBoon` is the one such role, granted at
@@ -172,10 +178,10 @@ source.
 A payload domain owns the shape and local validity of one resolved-offer
 payload. The supported domains are:
 
-| Domain         | Value                                | Local rule                                   |
-| -------------- | ------------------------------------ | -------------------------------------------- |
-| `BoonSource`   | one source game name                 | source belongs to the declared source domain |
-| `DevotionPair` | chosen and spurned source game names | both sources belong and are distinct         |
+| Domain         | Value                            | Local rule                                   |
+| -------------- | -------------------------------- | -------------------------------------------- |
+| `BoonSource`   | one source game name             | source belongs to the declared source domain |
+| `DevotionPair` | two source game names, unordered | both sources belong and are distinct         |
 
 Payload domains do not know rooms, bags, topology, history, or UI widgets.
 Every payload-bearing reward type declares a complete payload default.
@@ -199,11 +205,14 @@ An active payload is never empty. Replacing a reward type installs that type's
 complete resolved-offer default atomically.
 
 A resolved offer is one reward type plus its complete payload. Fixed reward
-types may have payloads: a forced Devotion still needs its authored
-chosen/spurned pair even though it does not come from a counted bag. Its
-chosen source resolves to one concrete loot acquisition before combat and the
-spurned source to another after combat; both precede downstream room
-generation, but their roles remain explicit for execution intent.
+types may have payloads: a forced Devotion still needs its authored pair even
+though it does not come from a counted bag. A pair is compared as a set and
+kept in the order it was authored; which god is taken is not part of it.
+Entering a Trial gives both gods' loot; the god whose entry pickup the room's
+Timeline places first is taken before combat and the other's loot is
+destroyed as the fight starts; after combat the god not taken spawns afresh.
+Which god is chosen and which spurned is derived from that Timeline, never
+stored. Every role precedes downstream room generation.
 Payload-free structural types such as `Story` need no authored leaf state and
 emit no concrete acquisition.
 
@@ -244,10 +253,9 @@ that intersection is empty, every eligible god remains supported.
 
 `devotionAcquiredPair`
 : Resolve two distinct sources from ordinary god loot already in the current
-run's history at offer generation. The game first constructs the unordered
-offered pair; the authored `chosenSource` and `spurnedSource` order records
-which member is acquired before and after combat. Both ordered realizations of
-any supported pair are possible. Ordinary generated-peer exclusion and the
+run's history at offer generation. The game constructs the offered pair,
+which the planner holds unordered; either god may be taken before combat, as
+the room's Timeline says. Ordinary generated-peer exclusion and the
 four-source offer cap do not re-filter this already-acquired pair.
 
 Ordinary policies apply each god's declared loot requirement after the
@@ -286,7 +294,7 @@ materializing that type changes a persistent current-run fact. The closed
 vocabulary is `none` and `devotionSpacing`: Devotion's offer setup writes the
 current `runDepthCache` to `lastDevotionDepth`, including when its target is
 never entered. Later `minRoomsSinceEvent(Devotion)` requirements read that
-offer-time marker. Neither chosen nor spurned acquisition owns it.
+offer-time marker. None of its acquisitions owns it.
 
 Encounter selection performed while setting up Devotion remains part of the
 resolved offer and the room's concrete encounter composition. Presentation-only
@@ -321,7 +329,7 @@ history is outside the project input boundary. It also does not collapse Big,
 Triple, self-consumed wrapper, or random-Stack identities to a semantic base
 name. Ordinary god loot resolves its trait-bearing role through the
 [equipped-trait ledger](TRAIT_OFFERS.md#equipped-state-and-acquired-effects).
-Devotion's chosen and spurned roles retain their distinct lifecycle points, and
+Devotion's entry and remaining-god roles retain their distinct lifecycle points, and
 Hermes remains a separate provider. Other health, mana, armor, resource, Stack,
 Talent, weapon-trait, and Last Stand effects remain governed by their
 documented simplifications or deferrals rather than hidden projection aliases.
@@ -1080,8 +1088,8 @@ purchase-time acquisition.
 
 The lifecycle point is producer-specific. A normal room reward emits its
 concrete acquisition on pickup, an automatic role as its point is reached, a
-Devotion emits its chosen and spurned source
-at distinct points, and a purchased Blind Box first emits its box use and then
+Devotion emits the god its room takes before combat and the god that remains
+after it, and a purchased Blind Box first emits its box use and then
 validates and emits its authored hidden source. The concrete acquisition
 declaration then projects the typed history writes. Store-entry identity never
 enters history through an implicit alias.

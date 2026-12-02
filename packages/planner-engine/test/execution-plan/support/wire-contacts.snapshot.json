@@ -2725,8 +2725,8 @@
         "surface/oShipWheelPickupBeforeDeferredEndEffects"
       ],
       "rows": {
-        "#1 interactIncomingReward:beforeCombat:chosenSource": "standard beforeCombat",
-        "#2 interactIncomingReward:afterCombat:spurnedSource": "standard afterCombat"
+        "#1 interactIncomingReward:beforeCombat:lootA": "standard beforeCombat",
+        "#2 interactIncomingReward:afterCombat:remainingGod": "standard afterCombat"
       }
     },
     {
@@ -2736,8 +2736,8 @@
         "checkpoint/surface-no-hermes-shrine-delivery"
       ],
       "rows": {
-        "#1 interactIncomingReward:beforeCombat:chosenSource": "standard beforeCombat",
-        "#2 interactIncomingReward:afterCombat:spurnedSource": "standard afterCombat",
+        "#1 interactIncomingReward:beforeCombat:lootA": "standard beforeCombat",
+        "#2 interactIncomingReward:afterCombat:remainingGod": "standard afterCombat",
         "#3 interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft]": "encounterEnd Encounter"
       }
     }
@@ -3780,8 +3780,8 @@
     {
       "entries": ["checkpoint/underworld-f-trait-order-checks"],
       "rows": {
-        "#1 interactIncomingReward:beforeCombat:chosenSource": "standard beforeCombat",
-        "#2 interactIncomingReward:afterCombat:spurnedSource": "standard afterCombat",
+        "#1 interactIncomingReward:beforeCombat:lootA": "standard beforeCombat",
+        "#2 interactIncomingReward:afterCombat:remainingGod": "standard afterCombat",
         "#3 purchaseStygianWellOffer:initial:secondRight": "postOutgoing",
         "#4 purchaseStygianWellOffer:travelDealRefill": "postOutgoing",
         "#5 purchaseStygianWellOffer:initial:secondLeft": "postOutgoing"
@@ -3919,8 +3919,8 @@
     {
       "entries": ["checkpoint/surface-p-steady-growth-shrine-frontier"],
       "rows": {
-        "#1 interactIncomingReward:beforeCombat:chosenSource": "standard beforeCombat",
-        "#2 interactIncomingReward:afterCombat:spurnedSource": "standard afterCombat"
+        "#1 interactIncomingReward:beforeCombat:lootA": "standard beforeCombat",
+        "#2 interactIncomingReward:afterCombat:remainingGod": "standard afterCombat"
       }
     }
   ],

@@ -6,7 +6,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import { PROJECT_TRANSITION_STEPS } from './project-transitions.js';
-import { forcePlacedToolPointsByPreviousRuns } from './project-103-to-104.js';
+import { forcePlacedToolPointsByPreviousRuns } from './project-104-to-105.js';
 import {
   dropAutomaticRewardRows,
   dropRouteExcludedObjects,
@@ -39,8 +39,8 @@ export interface ProjectMigrationContext {
   readonly name?: string;
   /** The timed outcomes a save before 99 held by the phase they landed at. */
   readonly legacyTimedOutcomes?: ReturnType<typeof readLegacyTimedOutcomes>;
-  /** The schema the plan was saved at, before any step ran. */
-  readonly saved?: { readonly schemaVersion: number };
+  /** The schema and revision the plan was saved at, before any step ran. */
+  readonly saved?: { readonly schemaVersion: number; readonly schemaRevision?: number };
 }
 
 export interface ProjectDocumentTransition {
@@ -120,11 +120,15 @@ export function loadProjectDocument(
 
   // Each transition leaves its source major's revision behind.
   const transitions = productionTransitions(catalog);
-  const saved = Object.freeze({ schemaVersion: envelope.schemaVersion });
+  const savedRevision = (parsed as Record<string, unknown>).schemaRevision;
+  const saved = Object.freeze({
+    schemaVersion: envelope.schemaVersion,
+    schemaRevision: typeof savedRevision === 'number' ? savedRevision : 0,
+  });
   const context =
     options.legacyName === undefined ? { saved } : { saved, name: options.legacyName };
   // A plan saved before 99 kept its timed outcomes by the phase they landed at:
-  // they are read in their schema 98 shape and recovered by the 103 -> 104 step.
+  // they are read in their schema 98 shape and recovered by the 104 -> 105 step.
   const legacyIdentity = Object.freeze({
     catalogVersion: LEGACY_TIMED_OUTCOMES_CATALOG_VERSION,
     schemaVersion: LEGACY_TIMED_OUTCOMES_SCHEMA_VERSION,
@@ -157,13 +161,7 @@ export function loadProjectDocument(
     context: legacyContext,
   });
   // A migrated plan lands at the major's first revision.
-  const savedRevision = (parsed as Record<string, unknown>).schemaRevision;
-  const migratedJson = JSON.stringify(
-    loadSteps(migrated.document, catalog, {
-      schemaVersion: envelope.schemaVersion,
-      schemaRevision: typeof savedRevision === 'number' ? savedRevision : 0,
-    }),
-  );
+  const migratedJson = JSON.stringify(loadSteps(migrated.document, catalog, saved));
   if (migratedJson === undefined) {
     throw new Error('Project migration result must be JSON serializable.');
   }
@@ -248,7 +246,8 @@ function dropImpossibleState(
   return dropUnduplicableSeaStarDuplicates(dropAutomaticRewardRows(resources, catalog), catalog);
 }
 
-// From this 104 revision a boss-area tool target needs its previous-run flag.
+// From 104.1 a boss-area tool target needs its previous-run flag.
+const PREVIOUS_RUN_TOOL_FLAGS_MAJOR = 104;
 const PREVIOUS_RUN_TOOL_FLAGS_REVISION = 1;
 
 /**
@@ -262,8 +261,9 @@ function loadSteps(
   saved: { readonly schemaVersion: number; readonly schemaRevision: number },
 ): unknown {
   const possible = dropImpossibleState(document, catalog, saved);
-  return saved.schemaVersion < PROJECT_DOCUMENT_SCHEMA_VERSION ||
-    saved.schemaRevision < PREVIOUS_RUN_TOOL_FLAGS_REVISION
+  return saved.schemaVersion < PREVIOUS_RUN_TOOL_FLAGS_MAJOR ||
+    (saved.schemaVersion === PREVIOUS_RUN_TOOL_FLAGS_MAJOR &&
+      saved.schemaRevision < PREVIOUS_RUN_TOOL_FLAGS_REVISION)
     ? forcePlacedToolPointsByPreviousRuns(possible, catalog)
     : possible;
 }

@@ -2252,7 +2252,7 @@ export class DraftWalk {
   private offerStopped(offer: ResolvedRewardOffer): boolean {
     if (offer.payload?.kind === 'DevotionPair') {
       const count = this.acquiredGodCount();
-      return [offer.payload.chosenSource, offer.payload.spurnedSource].some(
+      return offer.payload.gods.some(
         (source) => this.unacquiredDevotionSources.get(source) === count,
       );
     }

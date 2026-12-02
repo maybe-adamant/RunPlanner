@@ -141,14 +141,14 @@ export const rewardTypes = [
     sourceSupport: 'devotionAcquiredPair',
     sourceResolution: { kind: 'offer' },
     offerProjection: 'devotionSpacing',
+    // The door fixes the pair (RewardLogic.lua:259-273, LootAName/LootBName); entering spawns
+    // both gods' loot, and the god not taken spawns afresh after combat (RewardLogic.lua:395-398).
     acquisitionRoles: [
+      { key: 'lootA', resolution: { kind: 'pairMember', acquisitionKind: 'loot', index: 0 } },
+      { key: 'lootB', resolution: { kind: 'pairMember', acquisitionKind: 'loot', index: 1 } },
       {
-        key: 'chosenSource',
-        resolution: { kind: 'payloadSource', acquisitionKind: 'loot', field: 'chosenSource' },
-      },
-      {
-        key: 'spurnedSource',
-        resolution: { kind: 'payloadSource', acquisitionKind: 'loot', field: 'spurnedSource' },
+        key: 'remainingGod',
+        resolution: { kind: 'pairRemainder', acquisitionKind: 'loot', of: ['lootA', 'lootB'] },
       },
     ],
   },

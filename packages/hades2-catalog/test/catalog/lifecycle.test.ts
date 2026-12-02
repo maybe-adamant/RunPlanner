@@ -325,7 +325,9 @@ describe('room lifecycle catalog', () => {
 
     it("rejects a pickup gate on a role the room's reward lacks", () => {
       rejects(
-        { encounterDefinitions: withGate('GeneratedF', { kind: 'useItemRole', role: 'mystery' }) },
+        {
+          encounterDefinitions: withGate('GeneratedF', { kind: 'useItemRole', roles: ['mystery'] }),
+        },
         new CatalogContractError(
           'rooms.F_Combat01.encounterSlotBindings.Encounter',
           "GeneratedF gate role mystery is not a role of the room's reward",

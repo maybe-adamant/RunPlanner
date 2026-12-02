@@ -111,12 +111,12 @@ function payloadOptions(
       options: Object.freeze(
         candidates.flatMap((candidate): readonly ProjectedRewardDomainOption[] =>
           candidate.value.payload?.kind !== 'DevotionPair' ||
-          candidate.value.payload.chosenSource !== selectedPair.chosenSource
+          candidate.value.payload.gods[0] !== selectedPair.gods[0]
             ? []
             : [
                 Object.freeze({
                   evaluation: candidate.evaluation,
-                  key: candidate.value.payload.spurnedSource,
+                  key: candidate.value.payload.gods[1],
                   offer: candidate.value,
                   offerEvaluation: candidate.evaluation,
                   supportingOffer: candidate.value,
@@ -132,9 +132,9 @@ function payloadOptions(
     if (candidate.value.payload?.kind !== 'DevotionPair') {
       continue;
     }
-    const group = grouped.get(candidate.value.payload.chosenSource) ?? [];
+    const group = grouped.get(candidate.value.payload.gods[0]) ?? [];
     group.push(candidate);
-    grouped.set(candidate.value.payload.chosenSource, group);
+    grouped.set(candidate.value.payload.gods[0], group);
   }
   return {
     mode: 'aggregate',
@@ -146,7 +146,7 @@ function payloadOptions(
             (candidate) =>
               candidate.value.payload?.kind === 'DevotionPair' &&
               selectedPair !== undefined &&
-              candidate.value.payload.spurnedSource === selectedPair.spurnedSource,
+              candidate.value.payload.gods[1] === selectedPair.gods[1],
           ) ?? representative;
         return Object.freeze({
           evaluation: representative.evaluation,
@@ -190,10 +190,10 @@ function selectedKey(step: RewardPickerStep, offer?: ResolvedRewardOffer): strin
     return offer.payload.source;
   }
   if (step === 'chosen' && offer.payload?.kind === 'DevotionPair') {
-    return offer.payload.chosenSource;
+    return offer.payload.gods[0];
   }
   if (step === 'spurned' && offer.payload?.kind === 'DevotionPair') {
-    return offer.payload.spurnedSource;
+    return offer.payload.gods[1];
   }
   return undefined;
 }
@@ -213,14 +213,13 @@ function projectedOffer(
   if (
     step === 'chosen' &&
     selected?.payload?.kind === 'DevotionPair' &&
-    option.key !== selected.payload.spurnedSource
+    option.key !== selected.payload.gods[1]
   ) {
     return Object.freeze({
       rewardType: selected.rewardType,
       payload: Object.freeze({
         kind: 'DevotionPair' as const,
-        chosenSource: option.key,
-        spurnedSource: selected.payload.spurnedSource,
+        gods: [option.key, selected.payload.gods[1]] as const,
       }),
     });
   }

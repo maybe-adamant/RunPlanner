@@ -96,6 +96,14 @@ export {
   structurallyActiveOccurrenceIds,
 } from './room-actions/defaults';
 export {
+  occurrenceTrialPick,
+  pairMemberRoles,
+  takenPairRole,
+  trialPick,
+  type TrialPick,
+  type TrialSide,
+} from './room-actions/pair-pick';
+export {
   decodeProjectDocument,
   encodeProjectDocument,
   parseProjectDocument,

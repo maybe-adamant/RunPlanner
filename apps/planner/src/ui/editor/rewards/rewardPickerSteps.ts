@@ -12,7 +12,7 @@ export function pickerRowIcon(
   const payload = offer.payload;
   if (payload === undefined || step === 'type') return rewardIcon(offer.rewardType);
   if (payload.kind === 'BoonSource') return rewardIcon(payload.source);
-  return rewardIcon(step === 'spurned' ? payload.spurnedSource : payload.chosenSource);
+  return rewardIcon(step === 'spurned' ? payload.gods[1] : payload.gods[0]);
 }
 
 /**

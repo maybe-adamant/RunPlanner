@@ -660,18 +660,19 @@ ordinary same-batch peer exclusion or re-run the four-source cap over that
 already-acquired set. The normalized policy is `devotionAcquiredPair`, resolved
 at offer generation.
 
-On entry the player chooses one member before combat and receives the other,
-spurned source after combat. The game-generated pair is unordered for planner
-support, while the authored payload uses `chosenSource` and `spurnedSource` to
-record the player's ordered execution intent. Both orderings of every supported
-pair are valid.
+On entry both gods' loot spawns (`StartDevotionTest`, EncounterLogic.lua:1682-1730);
+the player takes one member before combat, the other's loot is destroyed as
+combat starts, and that god's loot spawns afresh after combat
+(RewardLogic.lua:395-398). The planner holds the pair unordered; which member
+is taken is read from the room's Timeline, so either member of every supported
+pair may be taken.
 
-Both acquisitions occur before the next room is generated. The ordered roles
-remain authored because the game observes them during the room and execution
-must reproduce the choice: the selected chosen-source trait folds before
-combat, and the spurned-source trait folds after combat. Their exact loot/use
-records and equipped-trait state therefore remain distinct even when both
-sources are acquired in one room.
+Both acquisitions occur before the next room is generated. The taken pick is
+authored, as the room's Timeline, because the game observes it during the room
+and execution must reproduce it: the taken god's trait folds before combat and
+the remaining god's after combat. Their exact loot/use records and
+equipped-trait state therefore remain distinct even when both sources are
+acquired in one room.
 
 ## Offer Resolution and Concrete Acquisition
 
@@ -774,8 +775,8 @@ The role registry composes those concrete identities as follows:
 
 - direct loot, consumable, and resource reward types use one `self` role;
 - `Boon` uses one `payloadSource` role targeting its authored `BoonSource`;
-- Devotion uses ordered `payloadSource` roles targeting `chosenSource` before
-  combat and `spurnedSource` after combat;
+- Devotion uses two `pairMember` roles, `lootA` and `lootB`, before combat
+  and a `pairRemainder` role, `remainingGod`, after combat;
 - `RandomLoot` and the distinct `BoostedRandomLoot` shop entry both resolve one
   `RandomLoot` offer with an authored source at shop generation and acquire that
   source on purchase; the supporting entry remains derived witness provenance;

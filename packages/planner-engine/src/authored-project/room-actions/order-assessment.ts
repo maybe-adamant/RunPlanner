@@ -248,12 +248,17 @@ export function assessRoomActionOrder(
   return frozen([...rows, ...unranked, ...crossings, ...requiredFirst]);
 }
 
-/** Whether the walk, reaching `before` where it opens, has passed `entry`'s deadline. */
+/**
+ * Whether the walk, reaching `before` where it opens, has passed `entry`'s
+ * deadline. Taking one pickup of a choice (a Trial's god) starts the fight its
+ * siblings are due before, so a sibling after it is past its deadline.
+ */
 function passes(
   before: RoomActionContribution,
   entry: RoomActionContribution,
   context: RoomActionOrderContext,
 ): boolean {
+  if (before.choiceGroup !== undefined && before.choiceGroup === entry.choiceGroup) return true;
   return roomEventPointPasses(
     context.place,
     roomActionOpeningPoint(before.bounds),

@@ -75,8 +75,7 @@ describe('generated budget preparation evidence', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         },
       },
