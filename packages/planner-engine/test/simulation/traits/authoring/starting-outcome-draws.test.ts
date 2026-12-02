@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { AuthoredTraitOffer } from '../../../../src/authored-project/traits/state';
 import { traitOfferStartingOutcome } from '../../../../src/simulation/traits/authoring/drafts';
 import type { ResolvedTraitOfferSource } from '../../../../src/simulation/traits/offer-domain';
-import { createTraitHistoryState } from '../../../../src/simulation/traits/history/fold';
+import {
+  createTraitHistoryState,
+  foldTraitHistoryEvents,
+} from '../../../../src/simulation/traits/history/fold';
+import type { TraitOfferEvent } from '../../../../src/simulation/traits/history/model';
 import { evaluateReachedTraitOffer } from '../../../../src/simulation/traits/offers';
 import { traitFrontierState } from '../../../support/simulation-state';
 
@@ -87,6 +91,60 @@ describe('seeded starting outcomes', () => {
     const rarer = [...counts].filter(([rarity]) => rarity !== 'Common');
     expect(rarer.length).toBeGreaterThan(0);
     expect(rarer.every(([, count]) => count < common)).toBe(true);
+  });
+
+  it('inserts a linked-priority seed at its declared chance', () => {
+    // The source-probed guaranteed-Duo state: ordinary fill draws only Duos, so
+    // Nova Flourish (BlindChanceBoon) shows only through its linked insertion.
+    const owned = [
+      ['Apollo', 'ApolloWeaponBoon'],
+      ['Apollo', 'ApolloCastBoon'],
+      ['Poseidon', 'PoseidonSprintBoon'],
+      ['Hera', 'HeraManaBoon'],
+    ] as const;
+    const pressured = traitFrontierState(
+      foldTraitHistoryEvents(
+        catalog,
+        owned.map(([giverKey, traitKey], sequence) => ({
+          kind: 'traitOffer',
+          owner,
+          acquisitionRole: 'source',
+          sequence,
+          giverKey,
+          options: [{ traitKey, rarity: 'Common' }] as TraitOfferEvent['options'],
+          selectedOptionKey: 'option1',
+          acquisitionPoint: 'roomRewardPickup',
+        })),
+      ),
+    );
+    const source: ResolvedTraitOfferSource = {
+      boonRarityFacts: {
+        providerBase: catalog.boonRarityBases.olympian,
+        rollOrder: catalog.boonRarityRollOrder,
+        contributions: [
+          { additive: { Duo: 0.12 } },
+          ...Array.from({ length: 8 }, () => ({
+            additive: { Rare: 1, Epic: 0.25, Duo: 0.1, Legendary: 0.1 },
+          })),
+        ],
+      },
+    };
+    expect(catalog.traits.byKey.BlindChanceBoon!.linkedPriorityChance).toBe(0.25);
+    const draws = 400;
+    let inserted = 0;
+    for (let index = 0; index < draws; index += 1) {
+      const draw = traitOfferStartingOutcome(
+        catalog,
+        'Apollo',
+        pressured,
+        source,
+        `linked-${index}`,
+      );
+      if (draw?.kind === 'traits' && draw.options.some((o) => o.traitKey === 'BlindChanceBoon'))
+        inserted += 1;
+    }
+    expect(inserted / draws).toBeGreaterThan(0.15);
+    expect(inserted / draws).toBeLessThan(0.35);
   });
 
   it('keeps forced Common and Devotion odds in every draw', () => {
