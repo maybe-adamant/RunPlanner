@@ -18,6 +18,7 @@ import {
   roomActionDomainForOccurrence,
   type AcquisitionEntrySourceFamily,
   isTraitGeneratedPickupSiteKey,
+  hexTreeNodeTalents,
 } from '@run-planner/engine/authored-project';
 import type {
   Catalog,
@@ -41,6 +42,7 @@ import type {
   RunRecordTraitScreen,
 } from './run-record/model';
 import { insertRoomAction, removeRoomAction } from './actions';
+import { entrySnapshot, occurrenceSnapshot, type RecordOccurrence } from './conformance';
 import type { RunImportContext } from './import';
 import type { RoomView } from './room-view';
 import { occurrenceIdOf } from './occurrences';
@@ -174,12 +176,19 @@ export function recordedHexTree(
   };
 }
 
-/** The Spell snapshot a room's record saved, else the latest earlier one: its tree names its talents. */
-export function recordedSpellAt(
+/**
+ * Each node's talent in the occurrence's Spell tree as the plan leaves it:
+ * God Sent nodes are named once God Sent has added them. Undefined where the
+ * plan does not reach the room or holds no tree.
+ */
+export function spellTreeTalentsAt(
   context: RunImportContext,
-  roomIndex: number,
-): RunRecordSpell | undefined {
-  return context.roomOf(roomIndex).room.spell ?? context.documented.spellSnapshotBefore(roomIndex);
+  occurrence: RecordOccurrence,
+): Readonly<Record<string, string>> | undefined {
+  const snapshot = occurrenceSnapshot(context.assembly(), occurrence, 'beforeRoomExit');
+  return snapshot === undefined
+    ? undefined
+    : hexTreeNodeTalents(context.catalog, snapshot.hexProgress);
 }
 
 /**
@@ -190,12 +199,12 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
   const occurrenceId = occurrenceIdOf(trait.owner);
   const giver = context.catalog.traitGivers.byKey['SpellDrop'];
   const visit = occurrenceId === undefined ? undefined : spellVisit(context, occurrenceId);
-  if (
-    giver === undefined ||
-    visit === undefined ||
-    context.documented.spellSnapshotBefore(visit.roomIndex) !== undefined
-  )
-    return false;
+  if (giver === undefined || visit === undefined) return false;
+  // The snapshot names this screen's pick only when no Spell, Aspect of
+  // Selene's included, was held at the room's entry save; an unreached save
+  // is not judged.
+  const entered = entrySnapshot(context.assembly(), context.occurrences, visit.roomIndex);
+  if (entered === undefined || entered.hexProgress.tree !== undefined) return false;
   const chosen = giver.traitKeys.find((key) => key === `Spell${visit.spell.name}Trait`);
   const hexTree =
     chosen === undefined ? undefined : recordedHexTree(context.catalog, chosen, visit.spell);
@@ -271,9 +280,9 @@ function spellPickPosition(
 }
 
 /**
- * A Path of Stars screen invests the nodes its room's Spell snapshot newly
- * shows invested; several screens in one room take them in layout order.
- * Without a snapshot, the room's new talents are matched by name.
+ * A Path of Stars screen invests the nodes its room's Spell snapshot shows
+ * invested beyond its entry save's; several screens in one room take them in
+ * layout order. Without a snapshot, the room's new talents are matched by name.
  */
 function answerHexActivation(
   context: RunImportContext,
@@ -291,10 +300,17 @@ function answerHexActivation(
   const fresh = (node: string) => !context.used.has(`hex:${roomIndex}:${node}`);
   let wanted: string[];
   if (visit !== undefined) {
-    const before = context.documented.spellSnapshotBefore(roomIndex);
-    wanted = Object.entries(visit.spell.talents)
-      .filter(([node, talent]) => talent.invested && before?.talents[node]?.invested !== true)
-      .map(([node]) => node)
+    // The recorder leaves an empty invested set out of the entry save.
+    wanted = context
+      .visitRooms(occurrenceId)
+      .flatMap(({ room }) => {
+        if (room.spell === undefined) return [];
+        const entered = new Set(room.entry?.investedTalents ?? []);
+        return Object.entries(room.spell.talents)
+          .filter(([node, talent]) => talent.invested && !entered.has(node))
+          .map(([node]) => node)
+          .sort();
+      })
       .filter(fresh);
   } else {
     const names = context.roomOf(roomIndex).room.traits.acquired.map((trait) => trait.name);

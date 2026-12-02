@@ -1,7 +1,7 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { RecordOccurrences } from './occurrences';
 import type { RecordView, RoomView } from './room-view';
-import type { RunRecordDoor, RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordDoor, RunRecordTraitScreen } from './run-record/model';
 
 /**
  * An answerer read a record room outside its turn's room fence: an importer
@@ -87,19 +87,6 @@ export class DocumentedReads {
   }
 
   // Named earlier reads.
-
-  /**
-   * The Spell snapshot in force before a room: the latest earlier one. The
-   * record saves the slotted Spell and its Path of Stars tree only in the room
-   * where either changed, and no entry save holds the tree.
-   */
-  spellSnapshotBefore(roomIndex: number): RunRecordSpell | undefined {
-    for (let index = roomIndex - 1; index >= 0; index -= 1) {
-      const spell = this.view.room(index).room.spell;
-      if (spell !== undefined) return spell;
-    }
-    return undefined;
-  }
 
   /**
    * The Hub board stay before a restored one: a restored stay's press starts

@@ -71,8 +71,9 @@ an Echo replays at a biome's start, whose grant only that room's record shows.
 A room is solved from its own facts and its exit observation: its record
 room and entry state, and the next room's name, reward, Fields cages and
 entry save. The run's identity, route, loadout, history and outcome are every
-room's. Two pairs read further, because one room's questions are answered
-by the other's facts:
+room's. What a room holds from earlier rooms, such as its Spell tree, is the
+plan's run state there, never an earlier room's save. Two pairs read further,
+because one room's questions are answered by the other's facts:
 
 - **A Hub board stay and the main room it sends to.** The board's question
   is where to go next, which its exit answers.
@@ -86,7 +87,6 @@ Any other read past a room is named for its need:
 
 | Read                                 | Need                                                                                            |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| The Spell last saved before a room   | The record saves the Spell and its tree only where either changed; no entry save holds the tree |
 | A restored Hub stay's previous stay  | Its presses start from the slot offers that stay saved                                          |
 | A Hub's first board stay's doors     | They hold every main room's first reward draw, which a later stay's press redraws               |
 | A Hub's board stays through the turn | The Hub's fountain use the question asks about may have happened at any of them                 |

@@ -78,7 +78,6 @@ describe('the run import room fence', () => {
       firstBoardDoors: ['rewards.ts'],
       previousBoardStay: ['rerolls.ts'],
       room: ['import.ts'],
-      spellSnapshotBefore: ['features.ts'],
       trialScreens: ['rewards.ts'],
       visits: ['import.ts'],
     });
