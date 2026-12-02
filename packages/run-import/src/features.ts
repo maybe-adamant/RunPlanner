@@ -42,6 +42,7 @@ import type {
 } from './run-record/model';
 import { insertRoomAction, removeRoomAction } from './actions';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import { occurrenceIdOf } from './occurrences';
 import { collectedSources, pickupUseNameOf, unexplainedRoomUses } from './room-uses';
 import { isQuestionFinding } from './areas';
@@ -1099,11 +1100,10 @@ function importFountain(
  * Vow of Denial's bans the plan derives against the names the record banned;
  * each one only one side holds is reported where the record banned it.
  */
-export function reportDenialBans(context: RunImportContext): void {
+export function reportDenialBans(context: RunImportContext, rooms: readonly RoomView[]): void {
   const recorded = new Map<string, number>();
-  context.wholeRecord.rooms.forEach((room, index) => {
+  for (const { room, index } of rooms)
     for (const name of room.bannedTraits ?? []) recorded.set(name, index);
-  });
   const evaluation = context.assembly().evaluation;
   const last = [...evaluation.route.biomes].reverse().find((biome) => 'rewards' in biome);
   const snapshots = last !== undefined && 'rewards' in last ? last.rewards.runStateSnapshots : [];

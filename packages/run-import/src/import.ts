@@ -976,8 +976,8 @@ export class RunImportWalk {
   /** Door rerolls in rooms whose bracket the walk never closed, and Well or Pool rerolls no screen took. */
   reportUnreachedRerolls(): void {
     this.entries.push(
-      ...unreachedRerolls(this.context),
-      ...unplacedStoreScreenRerolls(this.context),
+      ...unreachedRerolls(this.context, this.view.everyRoom()),
+      ...unplacedStoreScreenRerolls(this.context, this.view.everyRoom()),
     );
   }
 
@@ -1082,7 +1082,7 @@ export class RunImportWalk {
           continue;
         }
         reportUnplacedDispositions(this.context);
-        reportDenialBans(this.context);
+        reportDenialBans(this.context, this.view.everyRoom());
         return undefined;
       }
       const reason = issue.reasons[0]!;

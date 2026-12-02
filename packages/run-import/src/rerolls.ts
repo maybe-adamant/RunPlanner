@@ -21,6 +21,7 @@ import {
 import { hubStaysForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
 import type { RunRecord, RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import { authoredOccurrence, recordHubStay } from './occurrences';
 import type { RunImportReportEntry } from './report';
 import {
@@ -614,8 +615,9 @@ export function importRerolls(context: RunImportContext): void {
 /** Well and Pool rerolls of rooms whose plan holds no such screen to carry them. */
 export function unplacedStoreScreenRerolls(
   context: RunImportContext,
+  rooms: readonly RoomView[],
 ): readonly RunImportReportEntry[] {
-  return context.wholeRecord.rooms.flatMap((room, roomIndex) =>
+  return rooms.flatMap(({ room, index: roomIndex }) =>
     (['well', 'pool'] as const).flatMap((screen): RunImportReportEntry[] =>
       roomScreenRerolls(context.catalog, room).counts.has(screen) &&
       !context.used.has(`screenRerolls:${roomIndex}:${screen}`)
@@ -629,8 +631,11 @@ export function unplacedStoreScreenRerolls(
  * Door rerolls of rooms whose bracket the walk never closed, such as the last
  * room or one past a stop; the plan holds none of them.
  */
-export function unreachedRerolls(context: RunImportContext): readonly RunImportReportEntry[] {
-  return context.wholeRecord.rooms.flatMap((room, roomIndex) =>
+export function unreachedRerolls(
+  context: RunImportContext,
+  rooms: readonly RoomView[],
+): readonly RunImportReportEntry[] {
+  return rooms.flatMap(({ room, index: roomIndex }) =>
     context.used.has(`rerolls:${roomIndex}`)
       ? []
       : Array.from({ length: room.rerolls ?? 0 }, (): RunImportReportEntry => ({

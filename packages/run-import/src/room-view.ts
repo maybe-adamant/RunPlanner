@@ -51,7 +51,7 @@ export interface RunFacts {
 export class RecordView {
   readonly run: RunFacts;
   private readonly entryStates: readonly RecordedEntryState[];
-  private readonly rooms = new Map<number, RoomView>();
+  private readonly views = new Map<number, RoomView>();
 
   constructor(private readonly record: RunRecord) {
     this.entryStates = recordedEntryStates(record);
@@ -67,7 +67,7 @@ export class RecordView {
 
   /** The facts of one record room. */
   room(index: number): RoomView {
-    const cached = this.rooms.get(index);
+    const cached = this.views.get(index);
     if (cached !== undefined) return cached;
     const room = this.record.rooms[index];
     if (room === undefined) throw new RangeError(`no record room ${index}`);
@@ -91,7 +91,12 @@ export class RecordView {
         return this.record.rooms[earlier];
       },
     });
-    this.rooms.set(index, facts);
+    this.views.set(index, facts);
     return facts;
+  }
+
+  /** Every record room's facts, in order: the walk's end-of-run reports read them all. */
+  everyRoom(): readonly RoomView[] {
+    return this.record.rooms.map((_room, index) => this.room(index));
   }
 }
