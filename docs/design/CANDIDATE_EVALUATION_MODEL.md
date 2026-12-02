@@ -600,12 +600,34 @@ An unsaved trait offer is shaped through operations on the same prepared
 capability:
 
 - Start over returns one engine-supported initial traits-or-Gold outcome.
+  Unseeded, it is the generation search's first supported terminal. With a
+  consumer-supplied seed it is a draw that follows the game's generation odds
+  at every stage (replacement and linked-priority rolls, rarity checks in roll
+  order, which traits fill each position, rescues), and for a giver without
+  staged generation which candidates show; the same seed at the same state
+  draws the same screen. A draw that is not supported falls back to the first
+  supported terminal. Either keeps the selected-row rule.
+- A Chaos start returns the Chaos envelope with a requested option selected.
+  Unseeded, every option shows the first available curse beside the first
+  blessing at its first rarity and default values. Seeded, it is one draw of
+  the native screen: three distinct blessings, each option's curse leaving the
+  pool at the catalog's chance, each pair's rarity rolled at its odds and each
+  value a uniform roll over its processed domain rounded to its step. One seed
+  is one screen, so each option's start carries that option's own drawn pair. A
+  draw the Chaos assessment refuses falls back to the unseeded start.
 - Append adds an unused individually eligible identity, subject to the
   three-row structural bound. It may produce a composition-invalid draft.
 - Remove deletes the trailing row and retains valid prefix selection/detail.
   Removing the last row returns the existing `fallbackGold` outcome.
 - Append from Gold is the inverse structural transition. Gold has no separate
   activation rule in the editor.
+
+A start is a screen before its pick, yet complete assessment judges it with a
+selected row. Its findings therefore mark those that judge the selected row's
+own outcome: the selection itself, the selected targeted acquisition's target
+and a Chaos offer's selected pair. A consumer showing a screen before its pick
+withholds exactly the marked ones; row, generation, composition and
+earlier-screen findings are never marked.
 
 Complete assessment still controls Save support. Invalid cardinality is
 repairable; it is not a reason to hide the controls that repair it. The
@@ -673,6 +695,7 @@ The candidate model does not:
 - cache candidate evidence across semantic edits;
 - move simulation rules into React or application presentation code;
 - place candidate arrays or UI grouping in canonical history;
-- introduce probability, ranking, or likely-route guidance;
+- introduce probability, ranking, or likely-route guidance (a seeded starting
+  outcome samples the game's odds to fill a draft; it never ranks alternatives);
 - automatically repair retained downstream authorship;
 - add a Web Worker merely to conceal repeated biome simulation.

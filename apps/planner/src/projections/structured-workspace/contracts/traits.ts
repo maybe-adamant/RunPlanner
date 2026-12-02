@@ -706,8 +706,11 @@ export interface WorkspaceTraitOfferInteraction {
    * representable start; only then can its editor open.
    */
   readonly contextReached: boolean;
-  /** Exact engine-backed native traits-or-Gold initial outcome. */
-  readonly traitOfferStartingOutcome?: () => AuthoredTraitOffer | undefined;
+  /**
+   * Exact engine-backed native initial outcome (traits, Gold or Chaos). Draw 0 is the
+   * offer's own stable screen; each later draw is another screen at the game's odds.
+   */
+  readonly traitOfferStartingOutcome?: (draw?: number) => AuthoredTraitOffer | undefined;
   readonly appendTraitOfferDraft?: (
     value: AuthoredTraitOffer,
   ) => AuthoredTraitOfferTraits | undefined;
@@ -784,7 +787,14 @@ export interface WorkspaceChaosOfferInteraction {
   readonly blessingInfusion: (blessingKey: string) => boolean;
   readonly curseLabel: (curseKey: string) => string;
   readonly domainFor: (value: AuthoredChaosTraitOffer) => WorkspaceChaosOfferDomain | undefined;
-  readonly startingDraft: () => AuthoredChaosTraitOffer | undefined;
+  /**
+   * The engine's start of this offer's draw with this option picked: each
+   * option of one draw holds its own drawn pair.
+   */
+  readonly startingPick: (
+    draw: number,
+    optionKey: TraitOptionKey,
+  ) => AuthoredChaosTraitOffer | undefined;
 }
 
 /** A random Pom's single target, as its picker and its repair read it. */

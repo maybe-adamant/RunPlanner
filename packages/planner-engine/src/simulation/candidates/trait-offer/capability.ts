@@ -17,6 +17,7 @@ import type {
   TraitRarity,
 } from '../../../catalog-schema';
 import type {
+  AuthoredChaosTraitOffer,
   AuthoredLevelResolution,
   AuthoredTraitOffer,
   AuthoredTraitOfferTraits,
@@ -55,7 +56,9 @@ import {
   type RansomAssessment,
   boonRarityFactsForOffer,
   assessChaosPairRarity,
+  chaosOfferPools,
   chaosPairRarities,
+  chaosStartingOutcome,
 } from '../../traits';
 import type { EchoLastRunBoonOutcome, ResolvedTraitOfferSource } from '../../traits/offer-domain';
 import type { SimulationState } from '../../state/model';
@@ -139,7 +142,18 @@ export interface TraitOfferCandidateCapability {
     }[];
   };
   /** One exact native-supported initial traits-or-Gold outcome. */
-  readonly traitOfferStartingOutcome: (giverKey: string) => AuthoredTraitOffer | undefined;
+  readonly traitOfferStartingOutcome: (
+    giverKey: string,
+    seed?: string,
+  ) => AuthoredTraitOffer | undefined;
+  /**
+   * The Chaos start with `optionKey` selected: a seed's options hold one drawn
+   * screen, each with its own pair, so picking an option takes that option's pair.
+   */
+  readonly chaosStartingOutcome: (
+    optionKey: TraitOptionKey,
+    seed?: string,
+  ) => AuthoredChaosTraitOffer | undefined;
   /** A guessed legal chain of screens rerolled away before these final rows. */
   readonly rerolledScreensGuess: (
     value: AuthoredTraitOffer,
@@ -695,7 +709,7 @@ export function createTraitOfferCandidateArtifacts(
             ),
           });
         },
-        traitOfferStartingOutcome: (giverKey: string) =>
+        traitOfferStartingOutcome: (giverKey: string, seed?: string) =>
           traitOfferStartingOutcome(
             catalog,
             giverKey,
@@ -706,6 +720,20 @@ export function createTraitOfferCandidateArtifacts(
               giverKey,
               contacts.offer.source,
             ),
+            seed,
+          ),
+        chaosStartingOutcome: (optionKey: TraitOptionKey, seed?: string) =>
+          chaosStartingOutcome(
+            catalog,
+            contacts.offer.generationState,
+            resolveTraitOfferSource(
+              catalog,
+              contacts.offer.generationState,
+              'Chaos',
+              contacts.offer.source,
+            ),
+            optionKey,
+            seed,
           ),
         rerolledScreensGuess: (value: AuthoredTraitOffer, count: number) =>
           rerolledTraitScreensGuess(
@@ -966,42 +994,10 @@ export function createTraitOfferCandidateArtifacts(
               })(),
         chaosOfferDomain: (value?: AuthoredTraitOffer) => {
           const context = contacts.offer;
-          const eligible = <
-            T extends {
-              readonly offerRequirements?: readonly import('../../../catalog-schema').ChaosOfferRequirement[];
-            },
-          >(
-            entry: T,
-          ) =>
-            !(entry.offerRequirements ?? []).some((requirement) => {
-              switch (requirement.kind) {
-                case 'matureChaosBlessing':
-                  return context.generationState.traitHistory.maturedChaosBlessings.length === 0;
-                case 'elementMinimum':
-                  return (
-                    context.generationState.traitHistory.elementCounts[requirement.element] <
-                    requirement.minimum
-                  );
-                case 'notKeepsake':
-                  return context.generationState.keepsakes.currentKey === requirement.keepsakeKey;
-                case 'notAspect':
-                  return context.generationState.equipment.aspectKey === requirement.aspectKey;
-                case 'routeKey':
-                  return (
-                    context.generationState.reached.routePosition.routeKey !== requirement.routeKey
-                  );
-                case 'routeKeyNot':
-                  return (
-                    context.generationState.reached.routePosition.routeKey === requirement.routeKey
-                  );
-              }
-            });
-          const availableCurses = catalog.chaos.curses.values.filter(
-            (curse) =>
-              eligible(curse) &&
-              !context.generationState.traitHistory.bannedTraitKeys.includes(curse.key),
+          const { curses: availableCurses, blessings: availableBlessings } = chaosOfferPools(
+            catalog,
+            context.generationState,
           );
-          const availableBlessings = catalog.chaos.blessings.values.filter(eligible);
           const optionKeys = ['option1', 'option2', 'option3'] as const;
           // A retained authored identity is still a repairable picker row,
           // but it belongs only to the exact option that authored it. This

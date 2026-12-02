@@ -57,6 +57,7 @@ export type TraitCandidateAdapters = Pick<
   CandidateProjectionSession,
   | 'traitOffer'
   | 'traitOfferStartingOutcome'
+  | 'chaosStartingOutcome'
   | 'appendTraitOfferDraft'
   | 'removeTraitOfferDraft'
   | 'chaosOfferDomain'
@@ -90,7 +91,10 @@ export function createTraitCandidateAdapters(
         [value],
         [{ kind: 'traitOffer', trait: owner, value }],
       ),
-    traitOfferStartingOutcome: (owner, giverKey) => core.traitOfferStartingOutcome(owner, giverKey),
+    traitOfferStartingOutcome: (owner, giverKey, seed) =>
+      core.traitOfferStartingOutcome(owner, giverKey, seed),
+    chaosStartingOutcome: (owner, optionKey, seed) =>
+      core.chaosStartingOutcome(owner, optionKey, seed),
     appendTraitOfferDraft: (owner, value) => core.appendTraitOfferDraft(owner, value),
     removeTraitOfferDraft: (owner, value) => core.removeTraitOfferDraft(owner, value),
     chaosOfferDomain: (owner, value) => core.chaosOfferDomain(owner, value),

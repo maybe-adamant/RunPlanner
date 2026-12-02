@@ -152,7 +152,13 @@ describe('focused trait offer candidates', () => {
     const draft = session.traitOfferStartingOutcome(trait, 'WeaponUpgrade');
     expect(draft).toBeDefined();
     if (draft?.kind !== 'traits') throw new Error('Artificer hammer draft is missing');
-    for (const option of draft.options) {
+    // A seeded start is a stable draw from the same compatible Hammers.
+    const drawn = session.traitOfferStartingOutcome(trait, 'WeaponUpgrade', 'artificer-hammer#2');
+    expect(drawn).toEqual(
+      session.traitOfferStartingOutcome(trait, 'WeaponUpgrade', 'artificer-hammer#2'),
+    );
+    if (drawn?.kind !== 'traits') throw new Error('Artificer hammer draw is missing');
+    for (const option of [...draft.options, ...drawn.options]) {
       expect(catalog.traits.byKey[option.traitKey]?.hammerCompatibility).toMatchObject({
         weaponKey: 'WeaponLob',
         aspectKeys: expect.arrayContaining(['LobImpulseAspect']),
@@ -199,6 +205,63 @@ describe('focused trait offer candidates', () => {
     expect(simulateProject(catalog, selected).findings).not.toContainEqual(
       expect.objectContaining({ origin: trait }),
     );
+  });
+
+  it('marks only the findings that judge the selected outcome', () => {
+    const complete = (value: AuthoredTraitOffer) => {
+      const result = evaluateTraitOfferCandidate(
+        catalog,
+        project,
+        evaluation,
+        artifacts([reachedContext(historyWith('Apollo', 'ApolloWeaponBoon', 'Common'))]),
+        { kind: 'traitOffer', trait, value },
+      );
+      if (result.kind !== 'traitOffer') throw new Error('complete candidate was unavailable');
+      return result.result.findings.map((finding) => [
+        finding.code,
+        finding.selectedOutcome === true,
+      ]);
+    };
+    const options = Object.freeze([
+      { traitKey: 'BoonDecayBoon', rarity: 'Common' },
+      { traitKey: 'HeraWeaponBoon', rarity: 'Common' },
+      { traitKey: 'HeraSpecialBoon', rarity: 'Common' },
+    ]) as Extract<AuthoredTraitOffer, { kind: 'traits' }>['options'];
+    // Bridal Glow's missing target waits on its pick; a screen finding does not.
+    expect(complete(offer('Hera', options))).toContainEqual([
+      'targetedAcquisitionTargetMissing',
+      true,
+    ]);
+    expect(
+      complete(
+        offer(
+          'Apollo',
+          Object.freeze([
+            { traitKey: 'ApolloWeaponBoon', rarity: 'Common' },
+            { traitKey: 'ApolloSpecialBoon', rarity: 'Common' },
+            { traitKey: 'ApolloCastBoon', rarity: 'Common' },
+          ]) as Extract<AuthoredTraitOffer, { kind: 'traits' }>['options'],
+        ),
+      ),
+    ).toContainEqual(['alreadyEquipped', false]);
+    const barren = catalog.chaos.curses.values.find((curse) => curse.semanticTag === 'Barren')!;
+    const chaos = (curseKey: string): AuthoredTraitOffer =>
+      Object.freeze({
+        kind: 'chaos',
+        giverKey: 'Chaos',
+        curseOptions: Object.freeze([
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+        ]) as Extract<AuthoredTraitOffer, { kind: 'chaos' }>['curseOptions'],
+        selectedOptionKey: 'option1',
+        selectedCurseValues: Object.freeze({}),
+        blessingKey: 'ChaosWeaponBlessing',
+        rarity: 'Common',
+        blessingValues: Object.freeze({ weaponDamage: 1.35 }),
+      });
+    // Barren pairs Heroic: the selected pair's Common rarity waits on the pick.
+    expect(complete(chaos(barren.key))).toContainEqual(['rarityRollUnavailable', true]);
   });
 
   it('isolates a focused option from sibling prerequisites while retaining its own failure', () => {

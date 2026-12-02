@@ -159,15 +159,14 @@ export function TraitOfferEditor({
     interactions.traitOffers,
     workspaceInteractionKey(address),
   );
-  const initialValue =
-    interaction.value ??
-    interaction.chaos?.startingDraft() ??
-    interaction.traitOfferStartingOutcome?.();
+  const initialValue = interaction.value ?? interaction.traitOfferStartingOutcome?.();
   if (initialValue === undefined)
     throw new Error(`${workspaceInteractionKey(address)} opened before its context was reached`);
   return (
     <TraitOfferEditorShell
       initialValue={initialValue}
+      // A suggested screen is the game's rows only; the author picks among them.
+      initialSelectionPending={interaction.value === null && initialValue.kind !== 'fallbackGold'}
       initialView={initialView}
       interaction={interaction}
       key={traitOfferRevision(interaction)}

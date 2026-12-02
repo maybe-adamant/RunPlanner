@@ -33,13 +33,13 @@ describe('trait requirements and dependencies', () => {
     expect(
       Object.fromEntries(
         traits.traits.values
-          .filter((trait) => trait.optionalLinkedPriority)
-          .map((trait) => [trait.key, trait.optionalLinkedPriority]),
+          .filter((trait) => trait.linkedPriorityChance !== undefined)
+          .map((trait) => [trait.key, trait.linkedPriorityChance]),
       ),
     ).toEqual({
-      BlindChanceBoon: true,
-      MassiveKnockupBoon: true,
-      PoseidonStatusBoon: true,
+      BlindChanceBoon: 0.25,
+      MassiveKnockupBoon: 0.25,
+      PoseidonStatusBoon: 0.25,
     });
   });
 

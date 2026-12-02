@@ -122,7 +122,7 @@ function interaction(): WorkspaceChaosOfferInteraction {
     blessingInfusion: (key) => key === 'ChaosOmegaDamageBlessing',
     curseLabel: (key) => key,
     domainFor,
-    startingDraft: offer,
+    startingPick: () => offer(),
   };
 }
 

@@ -611,9 +611,22 @@ explains why while the repair controls remain usable.
 The focused picker does not filter by whole-screen composition. Individual
 eligibility and duplicate identity still apply; the generation finding belongs
 to the complete draft. Save requires that complete assessment and active child
-detail to succeed. Start over requests an engine-supported initial outcome
-instead of having React fill buckets or silently repair retained authorship.
-Gold renders no option-local rarity, target, Circe or Death Defiance controls.
+detail to succeed. Gold renders no option-local rarity, target, Circe or Death
+Defiance controls.
+
+An unauthored trait-row or Chaos offer opens on a screen the engine draws at the game's
+generation odds, seeded by the offer's semantic address so the same offer opens
+on the same screen until the author saves one. The drawn screen holds no pick:
+Save waits until the author picks a row, the dialog says so quietly rather than
+as a finding, and the findings the engine marks as the selected row's own
+outcome stay withheld until that pick. Picking a Chaos option takes the blessing, rarity and values
+the engine drew for that option while its curse is still the drawn one. Start
+over, present on every trait-row, Chaos and Gold draft, asks
+the engine for the offer's next draw and clears the pick; each draw is legal,
+so it also recovers an impossible draft. The draw count lives only in the open
+dialog, never in authored state or history, and Cancel discards it with the
+draft. React never fills buckets, builds a Chaos pair or silently repairs
+retained authorship.
 
 Echo's Boon Boon Boon uses the same trait form, option rows and selected-payload
 editors with a distinct typed binding. Its provider-per-row identity and cached

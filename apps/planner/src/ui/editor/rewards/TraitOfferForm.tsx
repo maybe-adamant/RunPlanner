@@ -92,6 +92,7 @@ export function TraitOfferForm({
   issues,
   notes,
   options,
+  prompt,
   recovery,
   reset,
   save,
@@ -110,6 +111,8 @@ export function TraitOfferForm({
   /** Display-only notes after the form, never findings. */
   readonly notes?: ReactNode;
   readonly options: ReactNode;
+  /** The author's next step while the draft has no finding. */
+  readonly prompt?: string;
   readonly recovery?: ReactNode;
   readonly reset?: ReactNode;
   readonly save: {
@@ -162,6 +165,7 @@ export function TraitOfferForm({
           ? {}
           : { onReset: headerReset.onReset, resetDisabled: headerReset.disabled })}
         onSave={save.onClick}
+        {...(prompt === undefined ? {} : { prompt })}
         saveDisabled={save.disabled}
         saveName={save.label}
       />

@@ -26,6 +26,7 @@ export interface CandidateProjectionCore {
   readonly evaluate: ProjectCandidateSession['evaluate'];
   readonly contextReached: ProjectCandidateSession['contextReached'];
   readonly traitOfferStartingOutcome: ProjectCandidateCoreTraitDrafts['traitOfferStartingOutcome'];
+  readonly chaosStartingOutcome: ProjectCandidateCoreTraitDrafts['chaosStartingOutcome'];
   readonly appendTraitOfferDraft: ProjectCandidateCoreTraitDrafts['appendTraitOfferDraft'];
   readonly removeTraitOfferDraft: ProjectCandidateCoreTraitDrafts['removeTraitOfferDraft'];
   readonly chaosOfferDomain: ProjectCandidateCoreTraitDrafts['chaosOfferDomain'];
@@ -58,6 +59,7 @@ export interface CandidateProjectionCore {
 type ProjectCandidateCoreTraitDrafts = Pick<
   import('@run-planner/engine/simulation').ProjectCandidateSession,
   | 'traitOfferStartingOutcome'
+  | 'chaosStartingOutcome'
   | 'appendTraitOfferDraft'
   | 'removeTraitOfferDraft'
   | 'chaosOfferDomain'
@@ -192,6 +194,7 @@ export function createCandidateProjectionCore(
         evaluate: evaluator.evaluate,
         contextReached: evaluator.contextReached,
         traitOfferStartingOutcome: evaluator.traitOfferStartingOutcome,
+        chaosStartingOutcome: evaluator.chaosStartingOutcome,
         appendTraitOfferDraft: evaluator.appendTraitOfferDraft,
         removeTraitOfferDraft: evaluator.removeTraitOfferDraft,
         chaosOfferDomain: evaluator.chaosOfferDomain,

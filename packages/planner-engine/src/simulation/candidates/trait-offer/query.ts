@@ -70,6 +70,11 @@ export interface TraitOfferCandidateFinding {
   readonly requiredRarity?: TraitRarity;
   /** The guaranteed rarity's chance, as a fraction (1.1 is 110%). */
   readonly requiredChance?: number;
+  /**
+   * Judges the selected row's own outcome (its selection, targets or Chaos
+   * pair) rather than the screen, so it waits on a pick.
+   */
+  readonly selectedOutcome?: true;
 }
 
 export interface TraitOfferCandidateQuery {
@@ -459,6 +464,12 @@ function candidateFinding(
   return Object.freeze({ ...finding });
 }
 
+function selectedOutcomeFinding(
+  finding: Parameters<typeof candidateFinding>[0],
+): TraitOfferCandidateFinding {
+  return Object.freeze({ ...finding, selectedOutcome: true as const });
+}
+
 /** Each rerolled-away screen's findings, with its tab index; as settlement reports them. */
 function rerolledScreenCandidateFindings(
   screens: readonly RerolledScreenAssessment[],
@@ -559,7 +570,10 @@ function assessTraitOfferCandidate(
     ...(state === undefined
       ? []
       : [
-          ...state.assessments.flatMap((entry) => entry.findings.map(candidateFinding)),
+          // A Chaos offer's one assessment is its selected pair's.
+          ...state.assessments.flatMap((entry) =>
+            entry.findings.map(value?.kind === 'chaos' ? selectedOutcomeFinding : candidateFinding),
+          ),
           // The candidate's own duplicate finding names a repeated row.
           ...(state.generation?.findings
             .filter(
@@ -568,8 +582,12 @@ function assessTraitOfferCandidate(
                 duplicateFindings.length === 0,
             )
             .map(candidateFinding) ?? []),
-          ...state.composition.findings.map(candidateFinding),
-          ...(state.targetedAcquisition?.findings.map(candidateFinding) ?? []),
+          ...state.composition.findings.map((finding) =>
+            finding.code === 'traitOfferSelectionUnavailable'
+              ? selectedOutcomeFinding(finding)
+              : candidateFinding(finding),
+          ),
+          ...(state.targetedAcquisition?.findings.map(selectedOutcomeFinding) ?? []),
           ...rerolledScreenCandidateFindings(state.rerolledScreens ?? []),
         ]),
     ...duplicateFindings,

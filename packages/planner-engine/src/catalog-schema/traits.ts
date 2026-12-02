@@ -123,6 +123,8 @@ export interface ChaosTraitCatalog {
   readonly blessings: CatalogCollection<ChaosBlessingDeclaration>;
   /** Path in a picked curse's saved trait table to its pending blessing's table. */
   readonly pendingBlessingSavePath: string;
+  /** The chance an option's curse leaves the pool, so later options cannot repeat it. */
+  readonly distinctCurseChance: number;
   /** TrialUpgrade's sparse source override and exact low-to-high roll checks. */
   readonly rarity: {
     readonly itemOverride: BoonRarityOverride;
@@ -690,8 +692,8 @@ export interface TraitDeclaration {
   readonly equipmentSlot?: TraitEquipmentSlot;
   readonly elementContributions: Readonly<Partial<Record<TraitElement, number>>>;
   readonly usesBoonRarity: boolean;
-  /** May enter the initial offer as a linked priority seed, or be skipped. */
-  readonly optionalLinkedPriority?: boolean;
+  /** A linked priority seed of the initial offer, inserted at this chance or skipped. */
+  readonly linkedPriorityChance?: number;
   readonly isCoreGodTrait: boolean;
   readonly blockStacking: boolean;
   /** Source `BlockOfferIfPreviouslyPicked`; survives later trait removal. */

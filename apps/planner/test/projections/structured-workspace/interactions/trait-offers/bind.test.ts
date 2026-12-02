@@ -84,9 +84,14 @@ describe('trait-offers/bind', () => {
     );
     if (interaction?.chaos === undefined) throw new Error('Chaos interaction is missing');
     expect(interaction.choices).toEqual([]);
-    const draft = interaction.chaos.startingDraft();
-    if (draft === undefined) throw new Error('Chaos default draft is missing');
-    expect(draft.curseOptions).toHaveLength(3);
+    const start = interaction.traitOfferStartingOutcome?.();
+    if (start?.kind !== 'chaos') throw new Error('Chaos default draft is missing');
+    // A pick takes that option's pair of the same drawn screen.
+    const draft = interaction.chaos.startingPick(0, 'option2');
+    if (draft === undefined) throw new Error('Chaos drawn pick is missing');
+    expect(draft.curseOptions).toEqual(start.curseOptions);
+    expect(draft.selectedOptionKey).toBe('option2');
+    expect(interaction.chaos.startingPick(0, 'option1')).toEqual(start);
     expect(interaction.chaos.domainFor(draft)).toMatchObject({
       curseOptions: [
         expect.objectContaining({ optionKey: 'option1' }),
@@ -265,6 +270,40 @@ describe('trait-offers/bind', () => {
     expect(reloaded?.value?.kind === 'traits' ? reloaded.value.hexTree?.layoutKey : undefined).toBe(
       'Maze',
     );
+  });
+
+  it("draws an unauthored offer's own stable screen first and other screens on later draws", () => {
+    const project = ['ZeusUpgrade', 'ApolloUpgrade'].reduce(
+      (current, source) =>
+        applyProjectCommand(current, catalog, {
+          kind: 'ReplaceStartingReward',
+          reward: createStartingRewardAddress('Underworld'),
+          value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source } },
+        }),
+      createGoldenFGHIProject(),
+    );
+    const address = createTraitOfferAddress(
+      createIncomingRewardAddress(goldenFBiome, goldenFStartId),
+      'source',
+    );
+    const interaction = bind(project, 'Underworld', 'F').interactions.traitOffers.get(
+      semanticAddressKey(address),
+    );
+    if (interaction?.traitOfferStartingOutcome === undefined)
+      throw new Error('starting offer interaction is missing');
+    expect(interaction.value).toBeNull();
+    const first = interaction.traitOfferStartingOutcome();
+    expect(first?.kind).toBe('traits');
+    expect(interaction.traitOfferStartingOutcome(0)).toEqual(first);
+    const rerun = bind(project, 'Underworld', 'F').interactions.traitOffers.get(
+      semanticAddressKey(address),
+    );
+    expect(rerun?.traitOfferStartingOutcome?.()).toEqual(first);
+    const later = [1, 2, 3, 4, 5, 6, 7, 8].map((draw) =>
+      interaction.traitOfferStartingOutcome?.(draw),
+    );
+    expect(later.every((draft) => draft?.kind === 'traits')).toBe(true);
+    expect(later.some((draft) => JSON.stringify(draft) !== JSON.stringify(first))).toBe(true);
   });
 
   it('binds the Gorgon child editor to author decisions only', () => {

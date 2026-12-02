@@ -26,8 +26,8 @@ export interface RawTraitDeclaration {
   readonly equipmentSlot?: TraitDeclaration['equipmentSlot'];
   readonly elementContributions: TraitDeclaration['elementContributions'];
   readonly usesBoonRarity: boolean;
-  /** May enter the initial offer as a linked priority seed, or be skipped. */
-  readonly optionalLinkedPriority?: boolean;
+  /** A linked priority seed of the initial offer, inserted at this chance or skipped. */
+  readonly linkedPriorityChance?: number;
   readonly blockStacking: boolean;
   readonly blockOfferIfPreviouslyPicked?: boolean;
   readonly blockInRunRarify: boolean;
@@ -236,6 +236,7 @@ export interface RawTraitCatalogInput {
     readonly curses: readonly import('@run-planner/engine/catalog-schema').ChaosCurseDeclaration[];
     readonly blessings: readonly import('@run-planner/engine/catalog-schema').ChaosBlessingDeclaration[];
     readonly pendingBlessingSavePath: string;
+    readonly distinctCurseChance: number;
     readonly rarity: {
       readonly itemOverride: import('@run-planner/engine/catalog-schema').BoonRarityOverride;
       readonly rollOrder: readonly import('@run-planner/engine/catalog-schema').TraitRarity[];

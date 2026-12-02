@@ -224,6 +224,40 @@ export function chaosPairRarities(
   ]).possibleFreshRarities;
 }
 
+/**
+ * The selected Chaos pair's rarity odds over its exact domain: a fixed outcome
+ * is certain; otherwise the native tests Epic, then Rare, and falls to Common.
+ */
+export function chaosPairRarityOdds(
+  catalog: Catalog,
+  state: SimulationState,
+  source: TraitOfferSourceContext,
+  curse: import('../../catalog-schema').ChaosCurseDeclaration | undefined,
+  blessing: import('../../catalog-schema').ChaosBlessingDeclaration | undefined,
+): readonly { readonly rarity: TraitRarity; readonly odds: number }[] {
+  const rarities = chaosPairRarities(catalog, state, source, curse, blessing);
+  if (rarities.length < 2)
+    return Object.freeze(rarities.map((rarity) => Object.freeze({ rarity, odds: 1 })));
+  const values = deriveBoonRarityLedger(chaosPairRarityFacts(catalog, state, source), [
+    'Common',
+    'Rare',
+    'Epic',
+  ]).values;
+  const chance = (rarity: 'Rare' | 'Epic') => Math.min(1, Math.max(0, values[rarity]));
+  // The last check in the ledger's low-to-high order is tested first and wins.
+  const checks = catalog.chaos.rarity.rollOrder.filter(
+    (check): check is 'Rare' | 'Epic' => check === 'Rare' || check === 'Epic',
+  );
+  const odds = (rarity: TraitRarity) => {
+    const later = rarity === 'Common' ? checks : checks.slice(checks.indexOf(rarity as never) + 1);
+    return later.reduce(
+      (total, check) => total * (1 - chance(check)),
+      rarity === 'Common' ? 1 : chance(rarity as 'Rare' | 'Epic'),
+    );
+  };
+  return Object.freeze(rarities.map((rarity) => Object.freeze({ rarity, odds: odds(rarity) })));
+}
+
 /** Validates the selected blessing against the same exact Chaos source domain candidates expose. */
 export function assessChaosPairRarity(
   catalog: Catalog,
@@ -493,6 +527,56 @@ function chaosRequirementUnavailable(
     case 'routeKeyNot':
       return state.reached.routePosition.routeKey === requirement.routeKey;
   }
+}
+
+/** The curses and blessings a Chaos screen built from this state can show, in catalog order. */
+export function chaosOfferPools(
+  catalog: Catalog,
+  state: SimulationState,
+): {
+  readonly curses: readonly import('../../catalog-schema').ChaosCurseDeclaration[];
+  readonly blessings: readonly import('../../catalog-schema').ChaosBlessingDeclaration[];
+} {
+  const eligible = (entry: {
+    readonly offerRequirements?: readonly import('../../catalog-schema').ChaosOfferRequirement[];
+  }) =>
+    !(entry.offerRequirements ?? []).some((requirement) =>
+      chaosRequirementUnavailable(state, requirement),
+    );
+  return Object.freeze({
+    curses: Object.freeze(
+      catalog.chaos.curses.values.filter(
+        (curse) => eligible(curse) && !state.traitHistory.bannedTraitKeys.includes(curse.key),
+      ),
+    ),
+    blessings: Object.freeze(catalog.chaos.blessings.values.filter(eligible)),
+  });
+}
+
+/** A Chaos screen's composition: every shown curse and the selected blessing must generate here. */
+export function assessChaosOfferComposition(
+  catalog: Catalog,
+  generationState: SimulationState,
+  offer: AuthoredChaosTraitOffer,
+): TraitOfferCompositionAssessment {
+  // Every authored curse is part of the generated Chaos screen. A
+  // context-invalid peer therefore invalidates the whole frozen offer;
+  // otherwise Denial could ban an option that could never have been
+  // selected at this frontier.
+  const blessing = catalog.chaos.blessings.byKey[offer.blessingKey];
+  const unavailable =
+    chaosCursesUnavailable(catalog, generationState, offer.curseOptions) ||
+    blessing === undefined ||
+    (blessing.offerRequirements ?? []).some((requirement) =>
+      chaosRequirementUnavailable(generationState, requirement),
+    );
+  return unavailable
+    ? Object.freeze({
+        applies: true,
+        legal: false,
+        findings: Object.freeze([Object.freeze({ code: 'chaosPairUnavailable' as const })]),
+      })
+    : assessTraitOfferComposition(catalog, offer);
 }
 
 /** Whether some shown Chaos curse cannot be generated from this state. */
@@ -770,30 +854,8 @@ function evaluateReachedTraitOfferWithAssessments(
     ? Object.freeze({ applies: false, legal: true, findings: Object.freeze([]) })
     : (() => {
         if (offer.kind === 'chaos') {
-          const requirementUnavailable = (
-            requirement: import('../../catalog-schema').ChaosOfferRequirement,
-          ) => chaosRequirementUnavailable(generationState, requirement);
-          // Every authored curse is part of the generated Chaos screen. A
-          // context-invalid peer therefore invalidates the whole frozen offer;
-          // otherwise Denial could ban an option that could never have been
-          // selected at this frontier.
-          const curseUnavailable = chaosCursesUnavailable(
-            catalog,
-            generationState,
-            offer.curseOptions,
-          );
-          const blessing = catalog.chaos.blessings.byKey[offer.blessingKey];
-          const unavailable =
-            curseUnavailable ||
-            blessing === undefined ||
-            (blessing.offerRequirements ?? []).some(requirementUnavailable);
-          return unavailable
-            ? Object.freeze({
-                applies: true,
-                legal: false,
-                findings: Object.freeze([Object.freeze({ code: 'chaosPairUnavailable' as const })]),
-              })
-            : baseComposition;
+          const chaos = assessChaosOfferComposition(catalog, generationState, offer);
+          return chaos.legal ? baseComposition : chaos;
         }
         if (offer.kind !== 'traits') return baseComposition;
         if (!isChaosGodScreenGiver(catalog, offer.giverKey)) return baseComposition;

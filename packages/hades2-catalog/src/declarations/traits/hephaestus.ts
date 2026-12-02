@@ -214,7 +214,8 @@ export const hephaestusTraits = [
       Fire: 1,
     },
     usesBoonRarity: true,
-    optionalLinkedPriority: true,
+    // TraitData.lua TraitRequirements.MassiveKnockupBoon.PriorityChance, read at UpgradeChoiceLogic.lua:870-871.
+    linkedPriorityChance: 0.25,
     blockStacking: false,
     blockInRunRarify: false,
     excludeFromRarityCount: false,

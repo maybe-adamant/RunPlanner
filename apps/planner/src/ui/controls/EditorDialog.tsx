@@ -246,15 +246,21 @@ function focusFirstIssue(from: HTMLElement): void {
 function EditorDialogFinding({
   blocking,
   issues,
+  prompt,
 }: {
   readonly blocking: boolean;
   readonly issues: readonly EditorDialogIssue[];
+  readonly prompt?: string;
 }) {
   const first = issues[0];
   const tone = blocking ? 'invalid' : 'incomplete';
   return (
     <span className="editor-dialog-finding-slot">
-      {first === undefined ? null : (
+      {first === undefined ? (
+        prompt === undefined ? null : (
+          <span className="editor-dialog-prompt">{prompt}</span>
+        )
+      ) : (
         <button
           aria-label={issues.length > 1 ? `${first[1]} (${issues.length - 1} more)` : first[1]}
           className="assessment-issue-button editor-dialog-finding"
@@ -288,12 +294,15 @@ export function EditorDialogDraftActions({
   onCancel,
   onReset,
   onSave,
+  prompt,
   resetDisabled = false,
   saveDisabled,
   saveName,
 }: {
   /** The draft's findings, first one shown; blocking while Save is disabled. */
   readonly issues?: readonly EditorDialogIssue[];
+  /** The step the author takes next, shown quietly while there is no finding. */
+  readonly prompt?: string;
   readonly onCancel?: () => void;
   /** Returns the whole draft to its default; a part's own reset stays in the body. */
   readonly onReset?: () => void;
@@ -306,7 +315,11 @@ export function EditorDialogDraftActions({
   const slot = useContext(actionsSlot);
   const actions = (
     <>
-      <EditorDialogFinding blocking={saveDisabled} issues={issues} />
+      <EditorDialogFinding
+        blocking={saveDisabled}
+        issues={issues}
+        {...(prompt === undefined ? {} : { prompt })}
+      />
       {onReset === undefined ? null : (
         <EditorDialogIconAction
           disabled={resetDisabled}

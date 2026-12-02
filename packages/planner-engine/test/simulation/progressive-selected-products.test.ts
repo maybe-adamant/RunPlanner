@@ -471,7 +471,7 @@ describe('progressive selected and blocked products', () => {
     );
     expect(retainedAssessment?.targets).toHaveLength(containingDecision.targets.length);
     expect(session.traitOfferStartingOutcome(trait, 'Chaos')).toMatchObject({
-      kind: 'traits',
+      kind: 'chaos',
       giverKey: 'Chaos',
     });
     expect(artifacts?.roomTargets.at(laterTarget)).toBeUndefined();

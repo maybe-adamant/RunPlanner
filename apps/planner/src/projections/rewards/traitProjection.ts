@@ -153,6 +153,26 @@ function presentTraitCandidateReason(
 }
 
 /**
+ * The candidate as a screen with no row picked yet shows it: the engine judged a
+ * placeholder pick, so the findings it marks as the selected outcome's are withheld.
+ */
+export function withoutSelectedOutcomeFindings(
+  candidate: CandidateOptionProjection<AuthoredTraitOffer> | undefined,
+): CandidateOptionProjection<AuthoredTraitOffer> | undefined {
+  if (candidate?.evaluation.kind !== 'traitOffer') return candidate;
+  const evaluation = candidate.evaluation;
+  const findings = evaluation.result.findings.filter((finding) => !finding.selectedOutcome);
+  if (findings.length === evaluation.result.findings.length) return candidate;
+  return Object.freeze({
+    ...candidate,
+    evaluation: Object.freeze({
+      ...evaluation,
+      result: Object.freeze({ ...evaluation.result, findings: Object.freeze(findings) }),
+    }),
+  });
+}
+
+/**
  * Adapt the engine's candidate artifact into option-level editor feedback.
  * The adapter only groups returned findings; it does not assess eligibility.
  */

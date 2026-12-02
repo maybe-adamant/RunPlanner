@@ -360,13 +360,22 @@ function normalizeChaosRarity(raw: unknown): ChaosTraitCatalog['rarity'] {
 
 export function normalizeChaos(input: RawTraitCatalogInput['chaos']): ChaosTraitCatalog {
   if (
-    Object.keys(input).length !== 4 ||
+    Object.keys(input).length !== 5 ||
     input.curses === undefined ||
     input.blessings === undefined ||
     input.pendingBlessingSavePath === undefined ||
+    input.distinctCurseChance === undefined ||
     input.rarity === undefined
   )
-    fail('chaos', 'requires exactly curses, blessings, pendingBlessingSavePath, and rarity');
+    fail(
+      'chaos',
+      'requires exactly curses, blessings, pendingBlessingSavePath, distinctCurseChance, and rarity',
+    );
+  if (
+    typeof input.distinctCurseChance !== 'number' ||
+    !(input.distinctCurseChance >= 0 && input.distinctCurseChance <= 1)
+  )
+    fail('chaos.distinctCurseChance', 'must be a chance between 0 and 1');
   const curses = requireArray(input.curses, 'chaos.curses');
   const blessings = requireArray(input.blessings, 'chaos.blessings');
   if (curses.length !== 17 || blessings.length !== 16)
@@ -596,6 +605,7 @@ export function normalizeChaos(input: RawTraitCatalogInput['chaos']): ChaosTrait
       input.pendingBlessingSavePath,
       'chaos.pendingBlessingSavePath',
     ),
+    distinctCurseChance: input.distinctCurseChance,
     rarity: normalizeChaosRarity(input.rarity),
   });
 }
