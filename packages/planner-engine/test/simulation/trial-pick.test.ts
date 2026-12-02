@@ -25,7 +25,10 @@ import {
 import { loadSurfaceNOCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 
 import type { CanonicalAuthoredRoom } from '../../src/simulation/materialization';
-import { spawnIncomingRewardAtEntry } from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
+import {
+  spawnIncomingRewardAtEncounterCompletion,
+  spawnIncomingRewardAtEntry,
+} from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
 import { initializeTestRewardBranchForRoute } from '../support/arcana-fear';
 
 /**
@@ -231,5 +234,56 @@ describe('a Trial’s entry spawn', () => {
       semanticAddressKey(createTraitOfferAddress(reward, 'lootA')),
       semanticAddressKey(createTraitOfferAddress(reward, 'lootB')),
     ]);
+  });
+
+  it('spends the untaken god’s keepsake again as it respawns after combat, the taken god’s only on entry', () => {
+    // Every GiveLoot spends each matching force use (RoomLogic.lua:2063-2068); the
+    // remaining god's respawn is a GiveLoot (RewardLogic.lua:396), the taken god has none.
+    const trialRoom = {
+      incomingReward: {
+        origin: reward,
+        kind: 'resolved',
+        producerKind: 'countedChoice',
+        producerLifecycleKey: 'RoomReward',
+        offer: {
+          rewardType: 'Devotion',
+          payload: { kind: 'DevotionPair', gods: ['ApolloUpgrade', 'ZeusUpgrade'] },
+        },
+        takenPairRole: 'lootA',
+        traitOffersByAcquisitionRole: { lootA: null, lootB: null, remainingGod: null },
+      },
+    } as unknown as CanonicalAuthoredRoom;
+    const usesAt = (keepsakeKey: string) => {
+      const seeded = initializeTestRewardBranchForRoute(undefined, undefined, catalog, keepsakeKey);
+      const uses = (branch: typeof seeded) =>
+        branch.state.keepsakes.olympianSources[0]?.remainingForceUses;
+      // A live use at each contact shows which contacts spend one.
+      const rearmed = (branch: typeof seeded): typeof seeded => ({
+        ...branch,
+        state: {
+          ...branch.state,
+          keepsakes: {
+            ...branch.state.keepsakes,
+            olympianSources: branch.state.keepsakes.olympianSources.map((source) => ({
+              ...source,
+              remainingForceUses: 1 as const,
+            })),
+          },
+        },
+      });
+      const entered = spawnIncomingRewardAtEntry(catalog, trialRoom, seeded, 1);
+      const respawned = spawnIncomingRewardAtEncounterCompletion(
+        catalog,
+        trialRoom,
+        [],
+        rearmed(entered),
+        2,
+      );
+      return [uses(seeded), uses(entered), uses(respawned)];
+    };
+    // Zeus, not taken: spent on entry and again by his respawn.
+    expect(usesAt('ForceZeusBoonKeepsake')).toEqual([1, 0, 0]);
+    // Apollo, taken: spent on entry only.
+    expect(usesAt('ForceApolloBoonKeepsake')).toEqual([1, 0, 1]);
   });
 });

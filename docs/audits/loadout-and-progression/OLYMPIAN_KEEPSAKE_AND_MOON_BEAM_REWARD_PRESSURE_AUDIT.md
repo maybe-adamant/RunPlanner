@@ -229,18 +229,18 @@ has `BoughtFromShop = true`, it then scans all hero traits and calls
 provider. This occurs while the loot object is created, before trait-screen
 selection and independently of whether the player later selects a trait row.
 
-| Source                                                            | Provider steering                                                        | Matching force consumption                                                                                                                             |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ordinary Boon room reward                                         | forced during target setup                                               | when the entered room's loot object spawns after combat                                                                                                |
-| unchosen Boon exit                                                | provider appears on the door                                             | none, because that room's loot object never spawns                                                                                                     |
-| Nemesis-suppressed room reward                                    | the original door may show the provider                                  | none, because the room reward does not spawn                                                                                                           |
-| Fields cage Boon                                                  | forced while cage rewards are set up                                     | when the locked loot object is materialized, before cage pickup                                                                                        |
-| Fields optional Boon                                              | provider is not supplied by the generic reward-type-only bonus selection | an independently selected matching provider can still consume the force when spawned                                                                   |
-| Devotion                                                          | eligible force may set initial `LootAName`                               | both initial god loot objects call `GiveLoot` before the player chooses; a matching provider consumes the force then                                   |
-| fixed free or direct god loot                                     | fixed source is not changed by the keepsake                              | a matching non-purchase `GiveLoot` consumes the force                                                                                                  |
-| Echo Last Reward recreation; Echo shop duplicate of a bought Boon | the copied god is fixed by the source                                    | none, because both create the loot with `CreateLoot` and never call `GiveLoot` (`EventLogic.lua:1557`, `StoreLogic.lua:367`)                           |
-| ordinary Shop Boon or Mystery Boon (`RandomLoot`)                 | Shop generation chooses its own provider                                 | none because the spawn arguments already carry `BoughtFromShop = true`                                                                                 |
-| Blind Box unwrap, whether the box came from Narcissus or a Shop   | unwrap chooses a provider without consulting `ForceBoonName`             | a matching random result consumes the force because `BoughtFromShop` is absent during `GiveLoot`; Shop unwrap assigns it only after `GiveLoot` returns |
+| Source                                                            | Provider steering                                                        | Matching force consumption                                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ordinary Boon room reward                                         | forced during target setup                                               | when the entered room's loot object spawns after combat                                                                                                             |
+| unchosen Boon exit                                                | provider appears on the door                                             | none, because that room's loot object never spawns                                                                                                                  |
+| Nemesis-suppressed room reward                                    | the original door may show the provider                                  | none, because the room reward does not spawn                                                                                                                        |
+| Fields cage Boon                                                  | forced while cage rewards are set up                                     | when the locked loot object is materialized, before cage pickup                                                                                                     |
+| Fields optional Boon                                              | provider is not supplied by the generic reward-type-only bonus selection | an independently selected matching provider can still consume the force when spawned                                                                                |
+| Devotion                                                          | eligible force may set initial `LootAName`                               | both initial god loot objects call `GiveLoot` before the player chooses, and the god not taken calls it again at encounter end; each call consumes a matching force |
+| fixed free or direct god loot                                     | fixed source is not changed by the keepsake                              | a matching non-purchase `GiveLoot` consumes the force                                                                                                               |
+| Echo Last Reward recreation; Echo shop duplicate of a bought Boon | the copied god is fixed by the source                                    | none, because both create the loot with `CreateLoot` and never call `GiveLoot` (`EventLogic.lua:1557`, `StoreLogic.lua:367`)                                        |
+| ordinary Shop Boon or Mystery Boon (`RandomLoot`)                 | Shop generation chooses its own provider                                 | none because the spawn arguments already carry `BoughtFromShop = true`                                                                                              |
+| Blind Box unwrap, whether the box came from Narcissus or a Shop   | unwrap chooses a provider without consulting `ForceBoonName`             | a matching random result consumes the force because `BoughtFromShop` is absent during `GiveLoot`; Shop unwrap assigns it only after `GiveLoot` returns              |
 
 The Blind Box order is a source quirk rather than a general purchase rule. The
 box acquisition does not consume the force; its later unwrapped loot can, even
@@ -261,8 +261,10 @@ room entry and never at its completion, and a reward Vow of Forfeit replaces
 spends none, since Forfeit returns before `GiveLoot`. An Opening reward's use
 is spent at the pickup rather than at encounter start; Devotion's two entry
 loots spend theirs as they spawn on entry, each god's, and the god not taken
-spends again as its loot spawns after combat; no door generation separates
-them. Purchases are excluded by provenance. No new player-facing
+spends again as its loot respawns at encounter end, since that respawn is
+another `GiveLoot` (`RewardLogic.lua:396`) and every `GiveLoot` spends each
+matching force use (`RoomLogic.lua:2063-2068`); the taken god spends only on
+entry, and no door generation separates them. Purchases are excluded by provenance. No new player-facing
 choice is implied by this automatic effect.
 
 ## Provider-specific rarification
