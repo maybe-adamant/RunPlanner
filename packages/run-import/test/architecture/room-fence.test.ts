@@ -74,7 +74,6 @@ describe('the run import room fence', () => {
     expect(
       Object.fromEntries([...callers].sort(([left], [right]) => left.localeCompare(right))),
     ).toEqual({
-      boardStaysThrough: ['features.ts'],
       firstBoardDoors: ['rewards.ts'],
       previousBoardStay: ['rerolls.ts'],
       room: ['import.ts'],

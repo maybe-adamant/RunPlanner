@@ -107,17 +107,6 @@ export class DocumentedReads {
     return first === undefined ? undefined : this.view.room(first).room.doors;
   }
 
-  /**
-   * A Hub's board stays through the turn: its one fountain may have been
-   * used at any of them.
-   */
-  boardStaysThrough(biomeKey: string): readonly RoomView[] {
-    return this.occurrences
-      .boardVisits(biomeKey)
-      .filter((board) => board <= this.turn())
-      .map((board) => this.view.room(board));
-  }
-
   // Named look-aheads: provisional, pending the owner's decision. Each answers
   // a question the engine asks before the later room is reached.
 

@@ -99,7 +99,7 @@ export function answerFeatures(context: RunImportContext, reason: SemanticFindin
 
 /**
  * The record rooms whose fountain an outcome's fountain action used: its
- * room's visits, or the Hub's board stays up to the turn.
+ * room's visits, or the Hub board stay whose turn authored the use.
  */
 function fountainRooms(
   context: RunImportContext,
@@ -107,9 +107,7 @@ function fountainRooms(
 ): readonly number[] {
   const action = outcome.action;
   const visits =
-    action.kind !== 'hubFountain'
-      ? context.visitRooms(action.occurrenceId)
-      : context.documented.boardStaysThrough(outcome.biomeKey);
+    action.kind !== 'hubFountain' ? context.visitRooms(action.occurrenceId) : [context.turnRoom()];
   return visits
     .filter(({ room }) => usedRoomFountain(context.catalog, room))
     .map(({ index }) => index);
