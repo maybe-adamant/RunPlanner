@@ -121,16 +121,4 @@ export class DocumentedReads {
   trialScreens(enteredIndex: number): readonly RunRecordTraitScreen[] {
     return this.view.room(enteredIndex).room.traitScreens;
   }
-
-  /**
-   * A Hub main room entered from a board stay, and that board: the engine
-   * asks every open slot's reward at the Hub's first board stay, while the
-   * record names it on the room as entered, from whichever stay entered it.
-   */
-  hubMainRoomEntry(enteredIndex: number): {
-    readonly room: RoomView;
-    readonly board: RoomView;
-  } {
-    return { room: this.view.room(enteredIndex), board: this.view.room(enteredIndex - 1) };
-  }
 }
