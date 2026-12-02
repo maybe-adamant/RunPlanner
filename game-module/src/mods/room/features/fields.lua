@@ -182,6 +182,23 @@ function fields.cageUnlocked(nativeRoom, index)
     return type(encounter) == "table" and encounter.Completed == true
 end
 
+-- The cage slot whose cage holds the reward object `rewardId`, or nil. Each
+-- FieldsRewardCage (RoomLogic.lua SpawnRewardCages) keeps its reward's
+-- RewardId and the point it stands on.
+function fields.cageSlotHolding(occurrence, rewardId, activeObstacles)
+    local layout = occurrence and occurrence.overview and occurrence.overview.fields
+    if layout == nil or rewardId == nil then return nil end
+    for _, value in pairs(activeObstacles or {}) do
+        if type(value) == "table" and value.Name == "FieldsRewardCage" and value.RewardId == rewardId then
+            for _, cage in ipairs(layout.cagePoints) do
+                if cage.pointId == value.SpawnPointId then return cage.slotKey end
+            end
+            return nil
+        end
+    end
+    return nil
+end
+
 function fields.attach(module, session, getState, report, room)
     local active
     local activeNemesis

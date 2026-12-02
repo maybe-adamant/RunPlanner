@@ -412,3 +412,27 @@ function TestTimelineBindings.testTimelineClaimUsesPublishedOrderForIndependentC
     lu.assertNil(timelineSession.claimReady(session,
         { kind = "directPickup", gameName = "UnknownDrop" }, { Name = "UnknownDrop" }, compatible))
 end
+
+-- An Artificer replacement goldified in a room whose incoming reward is the
+-- same boon shares that reward's producer and name; the room's reward spawn
+-- still binds only the incoming reward.
+function TestTimelineBindings.testAGoldifiedSiblingIsNotTheRoomRewardSpawnsMaterialSource()
+    local function boon(owner, disposition, producer)
+        return {
+            owner = owner, sourceOwner = owner, kind = "acquisition", producerLifecycleKey = "RoomReward",
+            reward = { rewardType = "Boon", producerLifecycleKey = "RoomReward", source = "ZeusUpgrade" },
+            window = { kind = "standard", phase = "afterCombat" },
+            roles = { { role = "source", disposition = disposition, lifecyclePoint = "roomRewardPickup",
+                kind = "loot", gameName = "ZeusUpgrade", producer = producer } },
+        }
+    end
+    local incoming = boon("incoming", "normal")
+    local replacement = boon("replacement", "goldify",
+        { kind = "artificerReplacement", sourceOwner = "bones", sourceRole = "self" })
+    local index = assert(bindings.index({ transactionsByOwner = { incoming = incoming, replacement = replacement } }))
+    local row, errorValue = bindings.resolve(index, {
+        kind = "producer", producerLifecycleKey = "RoomReward", rewardType = "Boon", gameName = "ZeusUpgrade",
+    })
+    lu.assertNil(errorValue)
+    lu.assertIs(row.transaction, incoming)
+end

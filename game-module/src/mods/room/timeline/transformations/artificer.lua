@@ -42,23 +42,14 @@ local function claimSource(state, current, native, room)
     }, native, roleFor)
 end
 
-local function childFor(state, current, sourceHandle, sourcePayload, source, room)
+local function childFor(state, current, sourceHandle, source, room)
     local sourceRole = room.sourceRole(state, current, sourceHandle, nativeName(source))
     if sourceRole == nil then return nil end
     local child = room.resolve(state, current, {
         kind = "produced", source = sourceHandle, role = sourceRole,
     })
     if child ~= nil and type(room.peek) == "function" then return child, room.peek(state, child) end
-    -- A replacement child consumed by Time Piece is intentionally absent from
-    -- the execution DAG.  The source role carries the exact native
-    -- materialization and reward steering payload needed at this contact.
-    local replacement = sourcePayload and sourcePayload.detail
-        and sourcePayload.detail.replacement
-    if type(replacement) ~= "table" then return nil end
-    return nil, {
-        transaction = { reward = replacement.reward },
-        detail = { gameName = replacement.gameName },
-    }
+    return nil
 end
 
 local function hasNativeExclusions(exclusions)
@@ -128,7 +119,7 @@ function artificer.attach(module, session, getState, report, room)
         local sourceHandle, sourcePayload = claimSource(state, current, target, room)
         local child, childPayload
         if sourceHandle ~= nil and boundRole(sourcePayload, nativeName(target)) ~= nil then
-            child, childPayload = childFor(state, current, sourceHandle, sourcePayload, target, room)
+            child, childPayload = childFor(state, current, sourceHandle, target, room)
             if childPayload ~= nil then sourcePayload = room.begin(state, sourceHandle) end
             if sourcePayload == nil then sourceHandle, child, childPayload = nil, nil, nil end
         else

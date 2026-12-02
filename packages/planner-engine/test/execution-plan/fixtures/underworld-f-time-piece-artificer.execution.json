@@ -769,7 +769,8 @@
           "key": "[\"interactAcquisitionEntry\",\"[\\\"acquisitionSite\\\",\\\"Underworld\\\",\\\"F\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Underworld\\\\\\\",\\\\\\\"F\\\\\\\",\\\\\\\"golden-f-b1-e1\\\\\\\"]\\\",\\\"artificerSource:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D\\\"]\",\"artificer:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D:self\"]",
           "verb": "goldify",
           "subject": { "kind": "reward", "rewardType": "Boon", "source": "ZeusUpgrade" },
-          "qualifiers": { "pickupName": "ZeusUpgrade", "origin": { "kind": "artificer" } }
+          "qualifiers": { "pickupName": "ZeusUpgrade", "origin": { "kind": "artificer" } },
+          "transactionOwner": "[\"acquisitionEntry\",\"Underworld\",\"F\",\"[\\\"acquisitionSite\\\",\\\"Underworld\\\",\\\"F\\\",\\\"[\\\\\\\"occurrence\\\\\\\",\\\\\\\"Underworld\\\\\\\",\\\\\\\"F\\\\\\\",\\\\\\\"golden-f-b1-e1\\\\\\\"]\\\",\\\"artificerSource:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D\\\"]\",\"artificer:%5B%22incomingReward%22%2C%22Underworld%22%2C%22F%22%2C%22golden-f-b1-e1%22%5D:self\"]"
         },
         {
           "key": "[\"chooseExit\"]",
@@ -2951,5 +2952,5 @@
       }
     }
   ],
-  "planFingerprint": "4edd9b8f"
+  "planFingerprint": "ce8e46d0"
 }

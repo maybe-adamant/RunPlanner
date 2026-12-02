@@ -931,9 +931,16 @@ describe('execution-plan compiler and codec', () => {
     expect(() =>
       decodeExecutionAcquisitionRole({ ...role, disposition: 'timePiece' }, 'role'),
     ).toThrow(/disposition is unsupported/);
-    expect(() =>
-      decodeExecutionAcquisitionRole({ ...role, seaStarResult: { kind: 'proc' } }, 'role'),
-    ).toThrow(/only valid for normal roles/);
+    // A goldified pickup shows no screen, rolls no Sea Star and invests no Hex node.
+    for (const [field, value] of [
+      ['traitOffer', {}],
+      ['levelResolution', {}],
+      ['seaStarResult', { kind: 'proc' }],
+      ['plannedHexNodeKeys', ['node']],
+    ] as const)
+      expect(() => decodeExecutionAcquisitionRole({ ...role, [field]: value }, 'role')).toThrow(
+        new RegExp(`${field} is invalid on a goldify role`),
+      );
     // An Artificer replacement is always its own produced acquisition, never a source field.
     expect(() =>
       decodeExecutionAcquisitionRole(

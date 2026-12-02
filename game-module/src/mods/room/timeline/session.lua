@@ -258,6 +258,34 @@ function timeline.nextPooledOwner(session, carrierHandle, carrierName)
     return own
 end
 
+-- The acquisition roles named `gameName` a reached, unbound pickup may still
+-- serve, in plan order, each with its owner and whether that owner's
+-- prerequisites are complete. A begun, claimed, completed or elsewhere-bound
+-- owner serves no other pickup; nested results belong to their producer.
+function timeline.openRoles(session, gameName)
+    if session.closed or terminal(session) ~= nil or gameName == nil then return {} end
+    local boundOwners = {}
+    for _, handle in pairs(session.nativeHandles) do boundOwners[session.handles[handle].transaction.owner] = true end
+    local result = {}
+    for _, row in ipairs(session.transactionOrder or {}) do
+        local transaction = row.transaction
+        local owner = transaction.owner
+        if transaction.kind == "acquisition" and not session.completedOwners[owner]
+            and not session.begunOwners[owner] and not session.claimedOwners[owner] and not boundOwners[owner] then
+            local ready = true
+            for prerequisite in pairs(session.prerequisites[owner] or {}) do
+                if not session.completedOwners[prerequisite] then ready = false; break end
+            end
+            for _, role in ipairs(transaction.roles or {}) do
+                if role.gameName == gameName and role.lifecyclePoint ~= "afterUnwrap" then
+                    result[#result + 1] = { owner = owner, role = role, ready = ready }
+                end
+            end
+        end
+    end
+    return result
+end
+
 function timeline.open(session, window)
     if session.closed then return fault(session, "room-session", "open session", "closed") end
     if terminal(session) ~= nil then return nil, terminal(session) end

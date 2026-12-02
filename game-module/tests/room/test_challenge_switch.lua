@@ -109,6 +109,28 @@ function TestChallengeSwitch.testNectarMustDropExactlyWhenPlanned()
     lu.assertEquals(issue, { kind = "challengeSwitchNectar", expected = false, observed = true })
 end
 
+-- A Time-Pieced bonus Nectar is still planned to drop: the plan publishes it
+-- as a goldify acquisition, and the claim must spawn it.
+function TestChallengeSwitch.testATimePiecedNectarIsStillAPlannedDrop()
+    local occurrence = hitless()
+    local goldified = 0
+    for _, published in ipairs(occurrence.timeline.transactions) do
+        local transaction = occurrence.transactionsByOwner[published.owner]
+        if transaction.producerLifecycleKey == "ChallengeSwitchLoot" and transaction.reward.rewardType == "GiftDrop" then
+            for _, role in ipairs(transaction.roles) do role.disposition = "goldify" end
+            goldified = goldified + 1
+        end
+    end
+    lu.assertEquals(goldified, 1)
+    lu.assertTrue(switch.plannedNectar(occurrence))
+    lu.assertTrue(switch.proveOutcome(occurrence,
+        nativeRoom(occurrence, { type = "PerfectClear", completed = true, claimed = true, nectar = true })))
+    local ok, issue = switch.proveOutcome(occurrence,
+        nativeRoom(occurrence, { type = "PerfectClear", completed = true, claimed = true, nectar = false }))
+    lu.assertNil(ok)
+    lu.assertEquals(issue, { kind = "challengeSwitchNectar", expected = true, observed = false })
+end
+
 -- The shipped hooks, a synchronized room and a scripted native spawn.
 local function attached(occurrence)
     local module, _, callbacks = support.capture()

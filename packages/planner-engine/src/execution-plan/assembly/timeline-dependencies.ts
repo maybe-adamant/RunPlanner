@@ -152,8 +152,11 @@ export function classifyTimelineDependencyEndpoint(
 function isTraitScreen(transaction: ExecutionTimelineTransaction): boolean {
   switch (transaction.kind) {
     case 'acquisition':
+      // A goldified pickup shows no screen.
       return transaction.roles.some(
-        (role) => role.traitOffer !== undefined || role.levelResolution !== undefined,
+        (role) =>
+          role.disposition !== 'goldify' &&
+          (role.traitOffer !== undefined || role.levelResolution !== undefined),
       );
     case 'encounterInteraction':
       return transaction.resolution?.kind === 'traitOffer';

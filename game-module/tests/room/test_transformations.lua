@@ -17,12 +17,11 @@ local function capture()
     return module, callbacks
 end
 
-local function sourceRow(disposition, replacement)
+local function sourceRow(disposition)
     local role = {
         role = "self", disposition = disposition, lifecyclePoint = "roomRewardPickup",
         kind = "loot", gameName = "MetaCurrencyDrop",
     }
-    if replacement ~= nil then role.replacement = replacement end
     local transaction = { kind = "acquisition", owner = "source", roles = { role } }
     return { transaction = transaction, detail = role }
 end
@@ -40,11 +39,11 @@ local function childRow()
     return { transaction = transaction, detail = role }
 end
 
-local function roomHarness(source, child, boundSource, authoredSource)
+local function roomHarness(source, child, boundSource)
     local active = { occurrence = {} }
     local nativeBindings = boundSource and { [boundSource] = source } or {}
     local completed, readyClaims, boundChildren = {}, 0, {}
-    local sourcePayload = authoredSource or sourceRow("artificer")
+    local sourcePayload = sourceRow("artificer")
     local room = {
         current = function() return active end,
         bound = function(_, _, native) return nativeBindings[native] end,
@@ -226,47 +225,6 @@ function TestTransformations.testArtificerPublishesChildButCompletesOnlyAfterVer
     lu.assertEquals(completed, {})
     module.registered.Destroy["run-planner-artificer-source-destroyed"](
         nil, {}, function() return true end, { Id = 17 })
-    lu.assertEquals(#completed, 1)
-end
-
-function TestTransformations.testArtificerRetainsSourceSteeringWhenTimePieceConsumesChild()
-    local module, callbacks = capture()
-    local state = { state = "synchronized" }
-    local source = {}
-    local target = { ObjectId = 22, Name = "MetaCurrencyDrop" }
-    local replacement = {
-        reward = { rewardType = "Boon", producerLifecycleKey = "RoomReward", source = "ApolloUpgrade" },
-        gameName = "RoomRewardConsolationPrize",
-    }
-    local authoredSource = sourceRow("artificer", replacement)
-    local room, _, completed = roomHarness(source, nil, target, authoredSource)
-    local scope = transformations.attach(module, {}, function() return state end, function() end, room)
-    navigation.attach(module, {}, function() return state end, function() end, {}, room, scope)
-
-    callbacks.ConvertMetaRewardPresentation(nil, {}, function(value) return value end, target)
-    local selectedRoom
-    callbacks.ChooseRoomReward(nil, {}, function(_, nativeRoom)
-        selectedRoom = nativeRoom
-        lu.assertTrue(callbacks.IsRoomRewardEligible(nil, {}, function() return false end,
-            {}, nativeRoom, { Name = "Boon" }, {}, {}))
-        lu.assertFalse(callbacks.IsRoomRewardEligible(nil, {}, function() return true end,
-            {}, nativeRoom, { Name = "WeaponUpgrade" }, {}, {}))
-        return "Boon"
-    end, {}, {}, "RunProgress",
-        { { RewardType = "Devotion" }, { RewardType = "SpellDrop" } },
-        { IgnoreForcedReward = true })
-    lu.assertEquals(selectedRoom.ForceLootName, "ApolloUpgrade")
-    lu.assertNil(scope.consumeRewardSelection({}, {}, "RunProgress",
-        { { RewardType = "Devotion" }, { RewardType = "SpellDrop" } },
-        { IgnoreForcedReward = true }))
-
-    callbacks.SpawnRoomReward(nil, {}, function()
-        return callbacks.CreateLoot(nil, {}, function()
-            return { Name = "RoomRewardConsolationPrize" }
-        end, {})
-    end, {}, { IgnoreRoomSpawnOnLootPoint = true, SpawnRewardOnId = target.ObjectId })
-    module.registered.Destroy["run-planner-artificer-source-destroyed"](
-        nil, {}, function() return true end, { Id = target.ObjectId })
     lu.assertEquals(#completed, 1)
 end
 

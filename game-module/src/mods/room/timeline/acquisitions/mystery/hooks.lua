@@ -68,7 +68,7 @@ function mystery.attach(module, session, getState, report, room)
     local function boxRole(transaction, contact)
         if type(transaction) ~= "table" then return nil end
         for _, role in ipairs(transaction.roles or {}) do
-            if role.role == "box" and role.gameName == contact.gameName then
+            if role.role == "box" and role.gameName == contact.gameName and role.disposition == "normal" then
                 return role
             end
         end

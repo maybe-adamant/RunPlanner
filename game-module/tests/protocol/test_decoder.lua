@@ -933,28 +933,32 @@ function TestProtocol.testWellOverviewCannotRetainTheMovedTravelDealRefill()
     lu.assertNil(protocol.decode(plan))
 end
 
-function TestProtocol.testArtificerRoleCarriesSourceOwnedReplacement()
+-- An Artificer replacement is always its own produced acquisition, and a
+-- goldified pickup shows no screen, rolls no Sea Star and invests no Hex node.
+function TestProtocol.testAcquisitionRolesRejectFieldsTheirDispositionCannotCarry()
     local value = minimalPlan({ {
-        kind = "acquisition",
-        owner = "source",
-        sourceOwner = "source",
-        reward = reward(),
-        producerLifecycleKey = "pickup",
-        roles = { {
-            role = "self", disposition = "artificer", lifecyclePoint = "pickup",
-            kind = "trait", gameName = "MetaCurrencyDrop",
-            replacement = { reward = reward(), gameName = "RoomRewardConsolationPrize" },
-        } },
-        window = window(),
+        kind = "acquisition", owner = "source", sourceOwner = "source", reward = reward(),
+        producerLifecycleKey = "pickup", roles = { role() }, window = window(),
     } })
-    local plan, errorMessage = protocol.decode(value)
-    lu.assertNotNil(plan, errorMessage)
-    lu.assertEquals(plan.occurrences[1].timeline.transactions[1].roles[1].replacement.gameName,
-        "RoomRewardConsolationPrize")
-
-    value.occurrences[1].timeline.transactions[1].roles[1].disposition = "normal"
+    local source = value.occurrences[1].timeline.transactions[1].roles[1]
+    source.disposition = "goldify"
+    for key, field in pairs({
+        traitOffer = {}, levelResolution = {}, seaStarResult = { kind = "proc" }, plannedHexNodeKeys = { "node" },
+    }) do
+        source[key] = field
+        refreshFingerprint(value)
+        local plan, reason = protocol.decode(value)
+        lu.assertNil(plan)
+        lu.assertStrContains(reason, key .. " is invalid on a goldify role")
+        source[key] = nil
+    end
+    source.disposition = "artificer"
+    source.replacement = { reward = reward(), gameName = "RoomRewardConsolationPrize" }
     refreshFingerprint(value)
     lu.assertNil(protocol.decode(value))
+    source.disposition, source.replacement = "goldify", nil
+    refreshFingerprint(value)
+    lu.assertNotNil(protocol.decode(value))
 end
 
 function TestProtocol.testSeaStarResultIsAClosedNormalSourceField()

@@ -22,12 +22,16 @@ local function addSource(index, namespace, key, transaction)
     rows[#rows + 1] = { transaction = transaction }
 end
 
+-- A goldified produced pickup comes from its own source, never from this spawn,
+-- so it cannot make a same-named sibling ambiguous.
 local function resolveSource(index, namespace, key, gameName)
     local matching
     for _, row in ipairs(index[namespace][key] or {}) do
         local matches = gameName == nil
         for _, role in ipairs(row.transaction.roles or {}) do
-            if role.gameName == gameName then matches = true end
+            if role.gameName == gameName and not (role.disposition == "goldify" and role.producer ~= nil) then
+                matches = true
+            end
         end
         if matches then
             if matching ~= nil then

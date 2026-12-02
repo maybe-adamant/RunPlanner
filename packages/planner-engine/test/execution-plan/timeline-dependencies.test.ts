@@ -59,7 +59,13 @@ const structure: RoomEventGraph = {
   events: gateFreeGraphEvents(['Encounter'], true),
 };
 
-type Kind = 'screen' | 'pickup' | 'native' | 'phialFountain' | RoomActionReference['kind'];
+type Kind =
+  | 'screen'
+  | 'goldifiedScreen'
+  | 'pickup'
+  | 'native'
+  | 'phialFountain'
+  | RoomActionReference['kind'];
 
 interface Action {
   readonly key: string;
@@ -79,7 +85,9 @@ function room(actions: readonly Action[], automatic: readonly SemanticAddress[] 
       ({
         reference: {
           kind:
-            action.kind === 'screen' || action.kind === 'pickup'
+            action.kind === 'screen' ||
+            action.kind === 'goldifiedScreen' ||
+            action.kind === 'pickup'
               ? 'interactIncomingReward'
               : action.kind === 'native'
                 ? 'completeFieldsCage'
@@ -100,6 +108,15 @@ function room(actions: readonly Action[], automatic: readonly SemanticAddress[] 
   const transactions = actions.flatMap((action): ExecutionTimelineTransaction[] => {
     const key = semanticAddressKey(ownerOf(action));
     const window = afterCombat;
+    if (action.kind === 'goldifiedScreen')
+      return [
+        {
+          kind: 'acquisition',
+          owner: key,
+          roles: [{ role: 'self', disposition: 'goldify', traitOffer: {} }],
+          window,
+        } as unknown as ExecutionTimelineTransaction,
+      ];
     if (action.kind === 'screen' || action.kind === 'pickup')
       return [
         {
@@ -175,6 +192,16 @@ describe('trait fence dependencies', () => {
       ]);
     },
   );
+
+  it('orders a fence against no goldified pickup, which shows no screen', () => {
+    const { room: fenceRoom, transactions } = room([
+      { key: 'before', kind: 'screen' },
+      { key: 'goldifiedBefore', kind: 'goldifiedScreen' },
+      { key: 'fence', kind: 'interactKeepsakeRack' },
+      { key: 'goldifiedAfter', kind: 'goldifiedScreen' },
+    ]);
+    expect(traitFenceDependencies(fenceRoom, transactions)).toEqual([edge('fence', 'before')]);
+  });
 
   it('orders a fence against its neighbours by rank across lifecycle windows', () => {
     const { room: fenceRoom, transactions } = room([

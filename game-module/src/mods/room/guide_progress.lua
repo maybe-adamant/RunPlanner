@@ -14,8 +14,6 @@ local eris = type(import) == "function" and import("mods/room/timeline/encounter
     or require("mods.room.timeline.encounters.eris")
 local routeSession = type(import) == "function" and import("mods/route/session.lua")
     or require("mods.route.session")
-local timePiece = type(import) == "function" and import("mods/keepsakes/time_piece.lua")
-    or require("mods.keepsakes.time_piece")
 
 local progress = {}
 
@@ -96,19 +94,6 @@ local function rerollOwners(occurrence)
     return result
 end
 
--- Each goldify row's pickup name and its ordinal among the room's goldify rows on that name.
-local function goldifyRows(occurrence)
-    local result, seen = {}, {}
-    for _, row in ipairs(occurrence.roomGuide or {}) do
-        if row.verb == "goldify" then
-            local name = row.qualifiers.pickupName
-            seen[name] = (seen[name] or 0) + 1
-            result[row.key] = { name = name, ordinal = seen[name] }
-        end
-    end
-    return result
-end
-
 -- A main room's side door is chosen once the route has entered its side room.
 function progress.sideDoorChosen(route, parent, slotKey)
     for _, slot in ipairs(parent.overview and parent.overview.localSlots or {}) do
@@ -132,7 +117,6 @@ end
 function progress.room(context)
     local occurrence = context.occurrence
     local owners = rerollOwners(occurrence)
-    local goldify = goldifyRows(occurrence)
     local nativeRoom = context.nativeRoom
     return function(row)
         local owner = row.transactionOwner
@@ -167,9 +151,6 @@ function progress.room(context)
             return challengeSwitch.used(nativeRoom)
         end
         if row.verb == "talkTo" and subject.npcKey == "Eris" then return eris.talked(nativeRoom) end
-        -- The nth goldify row on a pickup is done once the room has goldified n of them.
-        local goldified = goldify[row.key]
-        if goldified ~= nil then return timePiece.goldified(nativeRoom, goldified.name) >= goldified.ordinal end
         if row.verb == "reroll" and subject.kind == "object" and REROLL_SCREENS[subject.object] ~= nil then
             -- Roll N is the list the (N - 1)th press shows.
             local spent = type(nativeRoom.SpentRerolls) == "table"

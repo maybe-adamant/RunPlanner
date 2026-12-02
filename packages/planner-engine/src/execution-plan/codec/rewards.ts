@@ -733,6 +733,9 @@ export function acquisitionRole(value: unknown, label: string): ExecutionAcquisi
   const settlement =
     record.settlement === undefined ? undefined : object(record.settlement, `${label}.settlement`);
   if (settlement !== undefined) exact(settlement, ['site', 'entry'], [], `${label}.settlement`);
+  if (record.disposition === 'goldify')
+    for (const field of ['traitOffer', 'levelResolution', 'seaStarResult', 'plannedHexNodeKeys'])
+      if (record[field] !== undefined) fail(`${label}.${field} is invalid on a goldify role`);
   const seaStarResult =
     record.seaStarResult === undefined
       ? undefined

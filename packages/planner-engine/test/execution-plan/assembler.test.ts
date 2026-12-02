@@ -810,19 +810,23 @@ describe('engine-owned F/G execution semantic product', () => {
         ),
     ).toBe(true);
 
-    // A Time Piece goldifies the reward it would have collected; the row ticks by that
-    // pickup, so it does not join the goldify acquisition.
+    // A Time Piece goldifies the reward it would have collected; the row joins that
+    // pickup's goldify acquisition.
     const timePieced = productFor(timePieceCreatedBoonProject());
-    expect(
-      timePieced.occurrences
-        .flatMap((occurrence) => occurrence.roomGuide)
-        .filter((row) => row.verb === 'goldify')
-        .map(({ subject, qualifiers, transactionOwner }) => ({
-          subject,
-          qualifiers,
-          transactionOwner,
-        })),
-    ).toContainEqual({
+    const goldifyOwners = new Set(
+      timePieced.occurrences.flatMap((occurrence) =>
+        occurrence.timeline.transactions.flatMap((transaction) =>
+          transaction.kind === 'acquisition' &&
+          transaction.roles.some((role) => role.disposition === 'goldify')
+            ? [transaction.owner]
+            : [],
+        ),
+      ),
+    );
+    const goldifyRows = timePieced.occurrences
+      .flatMap((occurrence) => occurrence.roomGuide)
+      .filter((row) => row.verb === 'goldify');
+    expect(goldifyRows.map(({ subject, qualifiers }) => ({ subject, qualifiers }))).toContainEqual({
       subject: {
         kind: 'reward',
         rewardType: 'Boon',
@@ -830,8 +834,9 @@ describe('engine-owned F/G execution semantic product', () => {
       },
       // The native pickup the walk saw the Time Piece destroy.
       qualifiers: { pickupName: 'ApolloUpgrade' },
-      transactionOwner: undefined,
     });
+    expect(goldifyRows.length).toBeGreaterThan(0);
+    for (const row of goldifyRows) expect(goldifyOwners.has(row.transactionOwner!)).toBe(true);
 
     const surface = productFor(loadSurfaceNOProject());
     expect(

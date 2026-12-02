@@ -332,7 +332,7 @@ function composition.bind(root, moduleVersion, legacyConfig)
         import("mods/room/features/locked_doors.lua").attach(module, session, getState, report, room,
             generatedEncounter)
         featureInventory.attach(module, session, getState, report, room, route, highlights)
-        import("mods/keepsakes/time_piece.lua").attach(module)
+        import("mods/keepsakes/time_piece.lua").attach(module, session, getState, report, room)
         interactionHooks.attach(module, session, getState, report, room, route)
         -- A commit that turns the module off ends a live session at once.
         if module.overlays then

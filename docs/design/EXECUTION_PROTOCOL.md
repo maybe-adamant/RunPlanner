@@ -248,9 +248,9 @@ quality, a Mystery Boon's hidden god, the Phial trait, the keepsake (each by
 its key alone), an
 action's result (a reroll's draw, the Artificer's or a Twist's result) and a
 door choice's `rewards`. Every goldify row, and only a goldify row, names as
-`pickupName` the native pickup the walk saw the Time Piece destroy, which the
-module ticks the row off by; it joins no transaction, although its pickup's
-`goldify` acquisition has one.
+`pickupName` the native pickup the walk saw the Time Piece destroy; the row
+joins that pickup's `goldify` acquisition, which the module completes when the
+Time Piece destroys the pickup.
 
 The Artificer is two rows, transform the original with its result and then
 collect the result. A trait, Chaos or Pom level screen rerolled k times has k

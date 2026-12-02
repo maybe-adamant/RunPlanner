@@ -585,7 +585,7 @@ function TestFeatureInteractionHooks.testPurchasedMysteryBoonCompletesAfterItsTr
         producerLifecycleKey = "WorldShop", reward = { rewardType = "BlindBoxLoot" },
         window = { kind = "postOutgoing" },
         roles = {
-            { role = "box", lifecyclePoint = "purchase", gameName = "BlindBoxLoot" },
+            { role = "box", disposition = "normal", lifecyclePoint = "purchase", gameName = "BlindBoxLoot" },
             {
                 role = "hiddenSource", lifecyclePoint = "afterUnwrap", kind = "trait",
                 disposition = "normal", gameName = "HeraUpgrade",

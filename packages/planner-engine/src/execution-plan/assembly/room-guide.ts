@@ -127,7 +127,7 @@ function guideRow(
 ): ExecutionGuideRow {
   if (phrase.subject === undefined)
     throw new CompilerError('executionCoverageMissing', `${where} has no subject`);
-  // The module ticks a goldify row off by the pickup the walk saw the Time Piece destroy.
+  // A goldify row names the pickup the walk saw the Time Piece destroy.
   if (phrase.verb === 'goldify' && phrase.qualifiers.pickupName === undefined)
     throw new CompilerError('executionCoverageMissing', `${where} goldifies no reached pickup`);
   return Object.freeze({
@@ -135,8 +135,7 @@ function guideRow(
     verb: phrase.verb,
     subject: guideSubject(phrase.subject, where),
     qualifiers: guideQualifiers(phrase.qualifiers, where),
-    // A goldify row is done when its pickup is destroyed, not by its transaction.
-    ...(transactionOwner === undefined || phrase.verb === 'goldify' ? {} : { transactionOwner }),
+    ...(transactionOwner === undefined ? {} : { transactionOwner }),
   });
 }
 

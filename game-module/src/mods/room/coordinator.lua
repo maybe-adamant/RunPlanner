@@ -458,6 +458,12 @@ function coordinator.nextPooledOwner(state, context, carrierHandle, carrierName)
     return owner and session.nextPooledOwner(owner, carrierHandle, carrierName) or nil
 end
 
+-- The active room's open acquisition roles named `gameName`; see timeline.openRoles.
+function coordinator.openRoles(state, gameName)
+    local active = coordinator.current(state)
+    return active and session.openRoles(active, gameName) or {}
+end
+
 function coordinator.begin(state, handle)
     local active = coordinator.current(state)
     if active == nil then

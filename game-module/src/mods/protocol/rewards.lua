@@ -473,12 +473,17 @@ function rewards.acquisitionRole(value, label)
         value,
         { "role", "disposition", "lifecyclePoint", "kind", "gameName" },
         {
-            "producer", "replacement", "settlement", "traitOffer", "levelResolution", "seaStarResult",
+            "producer", "settlement", "traitOffer", "levelResolution", "seaStarResult",
             "plannedHexNodeKeys",
         },
         label
     )
     if not record then return nil, errorMessage end
+    if record.disposition == "goldify" then
+        for _, key in ipairs({ "traitOffer", "levelResolution", "seaStarResult", "plannedHexNodeKeys" }) do
+            if record[key] ~= nil then return p.fail(label .. "." .. key .. " is invalid on a goldify role") end
+        end
+    end
     if record.plannedHexNodeKeys ~= nil then
         local _, plannedError = p.strings(record.plannedHexNodeKeys, label .. ".plannedHexNodeKeys")
         if plannedError then return nil, plannedError end
@@ -507,23 +512,6 @@ function rewards.acquisitionRole(value, label)
             or not p.str(producer.sourceOwner, label .. ".producer.sourceOwner", p.MAX_OWNER_STRING)
             or not p.str(producer.sourceRole, label .. ".producer.sourceRole") then
             return p.fail(label .. " has invalid producer")
-        end
-    end
-    if record.replacement ~= nil then
-        if record.disposition ~= "artificer" then
-            return p.fail(label .. ".replacement is only valid for artificer roles")
-        end
-        local replacementRow, replacementError = p.exact(
-            record.replacement,
-            { "reward", "gameName" },
-            {},
-            label .. ".replacement"
-        )
-        if not replacementRow then return nil, replacementError end
-        local _, rewardError = rewards.reward(replacementRow.reward, label .. ".replacement.reward")
-        if rewardError then return nil, rewardError end
-        if not p.str(replacementRow.gameName, label .. ".replacement.gameName") then
-            return p.fail(label .. ".replacement has invalid gameName")
         end
     end
     if record.seaStarResult ~= nil then
