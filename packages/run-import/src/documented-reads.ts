@@ -1,7 +1,7 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { RecordOccurrences } from './occurrences';
 import type { RecordView, RoomView } from './room-view';
-import type { RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordDoor, RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
 
 /**
  * An answerer read a record room outside its turn's room fence: an importer
@@ -103,12 +103,12 @@ export class DocumentedReads {
   }
 
   /**
-   * A Hub's first board stay: its doors hold each main room's first reward
-   * draw, which a later stay's press redraws.
+   * The doors of a Hub's first board stay: they hold each main room's first
+   * reward draw, which a later stay's press redraws.
    */
-  firstBoardStay(biomeKey: string): RoomView | undefined {
+  firstBoardDoors(biomeKey: string): readonly RunRecordDoor[] | undefined {
     const first = this.occurrences.boardVisits(biomeKey)[0];
-    return first === undefined ? undefined : this.view.room(first);
+    return first === undefined ? undefined : this.view.room(first).room.doors;
   }
 
   /**

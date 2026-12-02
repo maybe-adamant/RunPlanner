@@ -87,10 +87,11 @@ function hubSlotDoor(
     return undefined;
   const gameName = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)?.gameName;
   const slot = hub.slots.find((candidate) => candidate.roomGameName === gameName);
-  const first = context.documented.firstBoardStay(biomeKey);
   return slot === undefined
     ? undefined
-    : first?.room.doors.find((door) => door.door === slot.physicalDoorId);
+    : context.documented
+        .firstBoardDoors(biomeKey)
+        ?.find((door) => door.door === slot.physicalDoorId);
 }
 
 /** The main room's visit that offered a side room's physical door, never entered. */

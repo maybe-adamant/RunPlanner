@@ -86,7 +86,7 @@ Any other read past a room is named for its need:
 | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | The Spell last saved before a room   | The record saves the Spell and its tree only where either changed; no entry save holds the tree |
 | A restored Hub stay's previous stay  | Its presses start from the slot offers that stay saved                                          |
-| A Hub's first board stay             | Its doors hold every main room's first reward draw, which a later stay's press redraws          |
+| A Hub's first board stay's doors     | They hold every main room's first reward draw, which a later stay's press redraws               |
 | A Hub's board stays through the turn | The Hub's fountain use the question asks about may have happened at any of them                 |
 | A Trial's first screen, read ahead   | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
 

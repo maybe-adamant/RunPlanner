@@ -64,6 +64,26 @@ describe('the run import room fence', () => {
     expect(walk).toMatch(/visitRooms: \(occurrenceId\) => documented\.visits\(occurrenceId\)/);
   });
 
+  it('calls each documented read only for its stated need', () => {
+    const callers = new Map<string, string[]>();
+    for (const path of sourceFiles)
+      for (const [, read] of readFileSync(join(sourceRoot, path), 'utf8').matchAll(
+        /\bdocumented\s*\.\s*(\w+)\s*\(/g,
+      ))
+        callers.set(read!, [...new Set([...(callers.get(read!) ?? []), path])].sort());
+    expect(
+      Object.fromEntries([...callers].sort(([left], [right]) => left.localeCompare(right))),
+    ).toEqual({
+      boardStaysThrough: ['features.ts'],
+      firstBoardDoors: ['rewards.ts'],
+      previousBoardStay: ['rerolls.ts'],
+      room: ['import.ts'],
+      spellSnapshotBefore: ['features.ts'],
+      trialScreens: ['rewards.ts'],
+      visits: ['import.ts'],
+    });
+  });
+
   it('declares only owners that exist', () => {
     for (const owner of Object.keys(fenceOwners))
       expect(
