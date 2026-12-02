@@ -88,6 +88,7 @@ const executionDispositions = {
   acquisitionDispositions: {
     normal: 'covered',
     artificer: 'covered',
+    goldify: 'covered',
   } satisfies Record<ExecutionAcquisitionDisposition, ExecutionDisposition>,
   overviewFields: {
     incomingReward: 'covered',

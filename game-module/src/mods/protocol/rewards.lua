@@ -483,7 +483,7 @@ function rewards.acquisitionRole(value, label)
         local _, plannedError = p.strings(record.plannedHexNodeKeys, label .. ".plannedHexNodeKeys")
         if plannedError then return nil, plannedError end
     end
-    if not p.one(record.disposition, { normal = true, artificer = true }, label) then
+    if not p.one(record.disposition, { normal = true, artificer = true, goldify = true }, label) then
         return p.fail(label .. " has invalid disposition")
     end
     for _, key in ipairs({ "role", "lifecyclePoint", "kind", "gameName" }) do

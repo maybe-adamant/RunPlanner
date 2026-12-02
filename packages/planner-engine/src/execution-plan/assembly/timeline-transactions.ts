@@ -895,51 +895,23 @@ export function executionTimelineTransactions(
       return Object.freeze(events);
     })();
 
-    // A Time Piece conversion is a planner-side destruction event, not an
-    // execution acquisition.  Artificer still needs the expected native
-    // replacement to steer its source contact when that replacement child
-    // was itself Time-Pieced, so retain that narrow proof on the source role.
-    const publishedEvents = row.filter((event) => event.kind !== 'conversionToGold');
-    if (publishedEvents.length === 0) continue;
     const acquisitionSource = agreement(
-      publishedEvents.map((event) => event.source),
+      row.map((event) => event.source),
       `acquisition source ${semanticAddressKey(source)}`,
     );
     const roles: readonly ExecutionAcquisitionRole[] = Object.freeze(
-      publishedEvents.map((event) => {
+      row.map((event) => {
         const role = event.acquisition.role;
         const offer = traitOffer(source, role);
         const level = levelResolution(source, role);
-        const replacement =
-          event.kind === 'artificerConversion'
-            ? (() => {
-                const consumedChildren = frontier.events.filter(
-                  (
-                    candidate,
-                  ): candidate is Extract<RewardEvent, { readonly kind: 'conversionToGold' }> =>
-                    candidate.kind === 'conversionToGold' &&
-                    candidate.source.producer?.kind === 'artificerReplacement' &&
-                    semanticAddressKey(candidate.source.producer.sourceOwner) ===
-                      semanticAddressKey(event.origin) &&
-                    candidate.source.producer.sourceRole === role,
-                );
-                if (consumedChildren.length > 1)
-                  throw new CompilerError(
-                    'executionCoverageMissing',
-                    `ambiguous Time Piece Artificer materialization ${semanticAddressKey(event.origin)} ${role}`,
-                  );
-                const child = consumedChildren[0];
-                if (child === undefined) return undefined;
-                return Object.freeze({
-                  reward: executionRewardFromOffer(event.replacement, 'RoomReward', 'RunProgress'),
-                  gameName: child.acquisition.acquisition.gameName,
-                });
-              })()
-            : undefined;
         return Object.freeze({
           role,
           disposition:
-            event.kind === 'artificerConversion' ? ('artificer' as const) : ('normal' as const),
+            event.kind === 'artificerConversion'
+              ? ('artificer' as const)
+              : event.kind === 'conversionToGold'
+                ? ('goldify' as const)
+                : ('normal' as const),
           ...(event.source.producer === undefined
             ? {}
             : {
@@ -958,7 +930,6 @@ export function executionTimelineTransactions(
           ...(event.kind !== 'concreteAcquisition' || event.investedHexNodeKeys === undefined
             ? {}
             : { plannedHexNodeKeys: event.investedHexNodeKeys }),
-          ...(replacement === undefined ? {} : { replacement }),
           ...(event.settlement === undefined
             ? {}
             : {

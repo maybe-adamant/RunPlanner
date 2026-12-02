@@ -249,7 +249,8 @@ its key alone), an
 action's result (a reroll's draw, the Artificer's or a Twist's result) and a
 door choice's `rewards`. Every goldify row, and only a goldify row, names as
 `pickupName` the native pickup the walk saw the Time Piece destroy, which the
-module ticks the row off by.
+module ticks the row off by; it joins no transaction, although its pickup's
+`goldify` acquisition has one.
 
 The Artificer is two rows, transform the original with its result and then
 collect the result. A trait, Chaos or Pom level screen rerolled k times has k
@@ -667,11 +668,15 @@ are planner Run State only. This applies at room exit: forced downstream offers
 and Chaos gates cannot independently prove that a temporary effect was consumed.
 These are checkpoint balances, not per-consumption provenance checks.
 
-Rewards destroyed by Time Piece retain their generation and placement products,
-but publish no acquisition transaction. This applies equally to incoming
-rewards, Hub and side-room rewards, Fields cages, and Ship wheels. A wheel still
-publishes its selection; an acquisition, when present, must match that
-selection and depend on it. Keepsake charge conformance covers Time Piece
+Every acquisition role names its disposition: `normal` takes the pickup,
+`artificer` transforms it and `goldify` destroys it with the Time Piece. A
+reward destroyed by Time Piece keeps its generation and placement products and
+publishes its acquisition transaction where taking it would be, with the same
+owner, window and dependencies, its role `goldify`. This applies equally to
+incoming rewards, Hub and side-room rewards, Fields cages, Ship wheels and an
+Artificer's replacement, which is always its own produced acquisition after its
+source. A wheel still publishes its selection, and its acquisition matches that
+selection and depends on it. Keepsake charge conformance covers Time Piece
 without a destruction hook.
 
 Selected acquisition transactions remain on the wire with their exact roles,

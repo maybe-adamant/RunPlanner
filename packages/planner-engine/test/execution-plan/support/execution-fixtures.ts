@@ -108,6 +108,7 @@ import surfacePEliteSwitchFixture from '../fixtures/surface-p-elite-switch.execu
 import surfaceOSeaStarCopyArtificerFixture from '../fixtures/surface-o-sea-star-copy-artificer.execution.json';
 import surfaceOShrineDeliveryArtificerFixture from '../fixtures/surface-o-shrine-delivery-artificer.execution.json';
 import underworldFScreenRerollsFixture from '../fixtures/underworld-f-screen-rerolls.execution.json';
+import underworldFTimePieceArtificerFixture from '../fixtures/underworld-f-time-piece-artificer.execution.json';
 import {
   surfaceNPartialHubProject,
   surfacePEliteSwitchProject,
@@ -124,6 +125,7 @@ import {
 } from '../../support/live-verbs';
 import { withJudgment } from '../../support/rerolls';
 import { underworldFRarifiedScreenRerollProject } from './rerolls-fixture';
+import { timePieceArtificerChildProject } from './time-piece-fixture';
 
 const fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 
@@ -427,6 +429,11 @@ export const executionFixtures: readonly ExecutionFixture[] = Object.freeze([
     name: 'underworld-f-screen-rerolls',
     project: underworldFRarifiedScreenRerollProject,
     wire: underworldFScreenRerollsFixture,
+  },
+  {
+    name: 'underworld-f-time-piece-artificer',
+    project: () => stockTestProject(timePieceArtificerChildProject()),
+    wire: underworldFTimePieceArtificerFixture,
   },
 ]);
 

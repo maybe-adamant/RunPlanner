@@ -53,8 +53,6 @@ import {
 import {
   applyProjectCommand,
   acquisitionSiteFromStorageKey,
-  artificerAcquisitionSite,
-  artificerReplacementEntryKey,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
   createAcquisitionRoleAddress,
@@ -107,6 +105,7 @@ import {
   type PlannerTimelineFacts,
 } from '../../src/simulation/timeline-facts';
 import { surfaceQShopCorrelationProject } from './support/surface-q-shop-correlation-fixture';
+import { timePieceArtificerChildProject } from './support/time-piece-fixture';
 import { reachedFrontier } from '../support/reward-frontier';
 import { transcendentEmbryoLanding } from '../support/timed-outcomes';
 
@@ -158,44 +157,6 @@ function artificerCreatedBoonProject() {
       }),
     }),
   );
-  return fOnlyProject(authorTestTraitsAndRequiredItems(project));
-}
-
-function timePieceArtificerChildProject() {
-  const source = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(1, 1));
-  const occurrence = createOccurrenceAddress(goldenFBiome, goldenFOccurrenceId(1, 1));
-  let project = applyProjectCommand(createCompleteFGProject(), catalog, {
-    kind: 'ReplaceStartingKeepsake',
-    selection: createRouteStartKeepsakeSelectionAddress('Underworld'),
-    keepsakeKey: 'GoldifyKeepsake',
-  });
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceManualArcanaSelection',
-    route: { kind: 'route', routeKey: 'Underworld' },
-    arcanaKeys: ['ChanneledCast', 'HealthRegen', 'BonusDodge', 'MetaToRunUpgrade'],
-  });
-  project = authorTestArtificerReplacement(
-    project,
-    catalog,
-    createAcquisitionRoleAddress(source, 'self'),
-    Object.freeze({
-      offer: Object.freeze({
-        rewardType: 'Boon',
-        payload: Object.freeze({ kind: 'BoonSource' as const, source: 'ZeusUpgrade' }),
-      }),
-      traitOffersByAcquisitionRole: Object.freeze({ source: null }),
-      dispositionByAcquisitionRole: Object.freeze({
-        source: Object.freeze({ kind: 'normal' as const }),
-      }),
-    }),
-  );
-  const site = artificerAcquisitionSite(occurrence, source);
-  const entry = createAcquisitionEntryAddress(site, artificerReplacementEntryKey(source, 'self'));
-  project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceAcquisitionDisposition',
-    acquisition: createAcquisitionRoleAddress(entry, 'source'),
-    value: { kind: 'timePiece' },
-  });
   return fOnlyProject(authorTestTraitsAndRequiredItems(project));
 }
 
@@ -582,17 +543,25 @@ describe('engine-owned F/G execution semantic product', () => {
         'cage1',
       ),
     ],
-  ] as const)('publishes a Timepieced %s reward without an acquisition', (_, build, source) => {
-    let project = applyProjectCommand(build(), catalog, {
+  ] as const)('publishes a Timepieced %s reward as a goldify acquisition', (_, build, source) => {
+    const kept = applyProjectCommand(build(), catalog, {
       kind: 'ReplaceStartingKeepsake',
       selection: createRouteStartKeepsakeSelectionAddress(source.routeKey),
       keepsakeKey: 'GoldifyKeepsake',
     });
-    project = applyProjectCommand(project, catalog, {
+    const project = applyProjectCommand(kept, catalog, {
       kind: 'ReplaceAcquisitionDisposition',
       acquisition: createAcquisitionRoleAddress(source, 'self'),
       value: { kind: 'timePiece' },
     });
+    const acquisitionOf = (target: typeof product) =>
+      target.occurrences
+        .find((candidate) => candidate.id === source.occurrenceId)
+        ?.timeline.transactions.find(
+          (transaction) =>
+            transaction.kind === 'acquisition' &&
+            transaction.sourceOwner === semanticAddressKey(source),
+        );
     const product = productFor(project);
     const room = product.occurrences.find((candidate) => candidate.id === source.occurrenceId)!;
     expect(product.selectedOccurrenceIds).toContain(source.occurrenceId);
@@ -600,13 +569,24 @@ describe('engine-owned F/G execution semantic product', () => {
     expect(room.roomExitConformance?.facts.some((fact) => fact.kind === 'keepsakeEffects')).toBe(
       true,
     );
-    expect(
-      room.timeline.transactions.some(
-        (transaction) =>
-          transaction.kind === 'acquisition' &&
-          transaction.sourceOwner === semanticAddressKey(source),
-      ),
-    ).toBe(false);
+    // The goldified pickup is published where taking it would be, as a goldify role.
+    const taken = acquisitionOf(productFor(kept));
+    const goldified = acquisitionOf(product);
+    if (taken?.kind !== 'acquisition' || goldified?.kind !== 'acquisition')
+      throw new Error('the pickup publishes no acquisition');
+    expect(goldified.owner).toBe(taken.owner);
+    expect(goldified.window).toEqual(taken.window);
+    expect(goldified.reward).toEqual(taken.reward);
+    expect(goldified.roles).toEqual([
+      expect.objectContaining({
+        role: 'self',
+        disposition: 'goldify',
+        lifecyclePoint: taken.roles[0]!.lifecyclePoint,
+        gameName: taken.roles[0]!.gameName,
+      }),
+    ]);
+    expect(taken.roles.map((role) => role.disposition)).toEqual(['normal']);
+    expect(room.timeline.obligations.some((entry) => entry.owner === goldified.owner)).toBe(false);
     expect(() => encodeExecutionPlan(compileExecutionPlan({ product }))).not.toThrow();
     if (source.kind === 'rewardWheelOffer') {
       expect(
@@ -830,7 +810,8 @@ describe('engine-owned F/G execution semantic product', () => {
         ),
     ).toBe(true);
 
-    // A Time Piece goldifies the reward it would have collected; nothing is acquired.
+    // A Time Piece goldifies the reward it would have collected; the row ticks by that
+    // pickup, so it does not join the goldify acquisition.
     const timePieced = productFor(timePieceCreatedBoonProject());
     expect(
       timePieced.occurrences
@@ -971,12 +952,10 @@ describe('engine-owned F/G execution semantic product', () => {
     expect(
       timePiece.occurrences
         .flatMap((occurrence) => occurrence.timeline.transactions)
-        .some(
-          (transaction) =>
-            transaction.kind === 'acquisition' &&
-            transaction.roles.some((role) => role.gameName === 'ApolloUpgrade'),
-        ),
-    ).toBe(false);
+        .flatMap((transaction) => (transaction.kind === 'acquisition' ? transaction.roles : []))
+        .filter((role) => role.gameName === 'ApolloUpgrade')
+        .map((role) => role.disposition),
+    ).toEqual(['goldify']);
     expect(
       timePiece.occurrences.some((occurrence) =>
         occurrence.roomExitConformance?.facts.some((fact) => fact.kind === 'keepsakeEffects'),
@@ -988,29 +967,45 @@ describe('engine-owned F/G execution semantic product', () => {
     const timePieceChildTransactions = timePieceChild.occurrences.flatMap(
       (occurrence) => occurrence.timeline.transactions,
     );
+    // A goldified Artificer replacement is its own produced child, after its source.
     const timePieceChildSource = timePieceChildTransactions.find(
       (transaction) =>
         transaction.kind === 'acquisition' &&
-        transaction.roles.some(
-          (role) => role.disposition === 'artificer' && role.replacement !== undefined,
-        ),
+        transaction.roles.some((role) => role.disposition === 'artificer'),
     );
-    expect(timePieceChildSource).toBeDefined();
+    const timePieceChildReplacement = timePieceChildTransactions.find(
+      (transaction) =>
+        transaction.kind === 'acquisition' &&
+        transaction.roles.some((role) => role.producer?.kind === 'artificerReplacement'),
+    );
+    if (
+      timePieceChildSource?.kind !== 'acquisition' ||
+      timePieceChildReplacement?.kind !== 'acquisition'
+    )
+      throw new Error('the goldified Artificer replacement is not published');
+    expect(timePieceChildReplacement.reward).toEqual(
+      expect.objectContaining({ rewardType: 'Boon', source: 'ZeusUpgrade' }),
+    );
+    expect(timePieceChildReplacement.roles).toEqual([
+      expect.objectContaining({
+        disposition: 'goldify',
+        gameName: 'ZeusUpgrade',
+        producer: expect.objectContaining({
+          kind: 'artificerReplacement',
+          sourceOwner: timePieceChildSource.sourceOwner,
+          sourceRole: 'self',
+        }),
+      }),
+    ]);
     expect(
-      timePieceChildSource?.kind === 'acquisition'
-        ? timePieceChildSource.roles.find((role) => role.disposition === 'artificer')?.replacement
-        : undefined,
-    ).toEqual({
-      reward: expect.objectContaining({ rewardType: 'Boon', source: 'ZeusUpgrade' }),
-      gameName: 'ZeusUpgrade',
-    });
-    expect(
-      timePieceChildTransactions.some(
-        (transaction) =>
-          transaction.kind === 'acquisition' &&
-          transaction.roles.some((role) => role.producer?.kind === 'artificerReplacement'),
+      timePieceChild.occurrences.some((occurrence) =>
+        occurrence.timeline.dependencies.some(
+          (dependency) =>
+            dependency.owner === timePieceChildReplacement.owner &&
+            dependency.afterOwner === timePieceChildSource.owner,
+        ),
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       timePieceChild.occurrences.some((occurrence) =>
         occurrence.roomExitConformance?.facts.some((fact) => fact.kind === 'keepsakeEffects'),

@@ -135,7 +135,8 @@ function guideRow(
     verb: phrase.verb,
     subject: guideSubject(phrase.subject, where),
     qualifiers: guideQualifiers(phrase.qualifiers, where),
-    ...(transactionOwner === undefined ? {} : { transactionOwner }),
+    // A goldify row is done when its pickup is destroyed, not by its transaction.
+    ...(transactionOwner === undefined || phrase.verb === 'goldify' ? {} : { transactionOwner }),
   });
 }
 

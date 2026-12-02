@@ -915,27 +915,43 @@ describe('execution-plan compiler and codec', () => {
     expect('displayName' in compileExecutionPlan({ product })).toBe(false);
   });
 
-  it('accepts source-owned replacement materialization only for Artificer roles', () => {
+  it('decodes the three acquisition dispositions strictly', () => {
     const role = {
       role: 'self',
-      disposition: 'artificer',
+      disposition: 'goldify' as const,
       lifecyclePoint: 'roomRewardPickup',
       kind: 'loot',
-      gameName: 'MetaCurrencyDrop',
-      replacement: {
-        reward: {
-          rewardType: 'Boon',
-          producerLifecycleKey: 'RoomReward',
-          resolvedStoreKey: 'RunProgress',
-          source: 'ApolloUpgrade',
-        },
-        gameName: 'RoomRewardConsolationPrize',
-      },
+      gameName: 'ApolloUpgrade',
     };
-    expect(decodeExecutionAcquisitionRole(role, 'role')).toEqual(role);
+    for (const disposition of ['normal', 'artificer', 'goldify'] as const)
+      expect(decodeExecutionAcquisitionRole({ ...role, disposition }, 'role')).toEqual({
+        ...role,
+        disposition,
+      });
     expect(() =>
-      decodeExecutionAcquisitionRole({ ...role, disposition: 'normal' }, 'role'),
-    ).toThrow(/only valid for artificer roles/);
+      decodeExecutionAcquisitionRole({ ...role, disposition: 'timePiece' }, 'role'),
+    ).toThrow(/disposition is unsupported/);
+    expect(() =>
+      decodeExecutionAcquisitionRole({ ...role, seaStarResult: { kind: 'proc' } }, 'role'),
+    ).toThrow(/only valid for normal roles/);
+    // An Artificer replacement is always its own produced acquisition, never a source field.
+    expect(() =>
+      decodeExecutionAcquisitionRole(
+        {
+          ...role,
+          disposition: 'artificer',
+          replacement: {
+            reward: {
+              rewardType: 'Boon',
+              producerLifecycleKey: 'RoomReward',
+              source: 'ZeusUpgrade',
+            },
+            gameName: 'ZeusUpgrade',
+          },
+        },
+        'role',
+      ),
+    ).toThrow();
   });
 
   it('rejects Sea Star results outside a normal free acquisition source role', () => {

@@ -712,13 +712,12 @@ export function acquisitionRole(value: unknown, label: string): ExecutionAcquisi
       'settlement',
       'traitOffer',
       'levelResolution',
-      'replacement',
       'seaStarResult',
       'plannedHexNodeKeys',
     ],
     label,
   );
-  if (!['normal', 'artificer'].includes(record.disposition as string))
+  if (!['normal', 'artificer', 'goldify'].includes(record.disposition as string))
     fail(`${label}.disposition is unsupported`);
   const producer =
     record.producer === undefined ? undefined : object(record.producer, `${label}.producer`);
@@ -734,14 +733,6 @@ export function acquisitionRole(value: unknown, label: string): ExecutionAcquisi
   const settlement =
     record.settlement === undefined ? undefined : object(record.settlement, `${label}.settlement`);
   if (settlement !== undefined) exact(settlement, ['site', 'entry'], [], `${label}.settlement`);
-  const replacement =
-    record.replacement === undefined
-      ? undefined
-      : object(record.replacement, `${label}.replacement`);
-  if (replacement !== undefined)
-    exact(replacement, ['reward', 'gameName'], [], `${label}.replacement`);
-  if (replacement !== undefined && record.disposition !== 'artificer')
-    fail(`${label}.replacement is only valid for artificer roles`);
   const seaStarResult =
     record.seaStarResult === undefined
       ? undefined
@@ -757,7 +748,7 @@ export function acquisitionRole(value: unknown, label: string): ExecutionAcquisi
   }
   return Object.freeze({
     role: stringValue(record.role, `${label}.role`),
-    disposition: record.disposition as 'normal' | 'artificer',
+    disposition: record.disposition as ExecutionAcquisitionRole['disposition'],
     ...(producer === undefined
       ? {}
       : {
@@ -780,14 +771,6 @@ export function acquisitionRole(value: unknown, label: string): ExecutionAcquisi
       : {
           seaStarResult: Object.freeze({
             kind: seaStarResult.kind as 'proc' | 'noProc',
-          }),
-        }),
-    ...(replacement === undefined
-      ? {}
-      : {
-          replacement: Object.freeze({
-            reward: reward(replacement.reward, `${label}.replacement.reward`),
-            gameName: stringValue(replacement.gameName, `${label}.replacement.gameName`),
           }),
         }),
     ...(settlement === undefined

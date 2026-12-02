@@ -555,15 +555,14 @@ export interface ExecutionLevelResolution {
   readonly rerolledScreens?: readonly ExecutionRerolledLevelScreen[];
 }
 
-/** Published acquisition roles are all intended materializations.
+/** How the planned player disposes of a reached pickup.
  *
- * Time Piece is intentionally absent: the planner consumes that acquisition
- * during simulation and publication omits it. Published acquisitions steer
- * their exact native outcomes and retain meaningful local dependencies;
- * planner-selected named conformance independently proves durable modeled
- * state. Simulation-neutral acquisitions require no second runtime proof.
+ * `normal` takes it, `artificer` transforms it and `goldify` destroys it with
+ * the Time Piece for Gold. Published acquisitions steer their exact native
+ * outcomes and retain meaningful local dependencies; planner-selected named
+ * conformance independently proves durable modeled state.
  */
-export type ExecutionAcquisitionDisposition = 'normal' | 'artificer';
+export type ExecutionAcquisitionDisposition = 'normal' | 'artificer' | 'goldify';
 
 export interface ExecutionAcquisitionRole {
   readonly role: string;
@@ -581,16 +580,6 @@ export interface ExecutionAcquisitionRole {
    * A produced duplicate deliberately omits this field, preventing recursion.
    */
   readonly seaStarResult?: { readonly kind: 'proc' | 'noProc' };
-  /**
-   * Source-owned Artificer materialization input used when its generated
-   * child was consumed by Time Piece and therefore has no transaction of its
-   * own.  This is intentionally only the native replacement identity and
-   * reward steering payload; it is not a second acquisition node.
-   */
-  readonly replacement?: {
-    readonly reward: ExecutionReward;
-    readonly gameName: string;
-  };
   readonly settlement?: { readonly site: string; readonly entry: string };
   readonly traitOffer?: ExecutionTraitOffer;
   readonly levelResolution?: ExecutionLevelResolution;
