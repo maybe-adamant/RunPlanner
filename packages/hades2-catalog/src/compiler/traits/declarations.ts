@@ -44,6 +44,13 @@ const BLOCK_OFFER_IF_PREVIOUSLY_PICKED_TRAITS = new Set([
   'KeepsakeLevelBoon',
   'RoomRewardBonusBoon',
 ]);
+
+function requireLinkedPriorityChance(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !(value > 0) || value > 1)
+    fail(path, 'must be a chance above 0 and at most 1');
+  return value;
+}
+
 /** Resolves `1 + (base - 1) * rarity multiplier` for every equipped rarity. */
 function normalizeResourceRewardBonus(
   raw: NonNullable<RawTraitDeclaration['resourceRewardBonus']>,
@@ -925,12 +932,12 @@ export function normalizeTraits(
           }),
       elementContributions: Object.freeze(elementContributions),
       usesBoonRarity,
-      ...(trait.optionalLinkedPriority === undefined
+      ...(trait.linkedPriorityChance === undefined
         ? {}
         : {
-            optionalLinkedPriority: requireBoolean(
-              trait.optionalLinkedPriority,
-              `${path}.optionalLinkedPriority`,
+            linkedPriorityChance: requireLinkedPriorityChance(
+              trait.linkedPriorityChance,
+              `${path}.linkedPriorityChance`,
             ),
           }),
       isCoreGodTrait,

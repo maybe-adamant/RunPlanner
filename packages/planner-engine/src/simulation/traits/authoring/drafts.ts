@@ -20,6 +20,12 @@ import {
   initialOfferStartingOptions,
   stagedTraitGeneration,
 } from './initial-composition';
+import {
+  firstSupportedChooser,
+  seededStageChooser,
+  uniform,
+  type StageChooser,
+} from './stage-chooser';
 import { hasActiveChaosSemanticTag, isChaosGodScreenGiver } from '../offers';
 import {
   assessTraitOfferComposition,
@@ -34,10 +40,12 @@ function ordinaryStartingOutcome(
   giverKey: string,
   state: SimulationState,
   source: ResolvedTraitOfferSource,
+  choose: StageChooser,
 ): AuthoredTraitOffer | undefined {
   const history = state.traitHistory;
   const options = initialOfferStartingOptions(
     traitOfferGenerationInput(catalog, giverKey, state, source),
+    choose,
   );
   if (options === undefined) return undefined;
   if (options.length === 0) return Object.freeze({ kind: 'fallbackGold' as const, giverKey });
@@ -65,6 +73,7 @@ function fixedTraitOfferStartingDraft(
   giverKey: string,
   state: SimulationState,
   source: ResolvedTraitOfferSource,
+  choose: StageChooser,
 ): AuthoredTraitOfferTraits | undefined {
   const history = state.traitHistory;
   const giver = catalog.traitGivers.byKey[giverKey];
@@ -74,7 +83,7 @@ function fixedTraitOfferStartingDraft(
   );
   const variants = automaticDraftCandidates(allCandidates);
   const selfContained = selfContainedDraftCandidates(catalog, variants, history);
-  const chosen = fixedStartingCandidates(variants, selfContained);
+  const chosen = fixedStartingCandidates(variants, selfContained, choose);
   if (chosen.length !== 3) return undefined;
   const draft = traitDraft(giverKey, chosen);
   const completeDraft =
@@ -96,23 +105,47 @@ function fixedTraitOfferStartingDraft(
 /**
  * The initial outcome of a reached offer: a valid one, including the native
  * empty terminal Gold branch, when it exists; otherwise its repairable draft.
+ * Unseeded, the valid start is the first supported terminal; with a seed it
+ * is a draw at the game's generation odds, or that first terminal when the
+ * draw is not supported.
  */
 export function traitOfferStartingOutcome(
   catalog: Catalog,
   giverKey: string,
   state: SimulationState,
   source: ResolvedTraitOfferSource,
+  seed?: string,
 ): AuthoredTraitOffer | undefined {
   const giver = catalog.traitGivers.byKey[giverKey];
   if (giver === undefined) return undefined;
+  const ordinary = giver.providerKind === 'olympian' || giver.providerKind === 'hermes';
   // A Chaos outcome starts from its own envelope draft, not trait rows.
-  if (giver.providerKind === 'chaos')
-    return fixedTraitOfferStartingDraft(catalog, giverKey, state, source);
-  const valid =
-    giver.providerKind === 'olympian' || giver.providerKind === 'hermes'
-      ? ordinaryStartingOutcome(catalog, giverKey, state, source)
-      : fixedTraitOfferStartingDraft(catalog, giverKey, state, source);
+  const start = (choose: StageChooser) =>
+    ordinary
+      ? ordinaryStartingOutcome(catalog, giverKey, state, source, choose)
+      : fixedTraitOfferStartingDraft(catalog, giverKey, state, source, choose);
+  if (seed !== undefined) {
+    const drawn = start(seededStageChooser(seed));
+    // The fixed start already checks its complete offer.
+    if (drawn !== undefined && (!ordinary || ordinaryStartSupported(catalog, drawn, state, source)))
+      return drawn;
+  }
+  const valid = start(firstSupportedChooser);
+  if (giver.providerKind === 'chaos') return valid;
   return valid ?? repairableStartingDraft(catalog, giverKey, state, source);
+}
+
+/** Whether a drawn ordinary start holds only legal rows in a legal composition. */
+function ordinaryStartSupported(
+  catalog: Catalog,
+  offer: AuthoredTraitOffer,
+  state: SimulationState,
+  source: ResolvedTraitOfferSource,
+): boolean {
+  return (
+    assessTraitOfferComposition(catalog, offer).legal &&
+    assessTraitOffer(catalog, offer, state, source).every((assessment) => assessment.legal)
+  );
 }
 
 /**
@@ -261,15 +294,20 @@ function traitDraft(
   });
 }
 
+/** The selected first row is self-contained; the chooser draws which rows show. */
 function fixedStartingCandidates(
   variants: readonly TraitCandidateAssessment[],
   selfContained: readonly TraitCandidateAssessment[],
+  choose: StageChooser,
 ): readonly TraitCandidateAssessment[] {
-  const selected = selfContained[0];
+  const selected = choose(selfContained, uniform)[0];
   if (selected === undefined) return [];
   return [
     selected,
-    ...variants.filter((candidate) => candidate.traitKey !== selected.traitKey).slice(0, 2),
+    ...choose(
+      variants.filter((candidate) => candidate.traitKey !== selected.traitKey),
+      uniform,
+    ).slice(0, 2),
   ];
 }
 

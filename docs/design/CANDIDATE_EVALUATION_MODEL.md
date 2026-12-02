@@ -600,6 +600,13 @@ An unsaved trait offer is shaped through operations on the same prepared
 capability:
 
 - Start over returns one engine-supported initial traits-or-Gold outcome.
+  Unseeded, it is the generation search's first supported terminal. With a
+  consumer-supplied seed it is a draw that follows the game's generation odds
+  at every stage (replacement and linked-priority rolls, rarity checks in roll
+  order, which traits fill each position, rescues), and for a giver without
+  staged generation which candidates show; the same seed at the same state
+  draws the same screen. A draw that is not supported falls back to the first
+  supported terminal. Either keeps the selected-row rule.
 - Append adds an unused individually eligible identity, subject to the
   three-row structural bound. It may produce a composition-invalid draft.
 - Remove deletes the trailing row and retains valid prefix selection/detail.
@@ -673,6 +680,7 @@ The candidate model does not:
 - cache candidate evidence across semantic edits;
 - move simulation rules into React or application presentation code;
 - place candidate arrays or UI grouping in canonical history;
-- introduce probability, ranking, or likely-route guidance;
+- introduce probability, ranking, or likely-route guidance (a seeded starting
+  outcome samples the game's odds to fill a draft; it never ranks alternatives);
 - automatically repair retained downstream authorship;
 - add a Web Worker merely to conceal repeated biome simulation.

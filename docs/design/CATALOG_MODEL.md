@@ -454,11 +454,12 @@ elemental conditions and cast exclusions retain their actual source ownership.
 Keep each Boolean group intact rather than attaching bypass flags to individual
 operands.
 
-`optionalLinkedPriority` declares a separate optional initial-generation path.
-Its boolean support is sufficient; the exact nonzero native probability belongs
-in source evidence. Personal Loan's `nonFinalBossRarityBlock` is a lifecycle
-descriptor, not a declaration-wide permanent rarity ban; the equipped-instance
-block is derived by simulation.
+`linkedPriorityChance` declares a separate optional initial-generation path
+and its native insertion chance: support only asks that both insertion and
+non-insertion are possible, while a seeded starting outcome rolls it.
+Personal Loan's `nonFinalBossRarityBlock` is a lifecycle descriptor, not a
+declaration-wide permanent rarity ban; the equipped-instance block is derived
+by simulation.
 
 Givers own ordered membership, priority sets, rarity policy and complete
 defaults for their supported loadouts. Rarity policies are selectable, fixed

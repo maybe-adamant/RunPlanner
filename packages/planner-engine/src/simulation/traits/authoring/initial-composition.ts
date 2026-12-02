@@ -10,6 +10,7 @@ import type { ResolvedTraitOfferSource } from '../offer-domain';
 import { boonReplacementChance, limitedSwapUses } from '../offer-domain';
 import type { SimulationState } from '../../state/model';
 import { deriveBoonRarityValues } from '../rarity';
+import { firstSupportedChooser, uniform, type StageChooser } from './stage-chooser';
 
 export interface InitialOfferOption {
   readonly traitKey: string;
@@ -114,6 +115,8 @@ interface InitialOfferPools {
   readonly replacements: readonly InitialOfferOption[];
   readonly replacementChance: number;
   readonly linked: readonly string[];
+  /** Each linked identity's native insertion chance. */
+  readonly linkedChances: ReadonlyMap<string, number>;
   readonly finalRescue: boolean;
   /** NPC rows keep their own rarity checks; staged generation decides only which traits show. */
   readonly rarityFree: boolean;
@@ -218,6 +221,7 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
       replacements: [],
       replacementChance: 0,
       linked: [],
+      linkedChances: new Map(),
       finalRescue: true,
       rarityFree: true,
       blocksRerollWhenExhausted: true,
@@ -269,7 +273,15 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
         : forceCommon
           ? 0
           : (offerSource.replacementRollChance ?? boonReplacementChance(catalog, state)),
-    linked: fresh.filter((traitKey) => catalog.traits.byKey[traitKey]!.optionalLinkedPriority),
+    linked: fresh.filter(
+      (traitKey) => catalog.traits.byKey[traitKey]!.linkedPriorityChance !== undefined,
+    ),
+    linkedChances: new Map(
+      fresh.flatMap((traitKey) => {
+        const chance = catalog.traits.byKey[traitKey]!.linkedPriorityChance;
+        return chance === undefined ? [] : [[traitKey, chance] as const];
+      }),
+    ),
     finalRescue: offerSource.finalRarityRescueDisabled !== true,
     rarityFree: false,
     blocksRerollWhenExhausted: giver.priorityTraitKeys.length === 0,
@@ -280,17 +292,30 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
 
 type Selection = readonly InitialOfferOption[];
 
+const SKIPPED_ATTEMPT = 'skippedAttempt' as const;
+
 /** Traverses the three native display positions. Validation restricts possible
  * winners, never the full pools consulted by mandatory stages. Construction
- * stops at the first supported terminal through the same stage policy. */
+ * stops at the first supported terminal through the same stage policy, each
+ * stage trying its alternatives in the chooser's order. */
 function findOutcome(
   pools: InitialOfferPools,
   acceptsOption: (option: InitialOfferOption, selected: Selection) => boolean,
   acceptsOutcome: (options: Selection) => boolean,
   /** A reroll's one banned item of the previous screen, excluded after seeding. */
   banned?: string,
+  choose: StageChooser = firstSupportedChooser,
 ): Selection | undefined {
   const { rarityOrder, chances } = pools;
+  const chance = (rarity: TraitRarity) => Math.min(1, Math.max(0, chances[rarity] ?? 0));
+  // The last successful check in roll order wins; Common when every check fails.
+  const winOdds = (rarity: TraitRarity, checks: readonly TraitRarity[]) => {
+    const later = rarity === 'Common' ? checks : checks.slice(checks.indexOf(rarity) + 1);
+    return later.reduce(
+      (odds, check) => (check === 'Common' ? odds : odds * (1 - chance(check))),
+      rarity === 'Common' ? 1 : chance(rarity),
+    );
+  };
   // A dropped banned replacement seed also leaves the rescue list.
   let seededReplacement: InitialOfferOption | undefined;
   const used = (selected: Selection, key: string) =>
@@ -318,7 +343,7 @@ function findOutcome(
       }
     }
     if (keys.length === 0) return terminal(selected);
-    for (const traitKey of keys) {
+    for (const traitKey of choose(keys, uniform)) {
       const next = append(selected, { traitKey, rarity });
       const result = next === undefined ? undefined : finalRescue(next);
       if (result !== undefined) return result;
@@ -333,7 +358,7 @@ function findOutcome(
       (option) => option !== seededReplacement && !used(selected, option.traitKey),
     );
     if (replacements.length === 0) return finalRescue(selected);
-    for (const option of replacements) {
+    for (const option of choose(replacements, uniform)) {
       const next = append(selected, option);
       const result = next === undefined ? undefined : replacementRescue(next);
       if (result !== undefined) return result;
@@ -346,23 +371,28 @@ function findOutcome(
   function ordinaryDraw(selected: Selection, attempts: number): Selection | undefined {
     if (attempts === 0) return replacementRescue(selected);
     const checks = rarityOrder.filter((rarity) => bucket(selected, rarity).length > 0);
-    const winners = ['Common' as const, ...checks.filter((rarity) => rarity !== 'Common')];
-    for (const rarity of winners) {
-      if (rarity !== 'Common' && (chances[rarity] ?? 0) <= 0) continue;
-      const later = rarity === 'Common' ? checks : checks.slice(checks.indexOf(rarity) + 1);
-      if (later.some((check) => (chances[check] ?? 0) >= 1)) continue;
-      for (const traitKey of bucket(selected, rarity)) {
+    const commonEmpty = bucket(selected, 'Common').length === 0;
+    const winners = ['Common' as const, ...checks.filter((rarity) => rarity !== 'Common')].filter(
+      (rarity) => {
+        if (rarity === 'Common' && commonEmpty) return false;
+        if (rarity !== 'Common' && (chances[rarity] ?? 0) <= 0) return false;
+        const later = rarity === 'Common' ? checks : checks.slice(checks.indexOf(rarity) + 1);
+        return !later.some((check) => (chances[check] ?? 0) >= 1);
+      },
+    );
+    // A failed attempt uses a position in the draw loop, not a displayed row.
+    const skips = commonEmpty && checks.every((check) => (chances[check] ?? 0) < 1);
+    const outcomes = skips ? [...winners, SKIPPED_ATTEMPT] : winners;
+    for (const rarity of choose(outcomes, (outcome) =>
+      winOdds(outcome === SKIPPED_ATTEMPT ? 'Common' : outcome, checks),
+    )) {
+      if (rarity === SKIPPED_ATTEMPT) return ordinaryDraw(selected, attempts - 1);
+      for (const traitKey of choose(bucket(selected, rarity), uniform)) {
         const next = append(selected, { traitKey, rarity });
         const result = next === undefined ? undefined : ordinaryDraw(next, attempts - 1);
         if (result !== undefined) return result;
       }
     }
-    // A failed attempt uses a position in the draw loop, not a displayed row.
-    if (
-      bucket(selected, 'Common').length === 0 &&
-      checks.every((check) => (chances[check] ?? 0) < 1)
-    )
-      return ordinaryDraw(selected, attempts - 1);
     return undefined;
   }
 
@@ -386,7 +416,7 @@ function findOutcome(
                 checks.slice(index + 1).every((later) => (chances[later] ?? 0) < 1),
             ),
           ];
-    for (const rarity of rarities) {
+    for (const rarity of choose(rarities, (rarity) => winOdds(rarity, checks))) {
       const next = append(selected, { traitKey, rarity });
       const result = next === undefined ? undefined : seedRarities(rest, next);
       if (result !== undefined) return result;
@@ -403,21 +433,37 @@ function findOutcome(
       return seedRarities(
         keys.filter((key) => (typeof key === 'string' ? key : key.traitKey) !== banned),
       );
-    return linkedSeeds(keys, index + 1) ?? linkedSeeds([...keys, traitKey], index + 1);
+    const insertion = pools.linkedChances.get(traitKey) ?? 0;
+    for (const inserted of choose([false, true], (inserts) =>
+      inserts ? insertion : 1 - insertion,
+    )) {
+      const result = linkedSeeds(inserted ? [...keys, traitKey] : keys, index + 1);
+      if (result !== undefined) return result;
+    }
+    return undefined;
   }
 
-  if (pools.replacementChance > 0)
-    for (const replacement of pools.replacements) {
-      seededReplacement = replacement;
-      const result = linkedSeeds([replacement]);
-      if (result !== undefined) return result;
-    }
-  seededReplacement = undefined;
-  if (pools.replacementChance < 1 || pools.replacements.length === 0)
-    for (const keys of pools.coreSeeds) {
-      const result = linkedSeeds(keys);
-      if (result !== undefined) return result;
-    }
+  // A replacement seeds at the replacement chance; otherwise one core seed does.
+  const replacementChance = Math.min(1, pools.replacementChance);
+  const replacements = pools.replacementChance > 0 ? pools.replacements : [];
+  const cores =
+    pools.replacementChance < 1 || pools.replacements.length === 0 ? pools.coreSeeds : [];
+  const seeds: readonly {
+    readonly replacement?: InitialOfferOption;
+    readonly keys: readonly (string | InitialOfferOption)[];
+  }[] = [
+    ...replacements.map((replacement) => ({ replacement, keys: [replacement] })),
+    ...cores.map((keys) => ({ keys })),
+  ];
+  for (const seed of choose(seeds, (seed) =>
+    seed.replacement !== undefined
+      ? replacementChance / replacements.length
+      : (replacements.length > 0 ? 1 - replacementChance : 1) / cores.length,
+  )) {
+    seededReplacement = seed.replacement;
+    const result = linkedSeeds(seed.keys);
+    if (result !== undefined) return result;
+  }
   return undefined;
 }
 
@@ -755,9 +801,14 @@ export function assessRerolledScreensSupport(
   );
 }
 
-/** A native-supported initial outcome; an empty array is the Gold terminal. */
+/**
+ * A native-supported initial outcome; an empty array is the Gold terminal.
+ * The first chooser gives the first supported terminal; a seeded one, a draw
+ * at the game's generation odds.
+ */
 export function initialOfferStartingOptions(
   input: InitialOfferInput,
+  choose: StageChooser = firstSupportedChooser,
 ): readonly InitialOfferOption[] | undefined {
   const pools = preparePools(input);
   if (pools === undefined) return undefined;
@@ -765,6 +816,8 @@ export function initialOfferStartingOptions(
     pools,
     () => true,
     () => true,
+    undefined,
+    choose,
   );
   return outcome === undefined
     ? undefined

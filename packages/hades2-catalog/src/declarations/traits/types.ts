@@ -26,8 +26,8 @@ export interface RawTraitDeclaration {
   readonly equipmentSlot?: TraitDeclaration['equipmentSlot'];
   readonly elementContributions: TraitDeclaration['elementContributions'];
   readonly usesBoonRarity: boolean;
-  /** May enter the initial offer as a linked priority seed, or be skipped. */
-  readonly optionalLinkedPriority?: boolean;
+  /** A linked priority seed of the initial offer, inserted at this chance or skipped. */
+  readonly linkedPriorityChance?: number;
   readonly blockStacking: boolean;
   readonly blockOfferIfPreviouslyPicked?: boolean;
   readonly blockInRunRarify: boolean;

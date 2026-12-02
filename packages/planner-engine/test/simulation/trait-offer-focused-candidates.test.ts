@@ -152,7 +152,13 @@ describe('focused trait offer candidates', () => {
     const draft = session.traitOfferStartingOutcome(trait, 'WeaponUpgrade');
     expect(draft).toBeDefined();
     if (draft?.kind !== 'traits') throw new Error('Artificer hammer draft is missing');
-    for (const option of draft.options) {
+    // A seeded start is a stable draw from the same compatible Hammers.
+    const drawn = session.traitOfferStartingOutcome(trait, 'WeaponUpgrade', 'artificer-hammer#2');
+    expect(drawn).toEqual(
+      session.traitOfferStartingOutcome(trait, 'WeaponUpgrade', 'artificer-hammer#2'),
+    );
+    if (drawn?.kind !== 'traits') throw new Error('Artificer hammer draw is missing');
+    for (const option of [...draft.options, ...drawn.options]) {
       expect(catalog.traits.byKey[option.traitKey]?.hammerCompatibility).toMatchObject({
         weaponKey: 'WeaponLob',
         aspectKeys: expect.arrayContaining(['LobImpulseAspect']),

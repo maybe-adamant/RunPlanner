@@ -112,8 +112,10 @@ effect with no modeled consumer.
 | `MassiveKnockupBoon` | Hephaestus Attack, Special or Sprint | `TraitData.lua:178` |
 | `PoseidonStatusBoon` | Poseidon Attack or Special           | `TraitData.lua:223` |
 
-Each native chance is 0.25. The normalized fact is simply
-`optionalLinkedPriority: true`: both insertion and non-insertion are possible.
+Each native chance is 0.25 (`TraitRequirements[trait].PriorityChance`, read at
+`UpgradeChoiceLogic.lua:870–871`), normalized as `linkedPriorityChance`. For
+support both insertion and non-insertion are possible; only a seeded starting
+outcome rolls the chance.
 Existing linked prerequisites still apply; the chance is not a new condition.
 
 This stage matters when a guaranteed later rarity bucket would otherwise

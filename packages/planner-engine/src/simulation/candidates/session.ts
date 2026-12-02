@@ -388,10 +388,15 @@ export interface ProjectCandidateSession {
       queries: readonly ProjectCandidateSessionQuery[],
     ): readonly ProjectCandidateSessionEvaluation[];
   };
-  /** Exact trait-outcome transitions retained behind the prepared session. */
+  /**
+   * Exact trait-outcome transitions retained behind the prepared session. A
+   * seed draws the starting outcome at the game's generation odds: the same
+   * seed at the same state gives the same screen.
+   */
   readonly traitOfferStartingOutcome: (
     owner: TraitOfferAddress,
     giverKey: string,
+    seed?: string,
   ) => AuthoredTraitOffer | undefined;
   /** A guessed legal chain of screens rerolled away before these final rows. */
   readonly rerolledTraitScreensGuess: (
@@ -881,8 +886,8 @@ export function createPreparedProjectCandidateSession(
     evaluation,
     evaluate,
     contextReached,
-    traitOfferStartingOutcome: (owner: TraitOfferAddress, giverKey: string) =>
-      traitCapability(owner)?.traitOfferStartingOutcome(giverKey),
+    traitOfferStartingOutcome: (owner: TraitOfferAddress, giverKey: string, seed?: string) =>
+      traitCapability(owner)?.traitOfferStartingOutcome(giverKey, seed),
     rerolledTraitScreensGuess: (
       owner: TraitOfferAddress,
       value: AuthoredTraitOffer,

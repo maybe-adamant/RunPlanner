@@ -139,7 +139,10 @@ export interface TraitOfferCandidateCapability {
     }[];
   };
   /** One exact native-supported initial traits-or-Gold outcome. */
-  readonly traitOfferStartingOutcome: (giverKey: string) => AuthoredTraitOffer | undefined;
+  readonly traitOfferStartingOutcome: (
+    giverKey: string,
+    seed?: string,
+  ) => AuthoredTraitOffer | undefined;
   /** A guessed legal chain of screens rerolled away before these final rows. */
   readonly rerolledScreensGuess: (
     value: AuthoredTraitOffer,
@@ -695,7 +698,7 @@ export function createTraitOfferCandidateArtifacts(
             ),
           });
         },
-        traitOfferStartingOutcome: (giverKey: string) =>
+        traitOfferStartingOutcome: (giverKey: string, seed?: string) =>
           traitOfferStartingOutcome(
             catalog,
             giverKey,
@@ -706,6 +709,7 @@ export function createTraitOfferCandidateArtifacts(
               giverKey,
               contacts.offer.source,
             ),
+            seed,
           ),
         rerolledScreensGuess: (value: AuthoredTraitOffer, count: number) =>
           rerolledTraitScreensGuess(

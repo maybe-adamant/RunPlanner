@@ -18,6 +18,19 @@ describe('trait raw declaration boundary', () => {
     };
     expect(() => createCatalog(invalidBoolean)).toThrow(/blockStacking: must be boolean/);
 
+    const invalidLinkedPriorityChance = {
+      ...declarations,
+      traitCatalog: {
+        ...declarations.traitCatalog,
+        traits: declarations.traitCatalog.traits.map((trait) =>
+          trait.key === 'BlindChanceBoon' ? { ...trait, linkedPriorityChance: 0 } : trait,
+        ),
+      },
+    };
+    expect(() => createCatalog(invalidLinkedPriorityChance)).toThrow(
+      /linkedPriorityChance: must be a chance above 0 and at most 1/,
+    );
+
     const invalidBossPayoutBlock = {
       ...declarations,
       traitCatalog: {

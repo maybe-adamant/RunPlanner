@@ -128,7 +128,8 @@ export const apolloTraits = [
       Fire: 1,
     },
     usesBoonRarity: true,
-    optionalLinkedPriority: true,
+    // TraitData.lua TraitRequirements.BlindChanceBoon.PriorityChance, read at UpgradeChoiceLogic.lua:870-871.
+    linkedPriorityChance: 0.25,
     blockStacking: false,
     blockInRunRarify: false,
     excludeFromRarityCount: false,

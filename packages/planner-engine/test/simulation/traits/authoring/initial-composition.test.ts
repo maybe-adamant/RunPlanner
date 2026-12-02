@@ -446,14 +446,16 @@ describe('native initial offer construction', () => {
       ),
     ).toBe(true);
     const input = traitOfferGenerationInput(catalog, 'Apollo', traitFrontierState(before), context);
-    const declaration = catalog.traits.byKey.BlindChanceBoon!;
+    const { linkedPriorityChance: _linkedPriorityChance, ...declaration } =
+      catalog.traits.byKey.BlindChanceBoon!;
+    void _linkedPriorityChance;
     const noPriorityCatalog = {
       ...catalog,
       traits: {
         ...catalog.traits,
         byKey: {
           ...catalog.traits.byKey,
-          BlindChanceBoon: { ...declaration, optionalLinkedPriority: false },
+          BlindChanceBoon: declaration,
         },
       },
     };

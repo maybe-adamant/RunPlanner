@@ -189,7 +189,8 @@ export const poseidonTraits = [
       Water: 1,
     },
     usesBoonRarity: true,
-    optionalLinkedPriority: true,
+    // TraitData.lua TraitRequirements.PoseidonStatusBoon.PriorityChance, read at UpgradeChoiceLogic.lua:870-871.
+    linkedPriorityChance: 0.25,
     blockStacking: false,
     blockInRunRarify: false,
     excludeFromRarityCount: false,
