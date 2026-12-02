@@ -20,7 +20,7 @@ import {
   infiniteRosterSupportForProjectEvaluationAssembly,
   reachedEncounterPhasesForProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
-import type { RunRecordEncounter, RunRecordRoom } from './run-record/model';
+import type { RunRecordEncounter } from './run-record/model';
 import type { RunImportContext } from './import';
 import { recordedCageEncounter } from './fields';
 import { authoredOccurrence } from './occurrences';
@@ -295,48 +295,7 @@ function importGorgonAthena(
   }
 }
 
-/** Every encounter a record room saved: its phases, then its Fields cages. */
-const roomEncounters = (room: RunRecordRoom) => [
-  ...room.encounters,
-  ...(room.fields?.cages.map((cage) => cage.encounter) ?? []),
-];
-
-/** Whether the record carries Fig Leaf skips at all; a record that predates the field has none. */
-const recordsSkips = new WeakMap<RunImportContext, boolean>();
-
-/**
- * A rolled phase none of whose enemies the room killed beyond what its other
- * phases rolled: in a multi-phase room, kills are per room.
- */
-function rolledWithoutKills(
-  context: RunImportContext,
-  encounter: RunRecordEncounter,
-  roomIndex: number,
-): boolean {
-  const spawns = (encounter.waves ?? []).flatMap((wave) => wave.spawns);
-  if (!spawns.some((spawn) => (spawn.count ?? 0) > 0)) return false;
-  const { room } = context.roomOf(roomIndex);
-  const kills = room.kills ?? {};
-  const rolledElsewhere = new Map<string, number>();
-  for (const other of roomEncounters(room))
-    if (other !== encounter)
-      for (const wave of other.waves ?? [])
-        for (const spawn of wave.spawns)
-          rolledElsewhere.set(
-            spawn.enemy,
-            (rolledElsewhere.get(spawn.enemy) ?? 0) + (spawn.count ?? 0),
-          );
-  return spawns.every(
-    (spawn) => (kills[spawn.enemy] ?? 0) <= (rolledElsewhere.get(spawn.enemy) ?? 0),
-  );
-}
-
-/**
- * Fig Leaf: a phase the record marks skipped is skipped. A record without any
- * mark, written before the record carried it, infers a skip where the engine
- * admits one and the room killed none of the phase's rolled enemies, reported
- * as an assumption.
- */
+/** Fig Leaf: a phase the record marks skipped is skipped; an unmarked phase is not. */
 function importFigLeafSkip(
   context: RunImportContext,
   phase: EncounterPhaseAddress,
@@ -351,34 +310,17 @@ function importFigLeafSkip(
   );
   if (support === undefined) return;
   context.used.add(key);
-  let marked = recordsSkips.get(context);
-  if (marked === undefined) {
-    marked = context.wholeRecord.rooms.some((room) =>
-      roomEncounters(room).some((entry) => entry.skipped === true),
-    );
-    recordsSkips.set(context, marked);
-  }
-  const exact = encounter.skipped === true;
-  if (
-    !exact &&
-    (marked || !support.supported || !rolledWithoutKills(context, encounter, roomIndex))
-  )
-    return;
+  if (encounter.skipped !== true) return;
   // A skip at a room's first phase marks every later phase too; the first phase owns it.
   const phases = context.roomOf(roomIndex).room.encounters;
-  if (exact && phases.slice(0, phases.indexOf(encounter)).some((entry) => entry.skipped === true))
-    return;
+  if (phases.slice(0, phases.indexOf(encounter)).some((entry) => entry.skipped === true)) return;
   const command: ProjectCommand = { kind: 'ReplaceFigLeafSkip', phase, value: true };
-  const record = { roomIndex, visit: 0 };
   if (!support.supported || !context.applyValid(command))
-    context.note({ area: 'encounter', reason: 'refused', address: phase, record });
-  else if (!exact)
     context.note({
       area: 'encounter',
-      reason: 'assumption',
+      reason: 'refused',
       address: phase,
-      applied: command,
-      record,
+      record: { roomIndex, visit: 0 },
     });
 }
 
