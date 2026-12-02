@@ -8,9 +8,15 @@ settings.FILE_NAME = "settings.json"
 settings.TEMP_FILE_NAME = "settings.json.tmp"
 settings.MAX_BYTES = 1024
 settings.FORMAT = "run-planner-settings"
-settings.FORMAT_VERSION = 1
+-- Both sides write version 2; version 1 files, from before verbGuard, read with it off.
+settings.FORMAT_VERSION = 2
 -- The options in file order; each is a boolean, off when the file is missing or invalid.
-settings.OPTIONS = { "showRoomGuide", "highlightPlannedChoices", "snapMode" }
+settings.OPTIONS = { "showRoomGuide", "highlightPlannedChoices", "snapMode", "verbGuard" }
+-- The options each accepted version holds, exactly.
+local VERSION_OPTIONS = {
+    [1] = { "showRoomGuide", "highlightPlannedChoices", "snapMode" },
+    [2] = settings.OPTIONS,
+}
 -- Reads of current() reuse the last values for up to this long, in wall-clock
 -- seconds; os.time counts whole seconds, so a reread follows within this long.
 settings.REFRESH_SECONDS = 1
@@ -44,15 +50,19 @@ function settings.decode(raw)
     end
     if value.format ~= settings.FORMAT then return nil, "format must be " .. settings.FORMAT end
     -- Lua numbers cannot tell 1 from 1.0 or 1e0, so the raw token is checked too.
-    if value.formatVersion ~= settings.FORMAT_VERSION
-        or raw:match('"formatVersion"%s*:%s*([^%s,}]*)') ~= "1" then
-        return nil, "formatVersion must be 1"
+    local version = VERSION_OPTIONS[value.formatVersion] and value.formatVersion or nil
+    if version == nil or raw:match('"formatVersion"%s*:%s*([^%s,}]*)') ~= tostring(version) then
+        return nil, "formatVersion must be 1 or 2"
     end
-    local values = {}
-    for _, option in ipairs(settings.OPTIONS) do
+    local values, held = settings.defaults(), 0
+    for _, option in ipairs(VERSION_OPTIONS[version]) do
         if type(value[option]) ~= "boolean" then return nil, option .. " must be true or false" end
-        values[option] = value[option]
+        values[option], held = value[option], held + 1
     end
+    for key in pairs(value) do
+        if key ~= "format" and key ~= "formatVersion" then held = held - 1 end
+    end
+    if held ~= 0 then return nil, "formatVersion " .. version .. " holds exactly its options" end
     return values
 end
 

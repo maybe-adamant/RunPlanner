@@ -90,7 +90,8 @@ export interface GameTargetInspection {
 }
 
 /** The game module options the player sets in the game or here. */
-export type GameSettingOption = 'showRoomGuide' | 'highlightPlannedChoices' | 'snapMode';
+export type GameSettingOption =
+  'showRoomGuide' | 'highlightPlannedChoices' | 'snapMode' | 'verbGuard';
 
 export type GameSettings = { readonly [Option in GameSettingOption]: boolean };
 

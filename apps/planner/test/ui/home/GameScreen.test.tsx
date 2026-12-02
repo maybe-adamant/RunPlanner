@@ -712,7 +712,12 @@ describe('Game screen', () => {
         inspection: {
           settings: {
             state: 'present',
-            settings: { showRoomGuide: false, highlightPlannedChoices: true, snapMode },
+            settings: {
+              showRoomGuide: false,
+              highlightPlannedChoices: true,
+              snapMode,
+              verbGuard: false,
+            },
           },
         },
       });
@@ -751,7 +756,12 @@ describe('Game screen', () => {
         inspection: {
           settings: {
             state: 'present',
-            settings: { showRoomGuide: true, highlightPlannedChoices: false, snapMode: false },
+            settings: {
+              showRoomGuide: true,
+              highlightPlannedChoices: false,
+              snapMode: false,
+              verbGuard: false,
+            },
           },
         },
       }),

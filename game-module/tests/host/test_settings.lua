@@ -6,7 +6,7 @@ local settings = require("mods.host.settings")
 TestSettings = {}
 
 local pathApi = { combine = function(root, file) return root .. "/" .. file end }
-local ALL_OFF = { showRoomGuide = false, highlightPlannedChoices = false, snapMode = false }
+local ALL_OFF = { showRoomGuide = false, highlightPlannedChoices = false, snapMode = false, verbGuard = false }
 
 local function temporaryDirectory()
     local path = os.tmpname()
@@ -53,29 +53,56 @@ function TestSettings:tearDown()
     lfs.rmdir(self.root)
 end
 
+local V1 = '{"format":"run-planner-settings","formatVersion":1,'
+local V2 = '{"format":"run-planner-settings","formatVersion":2,'
+
 function TestSettings.testEncodeIsCanonicalAndDecodeAcceptsOnlyTheExactContract()
-    local values = { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true }
+    local values = { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true, verbGuard = true }
     local encoded = settings.encode(values)
-    lu.assertEquals(encoded, '{"format":"run-planner-settings","formatVersion":1,'
-        .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true}')
+    lu.assertEquals(encoded, V2 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true,"verbGuard":true}')
     lu.assertEquals(settings.decode(encoded), values)
-    lu.assertEquals(settings.decode(' { "snapMode": false, "highlightPlannedChoices": false, "showRoomGuide": false,'
-        .. ' "formatVersion": 1, "format": "run-planner-settings" }\n'), ALL_OFF)
-    lu.assertError(settings.encode, { showRoomGuide = true })
+    lu.assertEquals(settings.decode(' { "verbGuard": false, "snapMode": false, "highlightPlannedChoices": false,'
+        .. ' "showRoomGuide": false, "formatVersion": 2, "format": "run-planner-settings" }\n'), ALL_OFF)
+    lu.assertError(settings.encode, { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true })
     for _, raw in ipairs({
         "",
         "[]",
-        '{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false}',
-        '{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":1,"highlightPlannedChoices":false,"snapMode":false}',
-        '{"format":"run-planner-settings","formatVersion":1.0,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}',
-        '{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}',
-        '{"format":"other","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}',
-        '{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,'
-            .. '"snapMode":false,"extra":true}',
+        V2 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}',
+        V2 .. '"showRoomGuide":1,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}',
+        V2 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":null}',
+        '{"format":"run-planner-settings","formatVersion":2.0,"showRoomGuide":true,"highlightPlannedChoices":false,'
+            .. '"snapMode":false,"verbGuard":false}',
+        '{"format":"run-planner-settings","formatVersion":3,"showRoomGuide":true,"highlightPlannedChoices":false,'
+            .. '"snapMode":false,"verbGuard":false}',
+        '{"format":"other","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,'
+            .. '"verbGuard":false}',
+        V2 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false,"extra":true}',
         string.rep(" ", settings.MAX_BYTES + 1),
     }) do
         lu.assertNil(settings.decode(raw), raw)
     end
+end
+
+-- A version 1 file, from before verbGuard, holds exactly the first three options.
+function TestSettings.testVersionOneReadsWithTheGuardOff()
+    lu.assertEquals(settings.decode(V1 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true}'),
+        { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true, verbGuard = false })
+    for _, raw in ipairs({
+        V1 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}',
+        V1 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":null}',
+        V1 .. '"showRoomGuide":true,"highlightPlannedChoices":false}',
+        '{"format":"run-planner-settings","formatVersion":1.0,"showRoomGuide":true,"highlightPlannedChoices":false,'
+            .. '"snapMode":false}',
+    }) do
+        lu.assertNil(settings.decode(raw), raw)
+    end
+end
+
+function TestSettings:testWritingOverAVersionOneFileWritesVersionTwo()
+    publish(self.path, V1 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}')
+    lu.assertTrue(self.store.write("verbGuard", true))
+    lu.assertEquals(contents(self.path),
+        V2 .. '"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":true}')
 end
 
 function TestSettings:testMissingAndInvalidFilesMeanEveryOptionOffAndAreLeftAsFound()
@@ -92,10 +119,11 @@ function TestSettings:testMissingAndInvalidFilesMeanEveryOptionOffAndAreLeftAsFo
 end
 
 function TestSettings:testWritingOneOptionKeepsTheOthersAsTheFileHoldsThem()
-    publish(self.path, settings.encode({ showRoomGuide = false, highlightPlannedChoices = true, snapMode = false }))
+    publish(self.path, settings.encode({ showRoomGuide = false, highlightPlannedChoices = true, snapMode = false,
+        verbGuard = true }))
     lu.assertTrue(self.store.write("snapMode", true))
     lu.assertEquals(settings.decode(contents(self.path)),
-        { showRoomGuide = false, highlightPlannedChoices = true, snapMode = true })
+        { showRoomGuide = false, highlightPlannedChoices = true, snapMode = true, verbGuard = true })
     lu.assertEquals(entries(self.root), { "settings.json" })
     lu.assertTrue(self.store.enabled("snapMode"))
     lu.assertEquals(self.logs, { "[RunPlanner] settings set snapMode=true" })
@@ -105,7 +133,8 @@ end
 
 function TestSettings:testCurrentRereadsTheFileOnceItsValuesAreARefreshIntervalOld()
     lu.assertFalse(self.store.enabled("showRoomGuide"))
-    publish(self.path, settings.encode({ showRoomGuide = true, highlightPlannedChoices = false, snapMode = false }))
+    publish(self.path, settings.encode({ showRoomGuide = true, highlightPlannedChoices = false, snapMode = false,
+        verbGuard = false }))
     self.now = settings.REFRESH_SECONDS / 2
     lu.assertFalse(self.store.enabled("showRoomGuide"))
     self.now = settings.REFRESH_SECONDS
@@ -143,7 +172,7 @@ function TestSettings:testAnAbsentFileIsSeededOnceFromTheOldModpackLibTicks()
     publish(legacy, LEGACY)
     lu.assertTrue(self.store.seedFromLegacy(legacy))
     lu.assertEquals(settings.decode(contents(self.path)),
-        { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true })
+        { showRoomGuide = true, highlightPlannedChoices = false, snapMode = true, verbGuard = false })
     lu.assertEquals(self.logs, { "[RunPlanner] settings seeded from ModpackLib config" })
     -- The written file marks the move done; later changes in the old file are ignored.
     publish(legacy, LEGACY:gsub("SnapMode = true", "SnapMode = false"))

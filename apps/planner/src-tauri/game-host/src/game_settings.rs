@@ -33,6 +33,7 @@ pub struct GameSettings {
     pub show_room_guide: bool,
     pub highlight_planned_choices: bool,
     pub snap_mode: bool,
+    pub verb_guard: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +42,7 @@ pub enum GameSettingOption {
     ShowRoomGuide,
     HighlightPlannedChoices,
     SnapMode,
+    VerbGuard,
 }
 
 impl GameSettings {
@@ -49,6 +51,7 @@ impl GameSettings {
             GameSettingOption::ShowRoomGuide => self.show_room_guide = enabled,
             GameSettingOption::HighlightPlannedChoices => self.highlight_planned_choices = enabled,
             GameSettingOption::SnapMode => self.snap_mode = enabled,
+            GameSettingOption::VerbGuard => self.verb_guard = enabled,
         }
         self
     }
@@ -82,16 +85,20 @@ struct SettingsFile {
     show_room_guide: bool,
     highlight_planned_choices: bool,
     snap_mode: bool,
+    // Absent from version 1, which predates it; required by version 2.
+    verb_guard: Option<bool>,
 }
 
 /// Decodes `settings.json` exactly as the game module does: an object with the format, a
-/// literal `formatVersion` integer token of 1 and the three booleans, and nothing else.
+/// literal `formatVersion` integer token and that version's booleans, and nothing else.
+/// Version 1, from before `verbGuard`, holds the first three options and reads it as off;
+/// version 2 holds all four.
 pub fn decode_settings(bytes: &[u8]) -> Option<GameSettings> {
     if bytes.len() > MAX_SETTINGS_BYTES {
         return None;
     }
     // The derived visitor also accepts an array, which the module does not.
-    let Ok(Value::Object(_)) = serde_json::from_slice::<Value>(bytes) else {
+    let Ok(Value::Object(object)) = serde_json::from_slice::<Value>(bytes) else {
         return None;
     };
     let file = serde_json::from_slice::<SettingsFile>(bytes).ok()?;
@@ -99,20 +106,28 @@ pub fn decode_settings(bytes: &[u8]) -> Option<GameSettings> {
     let literal_version = std::str::from_utf8(bytes)
         .ok()?
         .contains("\"formatVersion\"");
-    (literal_version && file.format == SETTINGS_FORMAT && file.format_version == 1).then_some(
-        GameSettings {
-            show_room_guide: file.show_room_guide,
-            highlight_planned_choices: file.highlight_planned_choices,
-            snap_mode: file.snap_mode,
-        },
-    )
+    // A `null` verbGuard deserializes as absent, so the key itself decides.
+    let verb_guard = match (file.format_version, object.contains_key("verbGuard")) {
+        (1, false) => false,
+        (2, true) => file.verb_guard?,
+        _ => return None,
+    };
+    (literal_version && file.format == SETTINGS_FORMAT).then_some(GameSettings {
+        show_room_guide: file.show_room_guide,
+        highlight_planned_choices: file.highlight_planned_choices,
+        snap_mode: file.snap_mode,
+        verb_guard,
+    })
 }
 
-/// The compact form both sides write, options in file order.
+/// The compact form both sides write, always version 2, options in file order.
 pub fn encode_settings(settings: GameSettings) -> String {
     format!(
-        r#"{{"format":"{SETTINGS_FORMAT}","formatVersion":1,"showRoomGuide":{},"highlightPlannedChoices":{},"snapMode":{}}}"#,
-        settings.show_room_guide, settings.highlight_planned_choices, settings.snap_mode
+        r#"{{"format":"{SETTINGS_FORMAT}","formatVersion":2,"showRoomGuide":{},"highlightPlannedChoices":{},"snapMode":{},"verbGuard":{}}}"#,
+        settings.show_room_guide,
+        settings.highlight_planned_choices,
+        settings.snap_mode,
+        settings.verb_guard
     )
 }
 
@@ -309,6 +324,7 @@ mod tests {
         show_room_guide: false,
         highlight_planned_choices: false,
         snap_mode: false,
+        verb_guard: false,
     };
 
     fn settings_file(target: &ResolvedTarget) -> PathBuf {
@@ -325,29 +341,31 @@ mod tests {
             show_room_guide: true,
             highlight_planned_choices: false,
             snap_mode: true,
+            verb_guard: true,
         };
         let encoded = encode_settings(settings);
         assert_eq!(
             encoded,
-            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true}"#
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true,"verbGuard":true}"#
         );
         assert_eq!(decode_settings(encoded.as_bytes()), Some(settings));
         assert_eq!(
             decode_settings(
-                br#" { "snapMode": false, "highlightPlannedChoices": false, "showRoomGuide": false, "formatVersion": 1, "format": "run-planner-settings" }"#
+                br#" { "verbGuard": false, "snapMode": false, "highlightPlannedChoices": false, "showRoomGuide": false, "formatVersion": 2, "format": "run-planner-settings" }"#
             ),
             Some(ALL_OFF)
         );
         for refused in [
             "",
             "[]",
-            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false}"#,
-            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":1,"highlightPlannedChoices":false,"snapMode":false}"#,
-            r#"{"format":"run-planner-settings","formatVersion":1.0,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
             r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
-            r#"{"format":"other","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
-            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"extra":true}"#,
-            r#"{"format":"run-planner-settings","format\u0056ersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":1,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":null}"#,
+            r#"{"format":"run-planner-settings","formatVersion":2.0,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":3,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
+            r#"{"format":"other","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false,"extra":true}"#,
+            r#"{"format":"run-planner-settings","format\u0056ersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
         ] {
             assert_eq!(decode_settings(refused.as_bytes()), None, "{refused}");
         }
@@ -355,6 +373,29 @@ mod tests {
             decode_settings(" ".repeat(MAX_SETTINGS_BYTES + 1).as_bytes()),
             None
         );
+    }
+
+    #[test]
+    fn a_version_one_file_holds_the_first_three_options_and_reads_the_guard_off() {
+        assert_eq!(
+            decode_settings(
+                br#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":true}"#
+            ),
+            Some(GameSettings {
+                show_room_guide: true,
+                highlight_planned_choices: false,
+                snap_mode: true,
+                verb_guard: false,
+            })
+        );
+        for refused in [
+            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":null}"#,
+            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false}"#,
+            r#"{"format":"run-planner-settings","formatVersion":1.0,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
+        ] {
+            assert_eq!(decode_settings(refused.as_bytes()), None, "{refused}");
+        }
     }
 
     #[test]
@@ -410,7 +451,7 @@ mod tests {
         );
         assert_eq!(
             fs::read_to_string(&path).unwrap(),
-            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":true,"snapMode":false}"#
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":true,"snapMode":false,"verbGuard":false}"#
         );
         let names: Vec<String> = fs::read_dir(path.parent().unwrap())
             .unwrap()
@@ -419,6 +460,17 @@ mod tests {
         assert!(
             names.iter().all(|name| !name.ends_with(".tmp")),
             "{names:?}"
+        );
+        // A version 1 file is rewritten as version 2.
+        fs::write(
+            &path,
+            r#"{"format":"run-planner-settings","formatVersion":1,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false}"#,
+        )
+        .unwrap();
+        set_game_setting(&config, &package, GameSettingOption::VerbGuard, true);
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            r#"{"format":"run-planner-settings","formatVersion":2,"showRoomGuide":true,"highlightPlannedChoices":false,"snapMode":false,"verbGuard":true}"#
         );
         // An invalid file counts as every option off.
         fs::write(&path, "stale").unwrap();
@@ -496,6 +548,7 @@ mod tests {
             show_room_guide: true,
             highlight_planned_choices: true,
             snap_mode: false,
+            verb_guard: false,
         };
         assert_eq!(
             inspect_settings(&target),

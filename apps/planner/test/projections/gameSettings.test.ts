@@ -14,7 +14,12 @@ describe('Game settings projection', () => {
       inspection: {
         settings: {
           state: 'present',
-          settings: { showRoomGuide: true, highlightPlannedChoices: false, snapMode: true },
+          settings: {
+            showRoomGuide: true,
+            highlightPlannedChoices: false,
+            snapMode: true,
+            verbGuard: false,
+          },
         },
       },
     });

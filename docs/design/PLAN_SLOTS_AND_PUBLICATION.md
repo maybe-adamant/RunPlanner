@@ -73,29 +73,32 @@ missing.
 
 ### Options
 
-`settings.json` holds the three options the module's window and the Game tab
+`settings.json` holds the four options the module's window and the Game tab
 both offer:
 
 ```json
 {
   "format": "run-planner-settings",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "showRoomGuide": false,
   "highlightPlannedChoices": false,
-  "snapMode": false
+  "snapMode": false,
+  "verbGuard": false
 }
 ```
 
-- Both sides decode strictly: exactly these five keys, the three options
-  booleans, `formatVersion` the literal integer 1, and at most 1 KiB. Both
-  write the compact form in this key order, atomically as the active slot is
-  written. The planner reads a missing file once more after a short pause while
+- Both sides decode strictly: exactly these six keys, the four options
+  booleans, `formatVersion` the literal integer 2, and at most 1 KiB. A
+  version 1 file, from before `verbGuard`, is accepted with exactly the other
+  five keys and reads `verbGuard` as off. Both always write version 2 in the
+  compact form in this key order, atomically as the active slot is written. The planner reads a missing file once more after a short pause while
   the module's temporary file is beside it, so a change the module is landing
   is not taken for a missing file.
 - A missing or invalid file means every option off; neither side rewrites it
   until the player changes an option, except once: when the module loads and
   finds no file, it seeds one from the options' earlier ModpackLib `.cfg`
-  values, if any are there, and never reads them again. While the file is
+  values, if any are there (`verbGuard` has none and seeds off), and never
+  reads them again. While the file is
   missing, the planner reads those `.cfg` values the same way, read-only and
   under the same link and containment rules as the plan slots, to show them and
   to keep them in its first write; once the file exists, neither side reads the
@@ -106,8 +109,8 @@ both offer:
   option the other side changed is kept; otherwise the last writer wins.
 - The module rereads the file at most once a second, and at once when its
   window opens, so a change made in the planner reaches a running game within
-  about a second: the guide and highlights follow it at once, and snap mode at
-  the next room exit. The planner reads it with the slot facts. Changing an
+  about a second: the guide, highlights and verb guard follow it at once, and
+  snap mode at the next room exit. The planner reads it with the slot facts. Changing an
   option needs only an established target, as choosing a slot does, and works
   before the module is installed.
 
