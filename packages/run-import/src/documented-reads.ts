@@ -19,7 +19,7 @@ export class RoomFenceViolation extends Error {
 
 /**
  * The record rooms a turn reads. A room is solved from its own facts and its
- * exit observation; beyond them a turn reads only the documented pairs, the
+ * exit observation; beyond them a turn reads only the documented pair, the
  * named earlier reads and the named look-aheads below, each for the need its
  * comment states. Answerers reach the record only through these reads.
  */
@@ -31,7 +31,7 @@ export class DocumentedReads {
     private readonly turn: () => number,
   ) {}
 
-  /** A record room the turn reads whole: its own room or a documented pair. */
+  /** A record room the turn reads whole: its own room or its documented pair. */
   room(index: number): RoomView {
     if (!this.readable(index)) throw new RoomFenceViolation(index, this.turn());
     return this.view.room(index);
@@ -49,12 +49,11 @@ export class DocumentedReads {
   }
 
   /**
-   * The documented pairs. A Hub board stay reads the main room it sends to,
-   * its exit, whole: the board's question is where to go next. A Hub main
-   * room's visits read its stay whole, its side rooms and its return, from
-   * the board that sent it to the board it returns to: where to go next lives
-   * on the main room's occurrence, so its side rooms answer its questions. A
-   * side room reads only its own room.
+   * The documented pair. A Hub main room's visits read its stay whole, its
+   * side rooms and its return, from the board that sent it to the board it
+   * returns to: where to go next lives on the main room's occurrence, so its
+   * side rooms answer its questions. A side room and a board stay read only
+   * their own room.
    */
   private readable(index: number): boolean {
     const turn = this.turn();
@@ -62,7 +61,7 @@ export class DocumentedReads {
     const biomeKey = this.occurrences.biomeOfRoom[turn]!;
     if (this.occurrences.biomeOfRoom[index] !== biomeKey) return false;
     const boards = this.occurrences.boardVisits(biomeKey);
-    if (boards.includes(turn)) return index === turn + 1 && this.mainRoom(index);
+    if (boards.includes(turn)) return false;
     const sentFrom = boards.filter((board) => board < turn).at(-1);
     if (
       sentFrom === undefined ||

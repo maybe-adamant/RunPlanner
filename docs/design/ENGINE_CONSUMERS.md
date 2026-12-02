@@ -72,11 +72,11 @@ A room is solved from its own facts and its exit observation: its record
 room and entry state, and the next room's name, reward, Fields cages and
 entry save. The run's identity, route, loadout, history and outcome are every
 room's. What a room holds from earlier rooms, such as its Spell tree, is the
-plan's run state there, never an earlier room's save. Two pairs read further,
-because one room's questions are answered by the other's facts:
+plan's run state there, never an earlier room's save. A Hub board stay is
+solved the same way: its question is where to go next, which its exit
+answers. One pair reads further, because the main room's questions are
+answered by its side rooms' facts:
 
-- **A Hub board stay and the main room it sends to.** The board's question
-  is where to go next, which its exit answers.
 - **A Hub main room and its side rooms.** Where to go next lives on the main
   room's occurrence, so its visits read its stay, from the board that sent it
   to the board it returns to, or to the record's end when the run ends in it:

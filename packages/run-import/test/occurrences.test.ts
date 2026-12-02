@@ -56,14 +56,16 @@ describe('record occurrences of an Ephyra Hub', () => {
     expect(occurrences.boardVisits('N')).toEqual([2, 6]);
   });
 
-  it("reads only through a board stay's exit at its turn, and the main room's stay at the main room's", () => {
+  it("reads only a board stay's own room at its turn, and the main room's stay at the main room's", () => {
     const occurrences = new RecordOccurrences(catalog, record);
     occurrences.bindEngineOccurrences(renamed());
     let turn = 2;
     const reads = new DocumentedReads(catalog, new RecordView(record), occurrences, () => turn);
     const visits = (occurrenceId: string) => reads.visits(occurrenceId).map((view) => view.index);
-    expect(visits('N-main')).toEqual([3]);
+    // The board reads its exit's name and reward from its own exit view, never the main room.
+    expect(visits('N-main')).toEqual([]);
     expect(visits('N-side')).toEqual([]);
+    expect(() => reads.room(3)).toThrow(RoomFenceViolation);
     expect(() => reads.room(4)).toThrow(RoomFenceViolation);
     turn = 3;
     expect(visits('N-main')).toEqual([3, 5]);

@@ -135,7 +135,7 @@ export interface RunImportContext {
   readonly runFacts: RunFacts;
   /**
    * The facts of a record room the turn reads whole: its own room, or one of
-   * the documented pairs (`DocumentedReads`); any other room throws.
+   * the documented pair (`DocumentedReads`); any other room throws.
    */
   readonly roomOf: (roomIndex: number) => RoomView;
   /** The facts of the record room whose turn it is. */
@@ -146,7 +146,7 @@ export interface RunImportContext {
    * rooms' returns, are among them: its room search composes all of them.
    */
   readonly visitRooms: (occurrenceId: string) => readonly RoomView[];
-  /** The named reads past the turn's own room, its exit and the documented pairs. */
+  /** The named reads past the turn's own room, its exit and the documented pair. */
   readonly documented: DocumentedReads;
   readonly occurrences: RecordOccurrences;
   readonly assembly: () => ProjectEvaluationAssembly;
