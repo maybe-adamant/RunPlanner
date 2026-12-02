@@ -109,7 +109,7 @@ function withoutIllegalRows(
 
 /**
  * Each held trait's rarity as the record observes it as room `roomIndex` is
- * left: its next entry save, or else its trait changes folded from the start.
+ * left: its next entry save, or else its own entry save with its trait changes.
  */
 function recordedRarities(
   context: RunImportContext,
@@ -123,16 +123,18 @@ function recordedRarities(
         row.rarity === undefined ? [] : [[name, row.rarity] as const],
       ),
     );
-  const rarities = new Map<string, string>();
-  for (let index = 0; index <= roomIndex; index += 1) {
-    const room = index === roomIndex ? facts.room : facts.earlier(index)!;
-    for (const trait of room.traits.acquired)
-      if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
-    // An upgrade follows the acquisition it raises.
-    for (const upgrade of room.traits.upgraded)
-      if (upgrade.to.rarity !== undefined) rarities.set(upgrade.name, upgrade.to.rarity);
-    for (const name of room.traits.removed) rarities.delete(name);
-  }
+  const rarities = new Map(
+    [...facts.entryState.traits].flatMap(([name, row]) =>
+      row.rarity === undefined ? [] : [[name, row.rarity] as const],
+    ),
+  );
+  const { room } = facts;
+  for (const trait of room.traits.acquired)
+    if (trait.rarity !== undefined) rarities.set(trait.name, trait.rarity);
+  // An upgrade follows the acquisition it raises.
+  for (const upgrade of room.traits.upgraded)
+    if (upgrade.to.rarity !== undefined) rarities.set(upgrade.name, upgrade.to.rarity);
+  for (const name of room.traits.removed) rarities.delete(name);
   return rarities;
 }
 

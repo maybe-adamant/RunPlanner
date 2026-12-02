@@ -500,7 +500,7 @@ export function importRerolls(context: RunImportContext): void {
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const { hub, stay } = hubStay;
-  const hubVisits = context.occurrences.visitsOf(context.occurrences.occurrenceOf(roomIndex));
+  const hubVisits = context.occurrences.boardVisits(biomeKey);
   const targets = hubPressTargets(context, biome, hub, stay);
   const record = { roomIndex, visit: 0 };
   const unsupported = (count: number) => {

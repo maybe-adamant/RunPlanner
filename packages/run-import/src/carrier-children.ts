@@ -541,22 +541,21 @@ function stoneResiduals(
   });
 }
 
-/** The keepsake held at `worldTime` in a record room: the latest swap that preceded it. */
+/** The keepsake held at `worldTime` in a record room: its entry save's, or the room's swap that preceded it. */
 function keepsakeHeldAt(
   context: RunImportContext,
   roomIndex: number,
   worldTime: number,
 ): string | undefined {
-  let held = context.runFacts.loadout.keepsake?.name;
-  const facts = context.roomOf(roomIndex);
-  for (let index = 0; index <= roomIndex; index += 1) {
-    const room = index === roomIndex ? facts.room : facts.earlier(index)!;
-    const swap = room.keepsakeSwap;
-    if (swap === undefined) continue;
-    const swappedAt = room.traits.acquired.find((trait) => trait.name === swap.to)?.worldTime;
-    if (index < roomIndex || swappedAt === undefined || swappedAt <= worldTime) held = swap.to;
-  }
-  return held;
+  const { room, entryState } = context.roomOf(roomIndex);
+  const swap = room.keepsakeSwap;
+  const swappedAt =
+    swap === undefined
+      ? undefined
+      : room.traits.acquired.find((trait) => trait.name === swap.to)?.worldTime;
+  return swap !== undefined && (swappedAt === undefined || swappedAt <= worldTime)
+    ? swap.to
+    : entryState.keepsake;
 }
 
 /** The offer a child finding belongs to. */

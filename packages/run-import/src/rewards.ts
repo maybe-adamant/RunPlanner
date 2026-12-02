@@ -45,11 +45,9 @@ export function recordedRoomOffer(
     if (firstBoard !== undefined)
       return devotionByPick(context, firstBoard.offer, undefined, firstBoard.roomIndex);
     // A room entered without collecting keeps the offer its door showed.
-    const facts = context.roomOf(index);
-    const source = facts.earlier(index - 1);
     const offer =
-      recordedOffer(context.catalog, facts.room.reward) ??
-      (source === undefined
+      recordedOffer(context.catalog, context.roomOf(index).room.reward) ??
+      (index === 0
         ? undefined
         : recordedOffer(context.catalog, takenDoor(context, index - 1)?.reward));
     return offer === undefined ? undefined : devotionByPick(context, offer, index);
@@ -77,15 +75,14 @@ function firstBoardOffer(
 ): { readonly offer: ResolvedRewardOffer; readonly roomIndex: number } | undefined {
   const biomeKey = context.occurrences.biomeOfRoom[enteredIndex];
   const hub = context.catalog.biomeLayouts.byKey[biomeKey ?? '']?.progression;
-  const entered = context.roomOf(enteredIndex);
-  if (hub?.kind !== 'hub' || entered.earlier(enteredIndex - 1)?.name !== hub.restoreRoomGameName)
-    return undefined;
-  const slot = hub.slots.find((candidate) => candidate.roomGameName === entered.room.name);
-  // The biome's first board is never after the one the room was entered from.
-  const boardIndex = context.occurrences.biomeOfRoom.findIndex(
-    (key, index) => key === biomeKey && entered.earlier(index)!.name === hub.restoreRoomGameName,
+  const boards = context.occurrences.boardVisits(biomeKey ?? '');
+  if (hub?.kind !== 'hub' || !boards.includes(enteredIndex - 1)) return undefined;
+  const slot = hub.slots.find(
+    (candidate) => candidate.roomGameName === context.roomOf(enteredIndex).room.name,
   );
-  if (slot === undefined || boardIndex < 0 || boardIndex === enteredIndex - 1) return undefined;
+  // The biome's first board is never after the one the room was entered from.
+  const boardIndex = boards[0]!;
+  if (slot === undefined || boardIndex === enteredIndex - 1) return undefined;
   const doorOffer = (roomIndex: number) =>
     recordedOffer(
       context.catalog,
@@ -118,9 +115,9 @@ function sideRoomDoor(
       const door = context.catalog.rooms.byKey[source?.gameName ?? '']?.localChildren
         .flatMap((child) => (child.kind === 'fixedRoomSlots' ? child.slots : []))
         .find((slot) => slot.slotKey === slotKey)?.physicalDoorId;
-      const roomIndex = context.occurrences
-        .visitsOf(decision.sourceOccurrenceId)
-        .find((index) => context.roomOf(index).room.doors.some((entry) => entry.door === door));
+      const roomIndex = context
+        .visitRooms(decision.sourceOccurrenceId)
+        .find((visit) => visit.room.doors.some((entry) => entry.door === door))?.index;
       return door === undefined || roomIndex === undefined ? undefined : { roomIndex, door };
     }
   }

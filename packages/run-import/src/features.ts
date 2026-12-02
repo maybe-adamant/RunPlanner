@@ -554,14 +554,13 @@ function answerEmbryoTransformation(
   context: RunImportContext,
   outcome: Origin<'transcendentEmbryoOutcome'>,
 ): boolean {
-  const swaps = context.occurrences.visitsOf(outcome.owner.occurrenceId).flatMap((index) =>
-    context
-      .roomOf(index)
-      .room.traits.acquired.filter(
-        (trait) => trait.fromChaosKeepsake === true && isBlessing(context, trait.name),
-      )
-      .map((acquisition) => ({ index, blessing: acquisition.name, acquisition })),
-  );
+  const swaps = context
+    .visitRooms(outcome.owner.occurrenceId)
+    .flatMap(({ index, room }) =>
+      room.traits.acquired
+        .filter((trait) => trait.fromChaosKeepsake === true && isBlessing(context, trait.name))
+        .map((acquisition) => ({ index, blessing: acquisition.name, acquisition })),
+    );
   const swap = swaps.length === 1 ? swaps[0] : undefined;
   if (swap === undefined) return false;
   const evaluation = context
