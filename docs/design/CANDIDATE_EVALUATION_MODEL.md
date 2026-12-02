@@ -622,6 +622,13 @@ capability:
 - Append from Gold is the inverse structural transition. Gold has no separate
   activation rule in the editor.
 
+A start is a screen before its pick, yet complete assessment judges it with a
+selected row. Its findings therefore mark those that judge the selected row's
+own outcome: the selection itself, the selected targeted acquisition's target
+and a Chaos offer's selected pair. A consumer showing a screen before its pick
+withholds exactly the marked ones; row, generation, composition and
+earlier-screen findings are never marked.
+
 Complete assessment still controls Save support. Invalid cardinality is
 repairable; it is not a reason to hide the controls that repair it. The
 generation authority supplies starting outcomes without becoming a UI domain.

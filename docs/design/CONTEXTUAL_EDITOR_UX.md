@@ -618,8 +618,8 @@ An unauthored trait-row or Chaos offer opens on a screen the engine draws at the
 generation odds, seeded by the offer's semantic address so the same offer opens
 on the same screen until the author saves one. The drawn screen holds no pick:
 Save waits until the author picks a row, the dialog says so quietly rather than
-as a finding, and findings about the selected row's own outcome stay withheld
-until that pick. Picking a Chaos option takes the blessing, rarity and values
+as a finding, and the findings the engine marks as the selected row's own
+outcome stay withheld until that pick. Picking a Chaos option takes the blessing, rarity and values
 the engine drew for that option while its curse is still the drawn one. Start
 over, present on every trait-row, Chaos and Gold draft, asks
 the engine for the offer's next draw and clears the pick; each draw is legal,

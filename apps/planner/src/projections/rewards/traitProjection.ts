@@ -153,45 +153,15 @@ function presentTraitCandidateReason(
 }
 
 /**
- * Adapt the engine's candidate artifact into option-level editor feedback.
- * The adapter only groups returned findings; it does not assess eligibility.
- */
-/** Engine finding codes that judge the selected row's own outcome rather than the screen. */
-const selectedOutcomeFindingCodes: ReadonlySet<string> = new Set([
-  'traitOfferSelectionUnavailable',
-  'targetedAcquisitionNoEligibleTarget',
-  'targetedAcquisitionTargetMissing',
-  'targetedAcquisitionTargetUnavailable',
-  'circeResolutionMissing',
-  'circeResolutionWrongCardinality',
-  'circeResolutionTargetUnavailable',
-  'circeOptionUnavailable',
-  'concaveStoneResultMissing',
-  'concaveStoneResultUnavailable',
-  'echoPomTargetMissing',
-  'echoPomNoTargetUnavailable',
-  'echoPomTargetUnavailable',
-  'echoLastRunBoonMissing',
-  'echoLastRunBoonOptionUnavailable',
-  'allTogetherResultMissing',
-  'allTogetherResultUnavailable',
-  'naturalSelectionResultMissing',
-  'naturalSelectionResultUnavailable',
-  'hexTalentTreeUnavailable',
-]);
-
-/**
  * The candidate as a screen with no row picked yet shows it: the engine judged a
- * placeholder pick, so its findings about the selected row's outcome are withheld.
+ * placeholder pick, so the findings it marks as the selected outcome's are withheld.
  */
 export function withoutSelectedOutcomeFindings(
   candidate: CandidateOptionProjection<AuthoredTraitOffer> | undefined,
 ): CandidateOptionProjection<AuthoredTraitOffer> | undefined {
   if (candidate?.evaluation.kind !== 'traitOffer') return candidate;
   const evaluation = candidate.evaluation;
-  const findings = evaluation.result.findings.filter(
-    (finding) => !selectedOutcomeFindingCodes.has(finding.code),
-  );
+  const findings = evaluation.result.findings.filter((finding) => !finding.selectedOutcome);
   if (findings.length === evaluation.result.findings.length) return candidate;
   return Object.freeze({
     ...candidate,
@@ -202,6 +172,10 @@ export function withoutSelectedOutcomeFindings(
   });
 }
 
+/**
+ * Adapt the engine's candidate artifact into option-level editor feedback.
+ * The adapter only groups returned findings; it does not assess eligibility.
+ */
 export function projectTraitOfferFeedback(
   offer: AuthoredTraitOffer,
   candidate: CandidateOptionProjection<AuthoredTraitOffer> | undefined,

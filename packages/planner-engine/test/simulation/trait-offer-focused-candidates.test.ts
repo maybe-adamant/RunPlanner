@@ -207,6 +207,63 @@ describe('focused trait offer candidates', () => {
     );
   });
 
+  it('marks only the findings that judge the selected outcome', () => {
+    const complete = (value: AuthoredTraitOffer) => {
+      const result = evaluateTraitOfferCandidate(
+        catalog,
+        project,
+        evaluation,
+        artifacts([reachedContext(historyWith('Apollo', 'ApolloWeaponBoon', 'Common'))]),
+        { kind: 'traitOffer', trait, value },
+      );
+      if (result.kind !== 'traitOffer') throw new Error('complete candidate was unavailable');
+      return result.result.findings.map((finding) => [
+        finding.code,
+        finding.selectedOutcome === true,
+      ]);
+    };
+    const options = Object.freeze([
+      { traitKey: 'BoonDecayBoon', rarity: 'Common' },
+      { traitKey: 'HeraWeaponBoon', rarity: 'Common' },
+      { traitKey: 'HeraSpecialBoon', rarity: 'Common' },
+    ]) as Extract<AuthoredTraitOffer, { kind: 'traits' }>['options'];
+    // Bridal Glow's missing target waits on its pick; a screen finding does not.
+    expect(complete(offer('Hera', options))).toContainEqual([
+      'targetedAcquisitionTargetMissing',
+      true,
+    ]);
+    expect(
+      complete(
+        offer(
+          'Apollo',
+          Object.freeze([
+            { traitKey: 'ApolloWeaponBoon', rarity: 'Common' },
+            { traitKey: 'ApolloSpecialBoon', rarity: 'Common' },
+            { traitKey: 'ApolloCastBoon', rarity: 'Common' },
+          ]) as Extract<AuthoredTraitOffer, { kind: 'traits' }>['options'],
+        ),
+      ),
+    ).toContainEqual(['alreadyEquipped', false]);
+    const barren = catalog.chaos.curses.values.find((curse) => curse.semanticTag === 'Barren')!;
+    const chaos = (curseKey: string): AuthoredTraitOffer =>
+      Object.freeze({
+        kind: 'chaos',
+        giverKey: 'Chaos',
+        curseOptions: Object.freeze([
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+          { curseKey, requirementCount: barren.duration.authoringDefault },
+        ]) as Extract<AuthoredTraitOffer, { kind: 'chaos' }>['curseOptions'],
+        selectedOptionKey: 'option1',
+        selectedCurseValues: Object.freeze({}),
+        blessingKey: 'ChaosWeaponBlessing',
+        rarity: 'Common',
+        blessingValues: Object.freeze({ weaponDamage: 1.35 }),
+      });
+    // Barren pairs Heroic: the selected pair's Common rarity waits on the pick.
+    expect(complete(chaos(barren.key))).toContainEqual(['rarityRollUnavailable', true]);
+  });
+
   it('isolates a focused option from sibling prerequisites while retaining its own failure', () => {
     const value = offer(
       'Aphrodite',

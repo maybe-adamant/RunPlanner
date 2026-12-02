@@ -110,7 +110,7 @@ describe('ordinary offer shell', () => {
     },
   );
 
-  it("withholds the selected row's outcome findings until a row is picked", async () => {
+  it('withholds the selected outcome findings the engine marks until a row is picked', async () => {
     const user = userEvent.setup();
     const application = createApplication();
     application.store.dispatch(authoredProjectReplaced(createGoldenFGHIProject()));
@@ -135,7 +135,7 @@ describe('ordinary offer shell', () => {
               persephoneLevelBonusMaximums: [],
               persephoneBaseLevels: [],
               jeweledPomLevels: [],
-              findings: [{ code: 'circeResolutionMissing' }],
+              findings: [{ code: 'targetedAcquisitionTargetMissing', selectedOutcome: true }],
             },
           },
         },
