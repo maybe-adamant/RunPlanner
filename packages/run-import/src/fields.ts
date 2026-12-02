@@ -430,7 +430,7 @@ export function countedCageOutcome(
   context: RunImportContext,
   occurrenceId: string,
 ): 'min' | 'max' | undefined {
-  const index = context.occurrences.visitsOf(occurrenceId)[0];
+  const index = context.occurrences.firstVisit(occurrenceId);
   if (index === undefined) return undefined;
   const { room, exit } = context.roomOf(index);
   const before = room.entry?.fieldsMaxDoorsRolled;
@@ -496,7 +496,7 @@ function answerCageOutcome(context: RunImportContext, decision: Origin<'exitDeci
           reason: 'assumption',
           address: decision,
           applied: command,
-          record: record(context.occurrences.visitsOf(decision.source.occurrenceId)[0]!),
+          record: record(context.occurrences.firstVisit(decision.source.occurrenceId)!),
         });
       return true;
     }

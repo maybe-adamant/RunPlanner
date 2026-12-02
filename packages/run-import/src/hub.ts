@@ -317,8 +317,8 @@ export function importSideRoomVisits(context: RunImportContext): void {
             address: slot,
             record: {
               roomIndex:
-                context.occurrences.visitsOf(target.occurrenceId)[0] ??
-                context.occurrences.visitsOf(decision.sourceOccurrenceId)[0]!,
+                context.occurrences.firstVisit(target.occurrenceId) ??
+                context.occurrences.firstVisit(decision.sourceOccurrenceId)!,
               visit: 0,
             },
           });
@@ -356,7 +356,7 @@ export function importSideRoomVisits(context: RunImportContext): void {
           area: 'hub',
           reason: 'refused',
           address: order,
-          record: { roomIndex: context.occurrences.visitsOf(entered[0]!)[0]!, visit: 0 },
+          record: { roomIndex: context.occurrences.firstVisit(entered[0]!)!, visit: 0 },
         });
     }
   }
@@ -372,7 +372,7 @@ export function importPhantomExits(context: RunImportContext): void {
   for (const biome of project.route.biomes) {
     for (const occurrence of biome.topology?.occurrences ?? []) {
       const current = occurrence.phantomExit;
-      const firstVisit = context.occurrences.visitsOf(occurrence.occurrenceId)[0];
+      const firstVisit = context.occurrences.firstVisit(occurrence.occurrenceId);
       const used = `phantomExit:${occurrence.occurrenceId}`;
       if (current === undefined || firstVisit !== context.turn() || context.used.has(used))
         continue;

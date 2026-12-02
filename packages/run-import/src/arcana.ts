@@ -15,7 +15,7 @@ export function answerArcanaGrant(context: RunImportContext, reason: SemanticFin
     (reason.code === 'figurineOutcomeMissing' && origin.kind === 'figurineArcana')
   ))
     return false;
-  const roomIndex = context.occurrences.visitsOf(origin.occurrenceId)[0];
+  const roomIndex = context.occurrences.firstVisit(origin.occurrenceId);
   const granted =
     roomIndex === undefined ? undefined : context.roomOf(roomIndex).room.grantedArcana;
   if (granted === undefined) return false;

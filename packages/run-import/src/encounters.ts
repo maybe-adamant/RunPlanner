@@ -120,7 +120,7 @@ export function importEncounters(context: RunImportContext): void {
       infiniteRosterSupportForProjectEvaluationAssembly(context.assembly(), phase) !== undefined;
     if (!customizable) continue;
     if (recorded === undefined) {
-      if (context.occurrences.visitsOf(phase.owner.occurrenceId).length === 0) continue;
+      if (context.occurrences.firstVisit(phase.owner.occurrenceId) === undefined) continue;
       context.used.add(`custom:${key}`);
       const location = context.occurrences.locationOf(phase);
       context.note({

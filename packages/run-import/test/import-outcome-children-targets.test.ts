@@ -142,6 +142,7 @@ describe('run import of selected-outcome children', () => {
       simulateProjectAssembly(catalog, stale),
       entries,
     );
+    walk.standAt(BRIDGE);
     const reason = walk.assembly.evaluation.issue?.reasons[0];
     expect(reason).toMatchObject({ code: 'echoPomTargetUnavailable' });
     expect(answerCarrierChild(walk.context, reason!)).toBe(true);

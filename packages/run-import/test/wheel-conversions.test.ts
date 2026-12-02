@@ -42,6 +42,7 @@ describe('ship-wheel pickup uses through the live room', () => {
       ),
     };
     const walk = new RunImportWalk(catalog, used, simulateProjectAssembly(catalog, project), []);
+    walk.standAt(22);
     // The Onion is never used: the Poseidon use stays for the room's other boon.
     expect(
       usesLeftByPlan(walk.context, 'O', occurrence(project, 'O-r22'), 22).get('PoseidonUpgrade'),

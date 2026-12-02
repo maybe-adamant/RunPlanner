@@ -1,13 +1,12 @@
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
+import type { RunRecordRoom } from './run-record/model';
 
 export type ConversionKind = 'artificer' | 'timePiece';
 
 /** A room's recorded conversions one by one: each Artificer, then each Time Piece. */
-export function recordedConversions(
-  context: RunImportContext,
-  roomIndex: number,
-): readonly ConversionKind[] {
-  const conversions = context.roomOf(roomIndex).room.conversions;
+export function recordedConversions(room: RunRecordRoom): readonly ConversionKind[] {
+  const conversions = room.conversions;
   return [
     ...Array<ConversionKind>(conversions?.artificer ?? 0).fill('artificer'),
     ...Array<ConversionKind>(conversions?.timePiece ?? 0).fill('timePiece'),
@@ -21,11 +20,12 @@ export function recordedConversions(
  */
 export function reportUnplacedDispositions(
   context: RunImportContext,
-  throughRoom = context.runFacts.roomCount - 1,
+  rooms: readonly RoomView[],
+  throughRoom = rooms.length - 1,
 ): void {
-  for (let roomIndex = 0; roomIndex < context.runFacts.roomCount; roomIndex += 1) {
+  for (const { index: roomIndex, room } of rooms) {
     if (roomIndex > throughRoom) break;
-    const kinds = recordedConversions(context, roomIndex);
+    const kinds = recordedConversions(room);
     if (kinds.length === 0 || context.used.has(`conversion:${roomIndex}`)) continue;
     context.note({
       area: 'conversion',

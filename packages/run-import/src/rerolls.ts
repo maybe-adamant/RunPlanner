@@ -19,7 +19,7 @@ import {
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import { hubStaysForProjectEvaluationAssembly } from '@run-planner/engine/simulation';
-import type { RunRecord, RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordRoom, RunRecordTraitScreen } from './run-record/model';
 import type { RunImportContext } from './import';
 import type { RoomView } from './room-view';
 import { authoredOccurrence, recordHubStay } from './occurrences';
@@ -201,9 +201,9 @@ export function applyFeatureRerolls(
 /** Screen rerolls on screens the plan cannot reroll, such as the World Shop. */
 export function unsupportedScreenRerolls(
   catalog: Catalog,
-  record: RunRecord,
+  rooms: readonly RunRecordRoom[],
 ): readonly RunImportReportEntry[] {
-  return record.rooms.flatMap((room, roomIndex) =>
+  return rooms.flatMap((room, roomIndex) =>
     Array.from(
       { length: roomScreenRerolls(catalog, room).unsupported },
       (): RunImportReportEntry => ({
@@ -439,14 +439,11 @@ function prependAssigned(
 function placeRestoredHubPress(
   context: RunImportContext,
   targets: readonly PressTarget[],
-  visits: { readonly previous: number; readonly current: number },
+  visits: { readonly previous: RunRecordRoom; readonly current: RunRecordRoom },
   drawn: Replaced,
 ): boolean {
-  const offerAt = (roomIndex: number, door: number) =>
-    recordedOffer(
-      context.catalog,
-      context.roomOf(roomIndex).room.doors.find((candidate) => candidate.door === door)?.reward,
-    );
+  const offerAt = (room: RunRecordRoom, door: number) =>
+    recordedOffer(context.catalog, room.doors.find((candidate) => candidate.door === door)?.reward);
   const same = (left: ResolvedRewardOffer, right: ResolvedRewardOffer) =>
     JSON.stringify(left) === JSON.stringify(right);
   for (const target of targets) {
@@ -500,7 +497,7 @@ export function importRerolls(context: RunImportContext): void {
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const { hub, stay } = hubStay;
-  const hubVisits = context.occurrences.boardVisits(biomeKey);
+  const previousStay = context.documented.previousBoardStay(roomIndex);
   const targets = hubPressTargets(context, biome, hub, stay);
   const record = { roomIndex, visit: 0 };
   const unsupported = (count: number) => {
@@ -528,7 +525,7 @@ export function importRerolls(context: RunImportContext): void {
           placeRestoredHubPress(
             context,
             targets,
-            { previous: hubVisits[stay - 1]!, current: roomIndex },
+            { previous: previousStay!.room, current: room },
             entry,
           ),
         )

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import type { ProjectDocument } from '@run-planner/engine/authored-project';
 import { projectFromRunRecord } from '../src/import';
+import { DocumentedReads } from '../src/documented-reads';
 import { RecordOccurrences } from '../src/occurrences';
+import { RecordView } from '../src/room-view';
 import { fixture, throughRoom } from './support/run-import';
 
 describe('record occurrences of an Ephyra Hub', () => {
@@ -55,9 +57,15 @@ describe('record occurrences of an Ephyra Hub', () => {
   it("reads only through a board stay's exit at its turn, and the main room's stay at the main room's", () => {
     const occurrences = new RecordOccurrences(catalog, record);
     occurrences.bindEngineOccurrences(renamed());
-    expect(occurrences.visitsThrough('N-main', 2)).toEqual([3]);
-    expect(occurrences.visitsThrough('N-side', 2)).toEqual([]);
-    expect(occurrences.visitsThrough('N-main', 3)).toEqual([3, 5]);
-    expect(occurrences.visitsThrough('N-side', 3)).toEqual([4]);
+    let turn = 2;
+    const reads = new DocumentedReads(catalog, new RecordView(record), occurrences, () => turn);
+    const visits = (occurrenceId: string) => reads.visits(occurrenceId).map((view) => view.index);
+    expect(visits('N-main')).toEqual([3]);
+    expect(visits('N-side')).toEqual([]);
+    expect(() => reads.room(4)).toThrow(RangeError);
+    turn = 3;
+    expect(visits('N-main')).toEqual([3, 5]);
+    expect(visits('N-side')).toEqual([4]);
+    expect(() => reads.room(6)).toThrow(RangeError);
   });
 });

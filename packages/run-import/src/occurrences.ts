@@ -159,25 +159,15 @@ export class RecordOccurrences {
     this.roomsOfOccurrence.set(occurrenceId, visits);
   }
 
-  /**
-   * The occurrence's visits a turn may read: in a Hub biome, those before the
-   * board's next stay after the turn, so a main room's turn reads its side
-   * rooms and its return, while a board stay's turn reads only through its
-   * exit; elsewhere every visit.
-   */
-  visitsThrough(occurrenceId: string, turn: number): readonly number[] {
-    const visits = this.visitsOf(occurrenceId);
-    const first = visits[0];
-    if (first === undefined) return visits;
-    const boards = this.boardVisits(this.biomeOfRoom[first]!);
-    const cut = boards.includes(turn) ? turn + 2 : boards.find((board) => board > turn);
-    return cut === undefined ? visits : visits.filter((visit) => visit < cut);
-  }
-
   /** The record visits of a Hub biome's board, in order; none outside a Hub biome. */
   boardVisits(biomeKey: string): readonly number[] {
     const board = this.boardOfBiome.get(biomeKey);
     return board === undefined ? [] : this.visitsOf(board);
+  }
+
+  /** The record room of the occurrence's first visit: where its questions and report entries are located. */
+  firstVisit(occurrenceId: string): number | undefined {
+    return this.visitsOf(occurrenceId)[0];
   }
 
   occurrenceOf(roomIndex: number): OccurrenceId {
@@ -199,7 +189,7 @@ export class RecordOccurrences {
     };
   }
 
-  /** Record room indices of every visit to the occurrence, in order. */
+  /** Record room indices of every visit to the occurrence, in order: identities, not facts. */
   visitsOf(occurrenceId: string): readonly number[] {
     return this.roomsOfOccurrence.get(occurrenceId) ?? [];
   }

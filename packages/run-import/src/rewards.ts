@@ -9,6 +9,7 @@ import {
 import { offerGod, type ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
+import type { RoomView } from './room-view';
 import { placeBatchDoors, takenDoor } from './topology';
 import { recordedOffer } from './vocabulary';
 
@@ -38,18 +39,29 @@ export function recordedRoomOffer(
 ):
   | { readonly offer: ResolvedRewardOffer; readonly roomIndex: number; readonly exact: boolean }
   | undefined {
-  const visits = context.occurrences.visitsOf(occurrenceId);
-  if (visits.length > 0) {
-    const index = visits[0]!;
-    const firstBoard = firstBoardOffer(context, index);
+  const index = context.occurrences.firstVisit(occurrenceId);
+  if (index !== undefined) {
+    const hubEntry = enteredFromBoard(context, index)
+      ? context.documented.hubMainRoomEntry(index)
+      : undefined;
+    const firstBoard = hubEntry === undefined ? undefined : firstBoardOffer(context, hubEntry);
     if (firstBoard !== undefined)
       return devotionByPick(context, firstBoard.offer, undefined, firstBoard.roomIndex);
     // A room entered without collecting keeps the offer its door showed.
-    const offer =
-      recordedOffer(context.catalog, context.roomOf(index).room.reward) ??
-      (index === 0
+    const reward =
+      hubEntry !== undefined
+        ? hubEntry.room.room.reward
+        : index === context.turn() + 1
+          ? context.turnRoom().exit?.reward
+          : context.roomOf(index).room.reward;
+    const door =
+      index === 0
         ? undefined
-        : recordedOffer(context.catalog, takenDoor(context, index - 1)?.reward));
+        : hubEntry !== undefined
+          ? hubEntry.board.room.doors.find((entry) => entry.room === hubEntry.room.room.name)
+          : takenDoor(context, index - 1);
+    const offer =
+      recordedOffer(context.catalog, reward) ?? recordedOffer(context.catalog, door?.reward);
     return offer === undefined ? undefined : devotionByPick(context, offer, index);
   }
   const offered =
@@ -64,6 +76,15 @@ export function recordedRoomOffer(
     : devotionByPick(context, offer, undefined, offered.roomIndex);
 }
 
+/** Whether a record room is a Hub main room entered from one of its board stays. */
+function enteredFromBoard(context: RunImportContext, enteredIndex: number): boolean {
+  const biomeKey = context.occurrences.biomeOfRoom[enteredIndex] ?? '';
+  return (
+    context.catalog.biomeLayouts.byKey[biomeKey]?.progression?.kind === 'hub' &&
+    context.occurrences.boardVisits(biomeKey).includes(enteredIndex - 1)
+  );
+}
+
 /**
  * A Hub board room's door as the Hub's first board saved it, when the later
  * board it was entered from saved another offer: the plan's reward is that
@@ -71,29 +92,25 @@ export function recordedRoomOffer(
  */
 function firstBoardOffer(
   context: RunImportContext,
-  enteredIndex: number,
+  entry: { readonly room: RoomView; readonly board: RoomView },
 ): { readonly offer: ResolvedRewardOffer; readonly roomIndex: number } | undefined {
-  const biomeKey = context.occurrences.biomeOfRoom[enteredIndex];
-  const hub = context.catalog.biomeLayouts.byKey[biomeKey ?? '']?.progression;
-  const boards = context.occurrences.boardVisits(biomeKey ?? '');
-  if (hub?.kind !== 'hub' || !boards.includes(enteredIndex - 1)) return undefined;
-  const slot = hub.slots.find(
-    (candidate) => candidate.roomGameName === context.roomOf(enteredIndex).room.name,
-  );
+  const biomeKey = context.occurrences.biomeOfRoom[entry.room.index]!;
+  const hub = context.catalog.biomeLayouts.byKey[biomeKey]?.progression;
+  if (hub?.kind !== 'hub') return undefined;
+  const slot = hub.slots.find((candidate) => candidate.roomGameName === entry.room.room.name);
   // The biome's first board is never after the one the room was entered from.
-  const boardIndex = boards[0]!;
-  if (slot === undefined || boardIndex === enteredIndex - 1) return undefined;
-  const doorOffer = (roomIndex: number) =>
+  const first = context.documented.firstBoardStay(biomeKey);
+  if (slot === undefined || first === undefined || first.index === entry.board.index)
+    return undefined;
+  const doorOffer = ({ room }: RoomView) =>
     recordedOffer(
       context.catalog,
-      context.roomOf(roomIndex).room.doors.find((door) => door.door === slot.physicalDoorId)
-        ?.reward,
+      room.doors.find((door) => door.door === slot.physicalDoorId)?.reward,
     );
-  const first = doorOffer(boardIndex);
-  return first === undefined ||
-    JSON.stringify(first) === JSON.stringify(doorOffer(enteredIndex - 1))
+  const offer = doorOffer(first);
+  return offer === undefined || JSON.stringify(offer) === JSON.stringify(doorOffer(entry.board))
     ? undefined
-    : { offer: first, roomIndex: boardIndex };
+    : { offer, roomIndex: first.index };
 }
 
 /** The main room's visit that offered a side room's physical door, never entered. */
@@ -142,11 +159,9 @@ function devotionByPick(
   const first =
     enteredIndex === undefined
       ? undefined
-      : context
-          .roomOf(enteredIndex)
-          .room.traitScreens.find(
-            (screen) => screen.giver === chosenSource || screen.giver === spurnedSource,
-          )?.giver;
+      : context.documented
+          .trialScreens(enteredIndex)
+          .find((screen) => screen.giver === chosenSource || screen.giver === spurnedSource)?.giver;
   if (first === undefined) return { offer, roomIndex, exact: false };
   return {
     offer:
@@ -243,11 +258,15 @@ export function answerReward(context: RunImportContext, reason: SemanticFinding)
     rewardOf(context, origin.biomeKey, origin.occurrenceId) === null;
   if (!rewardCodes.has(reason.code) && !unauthored) return false;
   if (origin.kind === 'startingReward') {
+    // The first biome's start: the turn's room, or a Dream prologue's exit.
+    const start = context.occurrences.prologue;
     const value = recordedOffer(
       context.catalog,
-      context.occurrences.prologue < context.runFacts.roomCount
-        ? context.roomOf(context.occurrences.prologue).room.reward
-        : undefined,
+      start === context.turn() + 1
+        ? context.turnRoom().exit?.reward
+        : start < context.runFacts.roomCount
+          ? context.roomOf(start).room.reward
+          : undefined,
     );
     if (value === undefined) return false;
     const evaluation = context

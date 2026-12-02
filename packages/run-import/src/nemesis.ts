@@ -87,7 +87,7 @@ function heldFamily(context: RunImportContext, event: NemesisRandomEventAddress)
 export function importNemesisFamilies(context: RunImportContext): void {
   const roomIndex = context.turn();
   const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
-  if (context.occurrences.visitsOf(occurrenceId)[0] !== roomIndex || !context.entered(occurrenceId))
+  if (context.occurrences.firstVisit(occurrenceId) !== roomIndex || !context.entered(occurrenceId))
     return;
   const project = context.assembly().project;
   const biomeKey = context.occurrences.biomeOfRoom[roomIndex]!;
@@ -151,7 +151,7 @@ export function answerNemesis(context: RunImportContext, reason: SemanticFinding
     return false;
   const event = nemesisEventOf(context, reason.origin);
   if (event === undefined) return false;
-  const roomIndex = context.occurrences.visitsOf(event.encounter.owner.occurrenceId)[0];
+  const roomIndex = context.occurrences.firstVisit(event.encounter.owner.occurrenceId);
   const room = roomIndex === undefined ? undefined : context.roomOf(roomIndex).room;
   if (room === undefined || (room.uses['NPC_Nemesis_01'] ?? 0) === 0) return false;
   // The room's own reward is the one the event suppresses, not its result.

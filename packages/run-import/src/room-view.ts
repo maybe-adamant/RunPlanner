@@ -22,10 +22,7 @@ export interface RoomExit {
   readonly entryState: RecordedEntryState;
 }
 
-/**
- * The facts one record room is solved from: its own record room, its entry
- * state, its exit observation and the rooms before it.
- */
+/** The facts one record room is solved from: its own record room, its entry state and its exit observation. */
 export interface RoomView {
   readonly index: number;
   readonly room: RunRecordRoom;
@@ -33,8 +30,6 @@ export interface RoomView {
   readonly entryState: RecordedEntryState;
   /** Absent for the record's last room. */
   readonly exit: RoomExit | undefined;
-  /** An earlier record room; undefined before the first, and no room at or after this one. */
-  readonly earlier: (index: number) => RunRecordRoom | undefined;
 }
 
 /** The run-level facts every room may read: fixed before the first room or by the run's end. */
@@ -65,7 +60,7 @@ export class RecordView {
     });
   }
 
-  /** The facts of one record room. */
+  /** The facts of one record room, for the walk; answerers read rooms through `DocumentedReads`. */
   room(index: number): RoomView {
     const cached = this.views.get(index);
     if (cached !== undefined) return cached;
@@ -86,10 +81,6 @@ export class RecordView {
               entry: next.entry,
               entryState: this.entryStates[index + 1]!,
             }),
-      earlier: (earlier: number) => {
-        if (earlier >= index) throw new RangeError(`record room ${earlier} is not before ${index}`);
-        return this.record.rooms[earlier];
-      },
     });
     this.views.set(index, facts);
     return facts;

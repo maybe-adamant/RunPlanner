@@ -103,14 +103,14 @@ function fountainRooms(
   context: RunImportContext,
   outcome: Origin<'fountainRarityOutcome'>,
 ): readonly number[] {
-  const usedFountain = (index: number) =>
-    usedRoomFountain(context.catalog, context.roomOf(index).room);
   const action = outcome.action;
-  if (action.kind !== 'hubFountain')
-    return context.occurrences.visitsOf(action.occurrenceId).filter(usedFountain);
-  return context.occurrences
-    .boardVisits(outcome.biomeKey)
-    .filter((index) => index <= context.turn() && usedFountain(index));
+  const visits =
+    action.kind !== 'hubFountain'
+      ? context.visitRooms(action.occurrenceId)
+      : context.documented.boardStaysThrough(outcome.biomeKey);
+  return visits
+    .filter(({ room }) => usedRoomFountain(context.catalog, room))
+    .map(({ index }) => index);
 }
 
 /**
@@ -179,17 +179,7 @@ export function recordedSpellAt(
   context: RunImportContext,
   roomIndex: number,
 ): RunRecordSpell | undefined {
-  return context.roomOf(roomIndex).room.spell ?? spellBefore(context, roomIndex);
-}
-
-/** The Spell snapshot in force before a room: the latest earlier one. */
-function spellBefore(context: RunImportContext, roomIndex: number): RunRecordSpell | undefined {
-  const facts = context.roomOf(roomIndex);
-  for (let index = roomIndex - 1; index >= 0; index -= 1) {
-    const spell = facts.earlier(index)!.spell;
-    if (spell !== undefined) return spell;
-  }
-  return undefined;
+  return context.roomOf(roomIndex).room.spell ?? context.documented.spellSnapshotBefore(roomIndex);
 }
 
 /**
@@ -203,7 +193,7 @@ function answerSpellOffer(context: RunImportContext, trait: Origin<'traitOffer'>
   if (
     giver === undefined ||
     visit === undefined ||
-    spellBefore(context, visit.roomIndex) !== undefined
+    context.documented.spellSnapshotBefore(visit.roomIndex) !== undefined
   )
     return false;
   const chosen = giver.traitKeys.find((key) => key === `Spell${visit.spell.name}Trait`);
@@ -296,12 +286,12 @@ function answerHexActivation(
   const occurrenceId = occurrenceIdOf(acquisition);
   if (capability === undefined || occurrenceId === undefined) return false;
   const visit = spellVisit(context, occurrenceId);
-  const roomIndex = visit?.roomIndex ?? context.occurrences.visitsOf(occurrenceId)[0];
+  const roomIndex = visit?.roomIndex ?? context.occurrences.firstVisit(occurrenceId);
   if (roomIndex === undefined) return false;
   const fresh = (node: string) => !context.used.has(`hex:${roomIndex}:${node}`);
   let wanted: string[];
   if (visit !== undefined) {
-    const before = spellBefore(context, roomIndex);
+    const before = context.documented.spellSnapshotBefore(roomIndex);
     wanted = Object.entries(visit.spell.talents)
       .filter(([node, talent]) => talent.invested && before?.talents[node]?.invested !== true)
       .map(([node]) => node)
@@ -431,7 +421,18 @@ function selectionRoom(
     return index < 0 ? undefined : index;
   }
   if (selection.owner === 'routeStart') return 0;
-  return context.occurrences.visitsOf(selection.owner.occurrenceId)[0];
+  return context.occurrences.firstVisit(selection.owner.occurrenceId);
+}
+
+/** The traits the selection's room acquired; an Echo's replay is read ahead, at its biome's start. */
+function selectionTraits(
+  context: RunImportContext,
+  selection: Origin<'keepsakeEquipResult'>['selection'],
+  roomIndex: number,
+) {
+  return selection.kind === 'echoKeepsakeReplay'
+    ? context.documented.echoReplayTraits(roomIndex)
+    : context.roomOf(roomIndex).room.traits.acquired;
 }
 
 /** Embryo's equip blessing is the Chaos blessing gained with the keepsake itself. */
@@ -441,7 +442,7 @@ function answerEmbryoEquip(
 ): boolean {
   const roomIndex = selectionRoom(context, result.selection);
   if (roomIndex === undefined) return false;
-  const acquired = context.roomOf(roomIndex).room.traits.acquired;
+  const acquired = selectionTraits(context, result.selection, roomIndex);
   const keepsakeAt = acquired.find(
     (trait) => context.catalog.keepsakes.byKey[trait.name] !== undefined,
   )?.worldTime;
@@ -502,7 +503,7 @@ function answerGrantedTrait(
     ? context.runFacts.loadout.startingTraits
     : roomIndex === undefined
       ? undefined
-      : context.roomOf(roomIndex).room.traits.acquired;
+      : selectionTraits(context, result.selection, roomIndex);
   if (acquired === undefined) return false;
   const evaluation = context.candidates().evaluate({ kind: 'keepsakeEquipResult', result });
   if (evaluation.kind !== 'keepsakeEquipResult') return false;
@@ -782,7 +783,7 @@ export function importKeepsakeRacks(context: RunImportContext): void {
   const project = context.assembly().project;
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? []) {
-      const roomIndex = context.occurrences.visitsOf(occurrence.occurrenceId)[0];
+      const roomIndex = context.occurrences.firstVisit(occurrence.occurrenceId);
       if (roomIndex !== undefined && context.pending(occurrence.occurrenceId))
         importRack(context, biome.biomeKey, occurrence, roomIndex);
     }
@@ -793,7 +794,7 @@ export function importFeatures(context: RunImportContext): void {
   const project = context.assembly().project;
   for (const biome of project.route.biomes)
     for (const occurrence of biome.topology?.occurrences ?? []) {
-      const roomIndex = context.occurrences.visitsOf(occurrence.occurrenceId)[0];
+      const roomIndex = context.occurrences.firstVisit(occurrence.occurrenceId);
       if (roomIndex === undefined || !context.pending(occurrence.occurrenceId)) continue;
       importFountain(context, biome.biomeKey, occurrence, roomIndex);
       importTraitPickups(context, biome.biomeKey, occurrence, roomIndex);
@@ -902,7 +903,7 @@ function answerTraitPickupOffer(
     contribution !== undefined
       ? declaredPickupType(context, contribution.sourceFamily, entry.entryKey)
       : undefined;
-  const roomIndex = context.occurrences.visitsOf(occurrenceId)[0];
+  const roomIndex = context.occurrences.firstVisit(occurrenceId);
   if (rewardType === undefined || roomIndex === undefined) return false;
   const { room } = context.roomOf(roomIndex);
   const givers = new Set(

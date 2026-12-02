@@ -72,7 +72,9 @@ function postbossContext(order: readonly RoomActionReference[]): RunImportContex
     roomOf: (index: number) => recordView(room).room(index),
     visitRooms: () => [recordView(room).room(0)],
     assembly: () => ({ project }),
-    occurrences: { visitsOf: () => [0] },
+    occurrences: { visitsOf: () => [0], firstVisit: () => 0 },
+    // A lone room: no earlier room holds a Spell snapshot.
+    documented: { spellSnapshotBefore: () => undefined },
   } as unknown as RunImportContext;
 }
 
@@ -158,7 +160,9 @@ function shopContext(boxGod: 'Apollo' | 'Zeus'): RunImportContext {
         },
       },
     }),
-    occurrences: { visitsOf: () => [0] },
+    occurrences: { visitsOf: () => [0], firstVisit: () => 0 },
+    // A lone room: no earlier room holds a Spell snapshot.
+    documented: { spellSnapshotBefore: () => undefined },
   } as unknown as RunImportContext;
 }
 
@@ -220,7 +224,9 @@ function shrineContext(order: readonly RoomActionReference[]): RunImportContext 
         },
       },
     }),
-    occurrences: { visitsOf: () => [0] },
+    occurrences: { visitsOf: () => [0], firstVisit: () => 0 },
+    // A lone room: no earlier room holds a Spell snapshot.
+    documented: { spellSnapshotBefore: () => undefined },
   } as unknown as RunImportContext;
 }
 

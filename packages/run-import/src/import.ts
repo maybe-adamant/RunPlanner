@@ -28,6 +28,7 @@ import {
 } from '@run-planner/engine/simulation';
 import type { RunRecord } from './run-record/model';
 import { RecordView, type RoomView, type RunFacts } from './room-view';
+import { DocumentedReads } from './documented-reads';
 import { answerNemesis, answerNemesisBet } from './nemesis';
 import { answerByAcceptance } from './open-questions';
 import { occurrenceIdOf, RecordOccurrences, recordHubBoard } from './occurrences';
@@ -132,21 +133,21 @@ export interface RunImportContext {
   readonly catalog: Catalog;
   /** The run-level facts every room may read. */
   readonly runFacts: RunFacts;
-  /** The facts one record room is solved from: its own room, its exit observation and earlier rooms. */
+  /**
+   * The facts of a record room the turn reads whole: its own room, or one of
+   * the documented pairs (`DocumentedReads`); any other room throws.
+   */
   readonly roomOf: (roomIndex: number) => RoomView;
   /** The facts of the record room whose turn it is. */
   readonly turnRoom: () => RoomView;
   /**
-   * The facts of each of an occurrence's record visits the turn may read,
+   * The facts of each of an occurrence's record visits the turn reads whole,
    * oldest first. A Hub main room's later visits in the same stay, its side
    * rooms' returns, are among them: its room search composes all of them.
    */
   readonly visitRooms: (occurrenceId: string) => readonly RoomView[];
-  /**
-   * The whole record, for the reads that still look past a room's own facts:
-   * temporary — removed by the room fence steps 3–5.
-   */
-  readonly wholeRecord: RunRecord;
+  /** The named reads past the turn's own room, its exit and the documented pairs. */
+  readonly documented: DocumentedReads;
   readonly occurrences: RecordOccurrences;
   readonly assembly: () => ProjectEvaluationAssembly;
   readonly candidates: () => ProjectCandidateSession;
@@ -319,7 +320,7 @@ export function projectFromRunRecord(
     options,
   );
   walk.importLoadout();
-  entries.push(...unsupportedScreenRerolls(catalog, record));
+  entries.push(...unsupportedScreenRerolls(catalog, record.rooms));
   const walked = walk.run();
   walk.reportUnusedScreens(walked);
   // A run that died or was abandoned in its last room never settled that room,
@@ -438,16 +439,19 @@ export class RunImportWalk {
     this.occurrences = new RecordOccurrences(catalog, record);
     this.saves = entrySaves(record);
     this.view = new RecordView(record);
+    const documented = new DocumentedReads(
+      catalog,
+      this.view,
+      this.occurrences,
+      () => this.turnRoom,
+    );
     this.context = {
       catalog,
       runFacts: this.view.run,
-      roomOf: (roomIndex) => this.view.room(roomIndex),
+      roomOf: (roomIndex) => documented.room(roomIndex),
       turnRoom: () => this.view.room(this.turnRoom),
-      visitRooms: (occurrenceId) =>
-        this.occurrences
-          .visitsThrough(occurrenceId, this.turnRoom)
-          .map((index) => this.view.room(index)),
-      wholeRecord: record,
+      visitRooms: (occurrenceId) => documented.visits(occurrenceId),
+      documented,
       occurrences: this.occurrences,
       assembly: () => this.assembly,
       candidates: () => this.authoring.candidates(),
@@ -728,6 +732,11 @@ export class RunImportWalk {
       importFieldsPoints(this.context);
       importMaxHealthRolls(this.context);
     }
+  }
+
+  /** Stands the walk at a record room's turn without reading it: the room its context reads. */
+  standAt(roomIndex: number): void {
+    this.turnRoom = roomIndex;
   }
 
   /** Runs the passes of one record room's turn alone, as the walk does on reaching it. */
@@ -1079,7 +1088,11 @@ export class RunImportWalk {
       if (this.halted !== undefined) {
         this.endTurn();
         if (this.halted.record !== undefined)
-          reportUnplacedDispositions(this.context, this.halted.record.roomIndex);
+          reportUnplacedDispositions(
+            this.context,
+            this.view.everyRoom(),
+            this.halted.record.roomIndex,
+          );
         return this.halted;
       }
       const issue = this.assembly.evaluation.issue;
@@ -1090,7 +1103,7 @@ export class RunImportWalk {
           this.turnRoom += 1;
           continue;
         }
-        reportUnplacedDispositions(this.context);
+        reportUnplacedDispositions(this.context, this.view.everyRoom());
         reportDenialBans(this.context, this.view.everyRoom());
         return undefined;
       }
@@ -1136,7 +1149,8 @@ export class RunImportWalk {
         continue;
       this.endTurn();
       const record = this.occurrences.locationOf(reason.origin);
-      if (record !== undefined) reportUnplacedDispositions(this.context, record.roomIndex);
+      if (record !== undefined)
+        reportUnplacedDispositions(this.context, this.view.everyRoom(), record.roomIndex);
       return {
         area: areaOfFinding(reason),
         code: reason.code,

@@ -16,10 +16,11 @@ import { searchRoomMoves } from '../src/room-moves';
 import type { RunRecord } from '../src/run-record';
 import { fixture, occurrence, throughRoom, withoutShrinePlay } from './support/run-import';
 
-/** A walk standing on `project`, its record's occurrences bound as the import binds them. */
-function walkOn(record: RunRecord, project: ProjectDocument): RunImportWalk {
+/** A walk standing on `project` at a room's turn, its record's occurrences bound as the import binds them. */
+function walkOn(record: RunRecord, project: ProjectDocument, roomIndex: number): RunImportWalk {
   const walk = new RunImportWalk(catalog, record, simulateProjectAssembly(catalog, project), []);
   walk.occurrences.bindEngineOccurrences(project);
+  walk.standAt(roomIndex);
   return walk;
 }
 
@@ -62,7 +63,7 @@ describe('the room search over a real room', () => {
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    const search = searchRoomMoves(walkOn(record, entered).context, 32, { stampOrder: false });
+    const search = searchRoomMoves(walkOn(record, entered, 32).context, 32, { stampOrder: false });
     expect(search.repeated).toBeGreaterThan(0);
     expect(search.reordered.size).toBeGreaterThan(0);
     expect(search.leaves.some((leaf) => leaf.accepted && leaf.counted)).toBe(true);
@@ -74,7 +75,7 @@ describe('the room search over a real room', () => {
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    const search = searchRoomMoves(walkOn(record, entered).context, 32, {
+    const search = searchRoomMoves(walkOn(record, entered, 32).context, 32, {
       stampOrder: false,
       dedupe: false,
     });
@@ -90,7 +91,7 @@ describe('the room search over a real room', () => {
       'useFountain',
       'interactKeepsakeRack',
     ]);
-    expect(searchRoomMoves(walkOn(record, entered).context, 32, { limit: 1 })).toMatchObject({
+    expect(searchRoomMoves(walkOn(record, entered, 32).context, 32, { limit: 1 })).toMatchObject({
       nodes: 1,
       capped: true,
     });
@@ -115,7 +116,7 @@ describe('the room search over a real room', () => {
     // G_Combat09 (room 21) before its reward is picked up: the record used it. Had it not, the
     // required pickup is still taken, and the sequence no longer does what the record counts.
     const entered = without(project, 'G', 'G-r21', ['interactIncomingReward']);
-    const taken = searchRoomMoves(walkOn(record, entered).context, 21);
+    const taken = searchRoomMoves(walkOn(record, entered, 21).context, 21);
     expect(taken.leaves[0]).toMatchObject({ accepted: true, counted: true, uncounted: [] });
     const unused: RunRecord = {
       ...record,
@@ -130,7 +131,7 @@ describe('the room search over a real room', () => {
           : room,
       ),
     };
-    const overused = searchRoomMoves(walkOn(unused, entered).context, 21);
+    const overused = searchRoomMoves(walkOn(unused, entered, 21).context, 21);
     expect(overused.leaves.every((leaf) => !leaf.counted)).toBe(true);
     expect(overused.leaves[0]?.uncounted).toEqual([{ area: 'reward', count: 1 }]);
   });
@@ -162,7 +163,7 @@ describe("the room search over a Hermes Shrine's purchases", () => {
     // Without stamps to order them, buying the third item before or after the first reaches
     // one state: the second order is dropped, whichever purchase came first. (The room's
     // conversion stands from the walk, so no play counts it.)
-    const search = searchRoomMoves(walkOn(record, entered).context, 24, { stampOrder: false });
+    const search = searchRoomMoves(walkOn(record, entered, 24).context, 24, { stampOrder: false });
     expect(search.repeated).toBeGreaterThan(0);
     // Each state the room can be left in is judged once.
     const judged = search.leaves.map((leaf) => leaf.visible);

@@ -399,7 +399,7 @@ function recordedPedestalItem(
     pedestal.biomeKey,
     pedestal.occurrenceId,
   );
-  const roomIndex = context.occurrences.visitsOf(pedestal.occurrenceId)[0];
+  const roomIndex = context.occurrences.firstVisit(pedestal.occurrenceId);
   if (occurrence === undefined || roomIndex === undefined) return undefined;
   const { room } = context.roomOf(roomIndex);
   const bought = new Map<string, number>();
