@@ -1009,9 +1009,9 @@ export class RunImportWalk {
       };
       return;
     }
-    // Aspect of Selene's rolled Hex tree is the run's first Spell snapshot; its talents never change.
+    // Aspect of Selene's Hex tree is rolled at run start, so the run-start Spell holds it.
     if (this.assembly.project.route.loadout.aspectHexTree !== undefined) {
-      const spell = this.context.wholeRecord.rooms.find((room) => room.spell !== undefined)?.spell;
+      const { spell } = loadout;
       const value =
         spell === undefined
           ? undefined
