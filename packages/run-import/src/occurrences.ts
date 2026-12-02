@@ -6,6 +6,7 @@ import {
   FIELDS_CAGE_GROUP_KEY,
   type AuthoredRewardState,
   type BiomeAddress,
+  type BiomeTopology,
   type HubDecision,
   type OccurrenceId,
   type ProjectDocument,
@@ -34,9 +35,11 @@ export class RecordOccurrences {
     { readonly roomIndex: number; readonly door: number }
   >();
   private readonly chaosRooms: ReadonlySet<string>;
+  /** Each Hub biome's board occurrence: every board visit shares it. */
+  private readonly boardOfBiome = new Map<string, OccurrenceId>();
 
   constructor(
-    catalog: Catalog,
+    private readonly catalog: Catalog,
     private readonly record: RunRecord,
   ) {
     this.biomeOfRoom = recordRoomBiomeKeys(catalog, record);
@@ -59,6 +62,8 @@ export class RecordOccurrences {
       const id =
         (restores ? firstVisit.get(key) : undefined) ?? createOccurrenceId(`${biomeKey}-r${index}`);
       if (!firstVisit.has(key)) firstVisit.set(key, id);
+      if (progression?.kind === 'hub' && room.name === progression.restoreRoomGameName)
+        this.boardOfBiome.set(biomeKey, id);
       const visits = this.roomsOfOccurrence.get(id) ?? [];
       visits.push(index);
       this.roomsOfOccurrence.set(id, visits);
@@ -67,8 +72,8 @@ export class RecordOccurrences {
   }
 
   /**
-   * Adopts the identities the engine gives the rooms it creates itself: each
-   * later biome's start and the fixed Boss and PostBoss links.
+   * Adopts the identities the plan gives the rooms it creates itself: each
+   * later biome's start, a Hub's rooms and the fixed Boss and PostBoss links.
    */
   bindEngineOccurrences(project: ProjectDocument): void {
     for (const biome of project.route.biomes) {
@@ -76,6 +81,7 @@ export class RecordOccurrences {
       if (topology === undefined || topology === null) continue;
       const first = this.biomeOfRoom.indexOf(biome.biomeKey);
       if (first >= 0) this.bind(first, topology.startOccurrenceId);
+      this.bindHub(biome.biomeKey, topology);
       // A Chaos gate Ixion opened is the engine's own occurrence.
       for (const occurrence of topology.occurrences)
         for (const exit of occurrence.additionalExits) {
@@ -98,19 +104,65 @@ export class RecordOccurrences {
     }
   }
 
+  /**
+   * A Hub's rooms take the identities its board authored: each open slot's
+   * main room on all its visits, the Preboss its completion leads to, and each
+   * side room entered from a main room's visit, by its slot's room.
+   */
+  private bindHub(biomeKey: string, topology: BiomeTopology): void {
+    const progression = this.catalog.biomeLayouts.byKey[biomeKey]?.progression;
+    if (progression?.kind !== 'hub') return;
+    const entered = (gameName: string) =>
+      this.record.rooms.findIndex(
+        (room, index) => this.biomeOfRoom[index] === biomeKey && room.name === gameName,
+      );
+    const gameNameOf = (occurrenceId: string) =>
+      topology.occurrences.find((occurrence) => occurrence.occurrenceId === occurrenceId)?.gameName;
+    for (const decision of topology.decisions) {
+      if (decision.kind !== 'hub' || decision.hubKey !== progression.hubKey) continue;
+      for (const target of decision.openTargets) {
+        const slot = progression.slots.find((candidate) => candidate.slotKey === target.hubSlotKey);
+        const index = slot === undefined ? -1 : entered(slot.roomGameName);
+        if (index >= 0) this.bind(index, target.occurrenceId);
+      }
+    }
+    const preboss = topology.occurrences.find(
+      (occurrence) => occurrence.gameName === progression.completedExit.roomGameName,
+    );
+    const prebossIndex = preboss === undefined ? -1 : entered(preboss.gameName);
+    if (preboss !== undefined && prebossIndex >= 0) this.bind(prebossIndex, preboss.occurrenceId);
+    for (const decision of topology.decisions) {
+      if (decision.kind !== 'localVisit') continue;
+      for (const index of this.visitsOf(decision.sourceOccurrenceId)) {
+        const next = this.record.rooms[index + 1];
+        const target = Object.values(decision.targetsBySlot).find(
+          (candidate) => gameNameOf(candidate.occurrenceId) === next?.name,
+        );
+        if (target !== undefined) this.bind(index + 1, target.occurrenceId);
+      }
+    }
+  }
+
   /** Counts binding changes, so callers can tell when record visits moved. */
   bindings = 0;
 
+  /** Renames the room's occurrence: every visit of its record identity moves with it. */
   private bind(roomIndex: number, occurrenceId: OccurrenceId): void {
     const previous = this.occurrenceOfRoom[roomIndex]!;
     if (previous === occurrenceId) return;
     this.bindings += 1;
+    const moved = this.roomsOfOccurrence.get(previous) ?? [roomIndex];
     this.roomsOfOccurrence.delete(previous);
-    this.occurrenceOfRoom[roomIndex] = occurrenceId;
-    const visits = this.roomsOfOccurrence.get(occurrenceId) ?? [];
-    if (!visits.includes(roomIndex)) visits.push(roomIndex);
+    for (const index of moved) this.occurrenceOfRoom[index] = occurrenceId;
+    const visits = [...new Set([...(this.roomsOfOccurrence.get(occurrenceId) ?? []), ...moved])];
     visits.sort((left, right) => left - right);
     this.roomsOfOccurrence.set(occurrenceId, visits);
+  }
+
+  /** The record visits of a Hub biome's board, in order; none outside a Hub biome. */
+  boardVisits(biomeKey: string): readonly number[] {
+    const board = this.boardOfBiome.get(biomeKey);
+    return board === undefined ? [] : this.visitsOf(board);
   }
 
   occurrenceOf(roomIndex: number): OccurrenceId {
