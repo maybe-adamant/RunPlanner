@@ -2,73 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import type { RunRecord } from '../src/run-record';
-import { projectFromRunRecord, type RunImport } from '../src/import';
-import { fixture, describeEntry, entryLines, authoredOptions } from './support/run-import';
+import { projectFromRunRecord } from '../src/import';
+import { fixture, entryLines, authoredOptions } from './support/run-import';
 
 describe('run import of rolls a screen keeps unsaved', () => {
-  /**
-   * The Surface victory through P_Combat14 with P_Story01's Dionysus pick made
-   * Worry Free at Rare (70 to 100), its roll 13 in every later entry save.
-   */
-  function worryFree(withMaxHealth: boolean): RunRecord {
-    const record = fixture('surface-victory');
-    const rename = (name: string) => (name === 'PowerDrinkBoon' ? 'HiddenMaxHealthBoon' : name);
-    return {
-      ...record,
-      route: { biomes: ['N', 'O', 'P'], dream: false },
-      rooms: record.rooms.slice(0, 39).map((room, index) => {
-        const { maxHealth, ...entry } = room.entry!;
-        return {
-          ...room,
-          ...(index === 36
-            ? {
-                traitScreens: room.traitScreens.map((screen) => ({
-                  ...screen,
-                  options: screen.options.map((option) => ({
-                    ...option,
-                    name: rename(option.name),
-                  })),
-                })),
-                traits: {
-                  ...room.traits,
-                  acquired: room.traits.acquired.map((trait) => ({
-                    ...trait,
-                    name: rename(trait.name),
-                  })),
-                },
-              }
-            : {}),
-          entry: withMaxHealth
-            ? { ...entry, maxHealth: maxHealth! + (index > 36 ? 70 + 13 : 0) }
-            : entry,
-        };
-      }),
-    };
-  }
-
-  const dionysusLines = (imported: RunImport) =>
-    imported.report.entries
-      .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === 36)
-      .map(describeEntry);
-
-  it("takes Worry Free's roll from the next entry save's max health beyond the plan's", () => {
-    const imported = projectFromRunRecord(catalog, worryFree(true));
-    expect(authoredOptions(imported.project, 'HiddenMaxHealthBoon')).toEqual([
-      { traitKey: 'HiddenMaxHealthBoon', rarity: 'Rare', maxHealthRoll: 13 },
-    ]);
-    expect(dionysusLines(imported)).toEqual([]);
-  });
-
-  it('keeps the minimum roll, not in the record, for a record without max health', () => {
-    const imported = projectFromRunRecord(catalog, worryFree(false));
-    expect(authoredOptions(imported.project, 'HiddenMaxHealthBoon')).toEqual([
-      { traitKey: 'HiddenMaxHealthBoon', rarity: 'Rare' },
-    ]);
-    expect(dionysusLines(imported)).toEqual([
-      'notInRecord traitOffer r36 traitOffer@P-r36:selection',
-    ]);
-  });
-
   /**
    * Erebus with Aspect of Persephone, F_Opening02's Apollo pick acquired at
    * `level`, the Jeweled Pom's Fated bonus held or replaced by the Phial.

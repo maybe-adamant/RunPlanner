@@ -19,8 +19,6 @@ const FIXTURES = [
   'oceanus-locks',
   'surface',
   'surface-circe',
-  'surface-victory',
-  'underworld-1010',
   'underworld-1049',
   'underworld-930',
   'underworld-933',

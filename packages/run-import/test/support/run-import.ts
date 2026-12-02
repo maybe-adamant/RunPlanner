@@ -7,7 +7,6 @@ import {
   applyProjectCommand,
   createBiomeAddress,
   createOccurrenceAddress,
-  createRewardWheelOfferAddress,
   createRoomActionAddress,
   roomActionKey,
   type OccurrenceId,
@@ -16,12 +15,10 @@ import {
   type RoomOccurrence,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
-import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
-import { runStateStores, simulateProjectAssembly } from '@run-planner/engine/simulation';
+import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import type { RunImport } from '../../src/import';
 import type { RunImportReport, RunImportReportEntry } from '../../src/report';
 import { decodeRunRecord, type RunRecord, type RunRecordRoom } from '../../src/run-record';
-import { occurrenceSnapshot, recordedEntryStates } from '../../src/conformance';
 import { recordRoomBiomeKeys } from '../../src/vocabulary';
 
 /**
@@ -59,60 +56,6 @@ export function throughRoom(record: RunRecord, roomIndex: number): RunRecord {
     route: { ...record.route, biomes: record.route.biomes.filter((biome) => visited.has(biome)) },
     outcome: { kind: 'abandoned', endingRoom: last.name },
     rooms: [...rooms.slice(0, -1), last],
-  };
-}
-
-/** Erebus and Oceanus of run 1010, whose F Boss Arcana draw added The Enchantress. */
-export function oceanus1010(): RunRecord {
-  const record = fixture('underworld-1010');
-  const rooms = record.rooms.slice(0, 25);
-  const { exit: _exit, ...last } = rooms[24]!;
-  void _exit;
-  return {
-    ...record,
-    route: { biomes: ['F', 'G'], dream: false },
-    outcome: { kind: 'abandoned', endingRoom: last.name },
-    rooms: [...rooms.slice(0, 24), last],
-  };
-}
-
-/**
- * The record as if room `roomIndex` had pressed one more door, wheel or cage
- * reroll: its count rises unless a gain hid it from the recorder, the pool
- * falls by one in every later entry save,
- * and `store` changes by `delta` from the next entry save on wherever a save
- * holds it.
- */
-export function withReroll(
-  record: RunRecord,
-  roomIndex: number,
-  store: string,
-  delta: Readonly<Record<string, number>>,
-  counted = true,
-): RunRecord {
-  const states = recordedEntryStates(record);
-  return {
-    ...record,
-    rooms: record.rooms.map((room, index) => {
-      if (index === roomIndex)
-        return counted ? { ...room, rerolls: (room.rerolls ?? 0) + 1 } : room;
-      if (index < roomIndex || room.entry === undefined) return room;
-      const entry = {
-        ...room.entry,
-        ...(room.entry.numRerolls === undefined ? {} : { numRerolls: room.entry.numRerolls - 1 }),
-      };
-      if (index !== roomIndex + 1 && room.entry.rewardStores?.[store] === undefined)
-        return { ...room, entry };
-      const counts: Record<string, number> = { ...states[index]!.rewardStores.get(store) };
-      for (const [name, change] of Object.entries(delta)) {
-        counts[name] = (counts[name] ?? 0) + change;
-        if (counts[name]! < 0) throw new Error(`${store} ${name} below zero at room ${index}`);
-      }
-      return {
-        ...room,
-        entry: { ...entry, rewardStores: { ...entry.rewardStores, [store]: counts } },
-      };
-    }),
   };
 }
 
@@ -297,54 +240,6 @@ export function mismatchLines(report: RunImportReport): readonly string[] {
       (entry) =>
         `${entry.area} r${entry.record?.roomIndex ?? '-'} ${entry.mismatch?.field}: ${entry.mismatch?.expected} | ${entry.mismatch?.actual}`,
     );
-}
-
-/** The project with a ship's unpicked wheel offers replaced, by wheel. */
-export function withWheelOffers(
-  project: ProjectDocument,
-  occurrenceId: string,
-  values: Readonly<Record<string, ResolvedRewardOffer>>,
-): ProjectDocument {
-  const ship = occurrence(project, occurrenceId);
-  const biome = project.route.biomes.find((entry) =>
-    entry.topology?.occurrences.some((candidate) => candidate.occurrenceId === occurrenceId),
-  )!;
-  return Object.entries(values).reduce((current, [wheelKey, value]) => {
-    const wheel = ship.state.kind === 'shipCombat' ? ship.state.wheels[wheelKey] : undefined;
-    if (wheel === undefined) throw new Error(`${occurrenceId} has no ${wheelKey}`);
-    return applyProjectCommand(current, catalog, {
-      kind: 'ReplaceRewardWheelOffer',
-      offer: createRewardWheelOfferAddress(
-        createBiomeAddress(project.route.routeKey, biome.biomeKey),
-        ship.occurrenceId,
-        wheelKey,
-        `offer${3 - wheel.pickedOfferIndex}`,
-      ),
-      value,
-    });
-  }, project);
-}
-
-/** What later rooms read of a ship's draws as it is left: stores, priorities, god pool and rerolls. */
-export function shipExitState(project: ProjectDocument, occurrenceId: string) {
-  const assembly = simulateProjectAssembly(catalog, project);
-  const biomeKey = project.route.biomes.find((entry) =>
-    entry.topology?.occurrences.some((candidate) => candidate.occurrenceId === occurrenceId),
-  )!.biomeKey;
-  const snapshot = occurrenceSnapshot(
-    assembly,
-    { biomeKey, occurrenceId: occurrenceId as OccurrenceId },
-    'beforeRoomExit',
-  );
-  if (snapshot === undefined) throw new Error(`${occurrenceId} was not left`);
-  return {
-    stores: Object.fromEntries(
-      [...runStateStores(catalog, snapshot)].map(([key, { remaining }]) => [key, remaining]),
-    ),
-    priorities: snapshot.rewardPriorities,
-    godPool: snapshot.godPool,
-    rerolls: snapshot.rerolls.remaining,
-  };
 }
 
 /**
