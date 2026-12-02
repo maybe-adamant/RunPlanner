@@ -496,6 +496,33 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561389, "room": "N_Combat12", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "traits": {
           "ChaosHealthCurse": { "remainingUses": 4 },
           "ApolloManaBoon": { "rarity": "Epic" }
@@ -651,6 +678,33 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561389, "room": "N_Combat12", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "traits": {
           "ChaosHealthCurse": { "remainingUses": 3 },
           "RoomRewardMaxManaTrait": {},
@@ -805,6 +859,33 @@
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "rerolls": 1,
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561389, "room": "N_Combat12", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "traits": {
           "ChaosHealthCurse": { "remainingUses": 2 },
           "PoseidonExCastBoon": { "rarity": "Epic" }
@@ -987,6 +1068,37 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "traits": {
           "ForceApolloBoonKeepsake": { "rarity": "Epic", "rarityUpgradeUses": 0 },
           "ChaosHealthCurse": { "remainingUses": 1 },
@@ -1159,6 +1271,37 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "traits": {
           "ChaosRarityBlessing": { "rarity": "Epic" },
           "AxeChargedSpecialTrait": { "rarity": "Common" }
@@ -1307,6 +1450,37 @@
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "objectivesCompleted": { "BiomeNPylons": 1 },
       "entry": {
+        "doors": [
+          {
+            "door": 560620,
+            "room": "N_Combat19",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560702, "room": "N_Combat03", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 561368,
+            "room": "N_Combat23",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          {
+            "door": 561374,
+            "room": "N_Combat18",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 561418,
+            "room": "N_Combat20",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617151, "room": "N_Combat10", "reward": { "type": "HermesUpgrade" } }
+        ],
         "keepsake": "ForceApolloBoonKeepsake",
         "elements": { "Water": 1, "Air": 2, "Fire": 2, "Earth": 1 },
         "maxHealth": 125,

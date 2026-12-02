@@ -496,6 +496,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "traits": { "ApolloManaBoon": { "rarity": "Common", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1 },
@@ -650,6 +682,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "traits": {
           "RoomRewardMaxManaTrait": {},
           "RoomRewardMaxHealthTrait": {},
@@ -852,6 +916,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "traits": { "SpellPotionTrait": { "remainingUses": 3 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1 },
@@ -994,6 +1090,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "traits": { "ManaOverTimeCurse": { "rarity": "Common" }, "FireEssence": {} },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 1 },
@@ -1133,6 +1261,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 1 },
         "maxHealth": 75,
@@ -1303,6 +1463,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          {
+            "door": 560705,
+            "room": "N_Combat15",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "WeaponUpgrade" } },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          { "door": 561337, "room": "N_Combat05", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "HephaestusUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 561374, "room": "N_Combat18", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 561449,
+            "room": "N_Combat11",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          {
+            "door": 616992,
+            "room": "N_Combat13",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          }
+        ],
         "traits": { "AntiArmorBoon": { "rarity": "Common", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Air": 3, "Earth": 1, "Fire": 2 },

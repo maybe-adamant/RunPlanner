@@ -624,6 +624,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 1 },
         "maxHealth": 75,
@@ -789,6 +821,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "traits": { "PerfectDamageBonusBoon": { "rarity": "Epic", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 2 },
@@ -954,6 +1018,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "traits": { "StaffDashAttackTrait": {} },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 2 },
@@ -1158,6 +1254,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "traits": { "HighHealthOffenseBoon": { "rarity": "Common", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 3 },
@@ -1340,6 +1468,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 3 },
         "maxHealth": 125,
@@ -1506,6 +1666,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          { "door": 560708, "room": "N_Combat06", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "ZeusUpgrade" }
+          },
+          { "door": 560776, "room": "N_Combat22", "reward": { "type": "HermesUpgrade" } },
+          {
+            "door": 560889,
+            "room": "N_MiniBoss02",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          },
+          {
+            "door": 561354,
+            "room": "N_Combat16",
+            "reward": { "type": "Boon", "lootName": "AresUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561403,
+            "room": "N_Combat14",
+            "reward": { "type": "Boon", "lootName": "ApolloUpgrade" }
+          },
+          { "door": 617113, "room": "N_Combat01", "reward": { "type": "MaxHealthDropBig" } },
+          {
+            "door": 617151,
+            "room": "N_Combat10",
+            "reward": { "type": "Boon", "lootName": "AphroditeUpgrade" }
+          }
+        ],
         "traits": { "AphroditeCastBoon": { "rarity": "Rare", "level": 4 } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Water": 2, "Air": 4 },

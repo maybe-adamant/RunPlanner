@@ -479,6 +479,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "traits": { "ManaOverTimeCurse": { "rarity": "Common" }, "FireEssence": {} },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Fire": 2, "Water": 1 },
@@ -801,6 +833,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1, "Fire": 2, "Water": 2 },
         "maxHealth": 75,
@@ -967,6 +1031,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "traits": { "PoseidonStatusBoon": { "rarity": "Common", "level": 4 }, "AirEssence": {} },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1, "Air": 1, "Fire": 2, "Water": 3 },
@@ -1316,6 +1412,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 1, "Air": 1, "Fire": 3, "Aether": 1, "Water": 3 },
         "maxHealth": 75,
@@ -1527,6 +1655,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "traits": { "ReserveManaHitShieldBoon": { "rarity": "Common" } },
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 2, "Air": 1, "Fire": 3, "Aether": 1, "Water": 3 },
@@ -1896,6 +2056,38 @@
       "traitScreens": [],
       "traits": { "acquired": [], "removed": [], "upgraded": [] },
       "entry": {
+        "doors": [
+          { "door": 560699, "room": "N_Combat08", "reward": { "type": "WeaponUpgrade" } },
+          {
+            "door": 560702,
+            "room": "N_Combat03",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 560707, "room": "N_Combat04", "reward": { "type": "MaxManaDropBig" } },
+          {
+            "door": 560708,
+            "room": "N_Combat06",
+            "reward": { "type": "Boon", "lootName": "HestiaUpgrade" }
+          },
+          {
+            "door": 560725,
+            "room": "N_Combat02",
+            "reward": { "type": "Boon", "lootName": "HeraUpgrade" }
+          },
+          { "door": 560848, "room": "N_Story01", "reward": { "type": "Story" } },
+          {
+            "door": 561337,
+            "room": "N_Combat05",
+            "reward": { "type": "Boon", "lootName": "DemeterUpgrade" }
+          },
+          { "door": 561368, "room": "N_Combat23", "reward": { "type": "SpellDrop" } },
+          {
+            "door": 561389,
+            "room": "N_Combat12",
+            "reward": { "type": "Boon", "lootName": "PoseidonUpgrade" }
+          },
+          { "door": 617138, "room": "N_Combat07", "reward": { "type": "MaxHealthDropBig" } }
+        ],
         "keepsake": "HadesAndPersephoneKeepsake",
         "elements": { "Earth": 2, "Air": 1, "Fire": 3, "Aether": 1, "Water": 4 },
         "maxHealth": 80,
