@@ -64,7 +64,36 @@ A question is answered in its room's turn: a later room's question waits for
 that room, and a room's facts are read only in its own turn, so no edit lands
 in a room the walk has passed. An answer the engine can judge only where the
 walk reaches its owner, such as Nemesis's reward, waits: the room's other
-questions are answered first, and it is asked again.
+questions are answered first, and it is asked again. A question whose answer
+is a later room's own fact belongs to that room's turn, such as the keepsake
+an Echo replays at a biome's start, whose grant only that room's record shows.
+
+A room is solved from its own facts and its exit observation: its record
+room and entry state, and the next room's name, reward, Fields cages and
+entry save. The run's identity, route, loadout, history and outcome are every
+room's. Two pairs read further, because one room's questions are answered
+by the other's facts:
+
+- **A Hub board stay and the main room it sends to.** The board's question
+  is where to go next, which its exit answers.
+- **A Hub main room and its side rooms.** Where to go next lives on the main
+  room's occurrence, so its stay, from the board that sent it to the board it
+  returns to, reads its side rooms and its return.
+
+Any other read past a room is named for its need:
+
+| Read                                 | Need                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| The Spell last saved before a room   | The record saves the Spell and its tree only where either changed; no entry save holds the tree |
+| A restored Hub stay's previous stay  | Its presses start from the slot offers that stay saved                                          |
+| A Hub's first board stay             | Its doors hold every main room's first reward draw, which a later stay's press redraws          |
+| A Hub's board stays through the turn | The Hub's fountain use the question asks about may have happened at any of them                 |
+| A Trial's first screen, read ahead   | The Trial door's reward names the chosen god, and the engine asks it at the source's door batch |
+
+An architecture test admits whole-record access only in the walk and the
+module holding these reads, and a turn reading any other room throws. A
+record field an older recorder did not write is unanswered: the import keeps
+no fallback for an older record shape.
 
 ## Entry Tiers
 
