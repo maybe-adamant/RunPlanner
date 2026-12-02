@@ -424,17 +424,6 @@ function selectionRoom(
   return context.occurrences.firstVisit(selection.owner.occurrenceId);
 }
 
-/** The traits the selection's room acquired; an Echo's replay is read ahead, at its biome's start. */
-function selectionTraits(
-  context: RunImportContext,
-  selection: Origin<'keepsakeEquipResult'>['selection'],
-  roomIndex: number,
-) {
-  return selection.kind === 'echoKeepsakeReplay'
-    ? context.documented.echoReplayTraits(roomIndex)
-    : context.roomOf(roomIndex).room.traits.acquired;
-}
-
 /** Embryo's equip blessing is the Chaos blessing gained with the keepsake itself. */
 function answerEmbryoEquip(
   context: RunImportContext,
@@ -442,7 +431,7 @@ function answerEmbryoEquip(
 ): boolean {
   const roomIndex = selectionRoom(context, result.selection);
   if (roomIndex === undefined) return false;
-  const acquired = selectionTraits(context, result.selection, roomIndex);
+  const acquired = context.roomOf(roomIndex).room.traits.acquired;
   const keepsakeAt = acquired.find(
     (trait) => context.catalog.keepsakes.byKey[trait.name] !== undefined,
   )?.worldTime;
@@ -503,7 +492,7 @@ function answerGrantedTrait(
     ? context.runFacts.loadout.startingTraits
     : roomIndex === undefined
       ? undefined
-      : selectionTraits(context, result.selection, roomIndex);
+      : context.roomOf(roomIndex).room.traits.acquired;
   if (acquired === undefined) return false;
   const evaluation = context.candidates().evaluate({ kind: 'keepsakeEquipResult', result });
   if (evaluation.kind !== 'keepsakeEquipResult') return false;

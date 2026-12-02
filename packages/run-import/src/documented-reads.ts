@@ -1,11 +1,7 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { RecordOccurrences } from './occurrences';
 import type { RecordView, RoomView } from './room-view';
-import type {
-  RunRecordSpell,
-  RunRecordTraitAcquisition,
-  RunRecordTraitScreen,
-} from './run-record/model';
+import type { RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
 
 /**
  * The record rooms a turn reads. A room is solved from its own facts and its
@@ -136,14 +132,5 @@ export class DocumentedReads {
     readonly board: RoomView;
   } {
     return { room: this.view.room(enteredIndex), board: this.view.room(enteredIndex - 1) };
-  }
-
-  /**
-   * The traits a biome start's record room acquired, for the keepsake an Echo
-   * replays there: the engine asks what the replayed keepsake granted before
-   * the walk reaches that room, and the record shows the grant only in it.
-   */
-  echoReplayTraits(roomIndex: number): readonly RunRecordTraitAcquisition[] {
-    return this.view.room(roomIndex).room.traits.acquired;
   }
 }

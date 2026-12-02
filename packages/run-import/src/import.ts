@@ -750,7 +750,8 @@ export class RunImportWalk {
    * the turn's, else the next visit after the turn, else the last before it. A
    * room the walk has not entered is a door the walk's room offers, whose
    * questions, such as its reward, are that room's: the turn's, as is a
-   * question no occurrence owns.
+   * question no occurrence owns. A keepsake an Echo replays at a biome's
+   * start is that start's: its grant shows only in that room's record.
    */
   private questionRoom(reason: SemanticFinding): number {
     const board = hubBoardOrigin(reason);
@@ -759,6 +760,15 @@ export class RunImportWalk {
         recordHubBoard(this.assembly.project, this.occurrences, board.biomeKey, board.hubKey) ??
         this.turnRoom
       );
+    const origin = reason.origin;
+    if (
+      origin.kind === 'keepsakeEquipResult' &&
+      'kind' in origin.selection &&
+      origin.selection.kind === 'echoKeepsakeReplay'
+    ) {
+      const start = this.occurrences.biomeOfRoom.indexOf(origin.selection.biomeKey);
+      return start < 0 ? this.turnRoom : start;
+    }
     const occurrenceId = occurrenceIdOf(reason.origin);
     if (occurrenceId === undefined || !this.enteredOccurrences().has(occurrenceId))
       return this.turnRoom;
