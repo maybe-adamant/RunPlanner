@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
-import type { RunRecord } from '../src/run-record';
+import type { RunRecord, RunRecordHeldTrait } from '../src/run-record';
 import { projectFromRunRecord, type RunImport } from '../src/import';
 import { fixture, occurrence, reward, throughRoom } from './support/run-import';
+import type { AuthoredTraitOffer } from '@run-planner/engine/authored-project';
 
 describe('run import of keepsake equip grants', () => {
   it('imports the trait a rack swap to the Experimental Hammer grants', () => {
@@ -206,5 +207,112 @@ describe('run import of Chaos without Vow of Denial', () => {
         .filter((entry) => entry.area === 'traitOffer' && entry.record?.roomIndex === 1)
         .map((entry) => [entry.reason, entry.alternatives]),
     ).toEqual([['notInRecord', undefined]]);
+  });
+});
+
+describe('run import of a god screen under Rejected', () => {
+  const CHAOS = 3;
+  const SHOP = 6;
+
+  /*
+   * Erebus of run 1049 with its Chaos curse read as Rejected (four god screens),
+   * through the Shop whose Aphrodite screen then logs only its two unblocked rows.
+   * The curse counts that screen down on the next entry save.
+   */
+  function underRejected(bannedTraits?: readonly string[]): RunRecord {
+    const record = throughRoom(fixture('underworld-1049'), SHOP);
+    const rejected = (traits: Readonly<Record<string, RunRecordHeldTrait>>) =>
+      Object.fromEntries(
+        Object.entries(traits).map(([name, held]) =>
+          name === 'ChaosPrimaryAttackCurse'
+            ? ['ChaosRestrictBoonCurse', { remainingUses: 4 }]
+            : [name, held],
+        ),
+      );
+    return {
+      ...record,
+      rooms: record.rooms.map((room, index) => {
+        const saved = room.entry!;
+        const entry =
+          index === SHOP + 1
+            ? {
+                ...saved,
+                traits: { ...saved.traits, ChaosRestrictBoonCurse: { remainingUses: 3 } },
+              }
+            : saved.traits === undefined
+              ? saved
+              : { ...saved, traits: rejected(saved.traits) };
+        if (index === CHAOS)
+          return {
+            ...room,
+            entry,
+            traits: {
+              ...room.traits,
+              acquired: room.traits.acquired.map(({ name, savedValues, ...trait }) => {
+                void savedValues;
+                return name === 'ChaosPrimaryAttackCurse'
+                  ? { ...trait, name: 'ChaosRestrictBoonCurse', remainingUses: 4 }
+                  : { ...trait, name };
+              }),
+            },
+          };
+        if (index !== SHOP) return { ...room, entry };
+        return {
+          ...room,
+          entry,
+          ...(bannedTraits === undefined ? {} : { bannedTraits }),
+          traitScreens: room.traitScreens.map((screen) =>
+            screen.giver === 'AphroditeUpgrade'
+              ? { ...screen, options: screen.options.slice(0, 2) }
+              : screen,
+          ),
+        };
+      }),
+    };
+  }
+
+  const aphroditeLines = (imported: RunImport) =>
+    imported.report.entries
+      .filter(
+        (entry) =>
+          entry.area === 'traitOffer' &&
+          entry.address?.kind === 'traitOffer' &&
+          entry.address.acquisitionRole === 'source' &&
+          entry.record?.roomIndex === SHOP,
+      )
+      .map((entry) => entry.reason);
+  // The Shop's purchased Aphrodite boon, found in the occurrence's authored state.
+  const aphroditeRows = (imported: RunImport) => {
+    const found: unknown[] = [];
+    JSON.stringify(occurrence(imported.project, `F-r${SHOP}`), (_key, value: unknown) => {
+      if ((value as { giverKey?: unknown } | null)?.giverKey === 'Aphrodite') found.push(value);
+      return value;
+    });
+    const [offer] = found as AuthoredTraitOffer[];
+    return offer?.kind === 'traits'
+      ? [offer.options.map((option) => option.traitKey), offer.rejectedOptionKey]
+      : undefined;
+  };
+
+  // Which trait sat on the blocked button is never saved, so the row placed there is a guess.
+  it('reports the blocked row it places as an assumption', () => {
+    const imported = projectFromRunRecord(catalog, underRejected());
+    expect(imported.kind).toBe('complete');
+    expect(aphroditeRows(imported)).toEqual([
+      ['AphroditeWeaponBoon', 'AphroditeSprintBoon', 'AphroditeSpecialBoon'],
+      'option3',
+    ]);
+    expect(aphroditeLines(imported)).toEqual(['assumption']);
+  });
+
+  // A name the room banned is the blocked button's own, as Denial bans it too.
+  it('places the banned name on the blocked row without a report line', () => {
+    const imported = projectFromRunRecord(catalog, underRejected(['FocusRawDamageBoon']));
+    expect(imported.kind).toBe('complete');
+    expect(aphroditeRows(imported)).toEqual([
+      ['AphroditeWeaponBoon', 'AphroditeSprintBoon', 'FocusRawDamageBoon'],
+      'option3',
+    ]);
+    expect(aphroditeLines(imported)).toEqual([]);
   });
 });

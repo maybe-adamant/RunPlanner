@@ -397,14 +397,16 @@ function ownerGiver(context: RunImportContext, trait: TraitOfferAddress): string
  * room acquired, a name the room banned first (Vow of Denial bans the blocked
  * button too); which trait and where are otherwise never saved and leave the
  * same run state. A screen the engine cannot fill held only its two rows.
+ * `guessed` when the blocked row is not a name the room banned.
  */
 function withRejectedRow(
   context: RunImportContext,
   trait: TraitOfferAddress,
   value: AuthoredTraitOffer,
   roomIndex: number,
-): AuthoredTraitOffer {
-  if (value.kind !== 'traits' || value.options.length !== 2) return value;
+): { readonly value: AuthoredTraitOffer; readonly guessed: boolean } {
+  const kept = { value, guessed: false } as const;
+  if (value.kind !== 'traits' || value.options.length !== 2) return kept;
   const { room } = context.roomOf(roomIndex);
   const shown = new Set([
     ...value.options.map((option) => option.traitKey),
@@ -429,12 +431,13 @@ function withRejectedRow(
     const evaluation = context
       .candidates()
       .evaluate({ kind: 'traitOffer', trait, value: synthesized });
-    if (evaluation.kind !== 'traitOffer') return value;
+    if (evaluation.kind !== 'traitOffer') return kept;
     // Only a restricted screen held a blocked row.
-    if (evaluation.result.chaosOfferRules?.rejectedBlockRequired !== true) return value;
-    if (evaluation.result.supported && evaluation.result.findings.length === 0) return synthesized;
+    if (evaluation.result.chaosOfferRules?.rejectedBlockRequired !== true) return kept;
+    if (evaluation.result.supported && evaluation.result.findings.length === 0)
+      return { value: synthesized, guessed: !banned.has(row.traitKey) };
   }
-  return value;
+  return kept;
 }
 
 const withoutPersephoneBonus = (option: AuthoredTraitOption): AuthoredTraitOption => {
@@ -566,7 +569,8 @@ function applyScreenOffer(
     stoneFromRecord,
   );
   const leveled = withPersephoneLevel(context, trait, children.value, record.roomIndex);
-  const final = withRejectedRow(context, trait, leveled.value, record.roomIndex);
+  const rejected = withRejectedRow(context, trait, leveled.value, record.roomIndex);
+  const final = rejected.value;
   const failed = { stone: stoneProc(final) };
   const evaluate = (value: AuthoredTraitOffer) =>
     context.candidates().evaluate({ kind: 'traitOffer', trait, value });
@@ -588,8 +592,9 @@ function applyScreenOffer(
       : ({ ...final, rerolledScreens: guessed } as AuthoredTraitOffer);
   const value = rerolled !== undefined && admitted(evaluate(rerolled)) ? rerolled : final;
   // An unpicked row's rarity lowered from the logged one is an assumption, as
-  // is a correction another fits as well.
-  const assumed = ambiguous || corrected.ambiguous || corrected.lowered.length > 0;
+  // is a correction another fits as well and a Rejected row no ban names.
+  const assumed =
+    ambiguous || corrected.ambiguous || corrected.lowered.length > 0 || rejected.guessed;
   const command = { kind: 'ReplaceTraitOffer', trait, value } as const;
   if (value === rerolled || admitted(evaluation)) {
     if (!apply(command)) return failed;
@@ -631,7 +636,8 @@ function applyScreenOffer(
     reducedChildren.value,
     record.roomIndex,
   );
-  const reduced = withRejectedRow(context, trait, reducedLeveled.value, record.roomIndex);
+  const reducedRejected = withRejectedRow(context, trait, reducedLeveled.value, record.roomIndex);
+  const reduced = reducedRejected.value;
   const retry = context.candidates().evaluate({ kind: 'traitOffer', trait, value: reduced });
   const reducedCommand = { kind: 'ReplaceTraitOffer', trait, value: reduced } as const;
   if (
@@ -648,7 +654,7 @@ function applyScreenOffer(
     applied: reducedCommand,
     record,
   });
-  if (reducedCorrected.ambiguous || reducedCorrected.lowered.length > 0)
+  if (reducedCorrected.ambiguous || reducedCorrected.lowered.length > 0 || reducedRejected.guessed)
     context.note({
       area: 'traitOffer',
       reason: 'assumption',
