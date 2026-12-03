@@ -351,6 +351,22 @@ describe('contextual option projection', () => {
     ]);
   });
 
+  it('names why Fig Leaf cannot skip from the engine reason', () => {
+    const skip = (reason: string) =>
+      reasons(
+        invalidReward({
+          code: 'figLeafSkipUnavailable',
+          phase: 'encounterResolution',
+          origin: { kind: 'project' },
+          evidence: { reason },
+        }),
+      );
+    expect(skip('declaration')).toBe('Fig Leaf cannot skip this encounter.');
+    expect(skip('alreadyUsed')).toBe(
+      'Fig Leaf cannot skip another combat in this biome or has no uses left.',
+    );
+  });
+
   it('explains each keepsake equip-result family without shared Jeweled Pom copy', () => {
     const selection = createRouteStartKeepsakeSelectionAddress('Underworld');
     const jeweledPom = createKeepsakeEquipResultAddress(selection, 'jeweledPom');

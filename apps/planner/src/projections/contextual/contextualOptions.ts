@@ -689,6 +689,21 @@ function siblingExplanation(
 }
 
 /** The finding's own presented copy, when the candidate context adds nothing to it. */
+function figLeafSkipMessage(reason: unknown): string {
+  switch (reason) {
+    case 'declaration':
+      return 'Fig Leaf cannot skip this encounter.';
+    case 'biomeStart':
+      return "Fig Leaf cannot skip a biome's first room.";
+    case 'envelopeBlocker':
+      return 'Another encounter in this room keeps Fig Leaf from skipping.';
+    case 'cascadeOwner':
+      return 'Fig Leaf can skip only the first combat of this chain.';
+    default:
+      return 'Fig Leaf cannot skip another combat in this biome or has no uses left.';
+  }
+}
+
 function presented(
   catalog: Catalog,
   kind: CandidateExplanation['kind'],
@@ -932,10 +947,7 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'encounterSlotActivationUnavailable':
       return { kind: 'encounter', message: inactiveEncounterPhaseMessage };
     case 'figLeafSkipUnavailable':
-      return {
-        kind: 'encounter',
-        message: 'Fig Leaf cannot skip another combat in this biome or has no uses left.',
-      };
+      return { kind: 'encounter', message: figLeafSkipMessage(finding.evidence.reason) };
     case 'gorgonConditionUnavailable':
       return { kind: 'encounter', message: 'Gorgon Amulet cannot trigger in this encounter.' };
     case 'aetosAppearanceUnavailable':
