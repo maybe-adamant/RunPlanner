@@ -2,6 +2,8 @@ import { actionVerbWord } from '@planner/projections/actionVerbCopy';
 import { echoSourceTraitLabel } from '@planner/projections/echoSourceTrait';
 import {
   hermesShrineInitialSlotKey,
+  pairMemberRoles,
+  trialPick,
   type AcquisitionEntrySourceFamily,
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
@@ -361,6 +363,29 @@ export function occurrenceActionLabelParts(
     }
     case 'interactIncomingReward': {
       const role = reference.acquisitionRole;
+      const offer = rewardControl?.offer;
+      if (offer?.payload?.kind === 'DevotionPair') {
+        // A Trial's row names the god it takes; the engine's pick marks its side.
+        const pick = trialPick(catalog, offer, occurrence.roomActions?.order ?? []);
+        const member = pairMemberRoles(catalog, offer).includes(role);
+        const source = said?.kind === 'reward' ? said.source : undefined;
+        if (source !== undefined && (member || pick !== undefined)) {
+          const devotionRole =
+            pick?.chosen.acquisitionRole === role
+              ? ('chosen' as const)
+              : pick?.spurned.acquisitionRole === role
+                ? ('spurned' as const)
+                : undefined;
+          return Object.freeze({
+            ...labelParts(verb, timelineRewardName(catalog, source)),
+            reward: Object.freeze({
+              offer: Object.freeze({ rewardType: source }),
+              boosted: false,
+              ...(devotionRole === undefined ? {} : { devotionRole }),
+            }),
+          });
+        }
+      }
       return actionLabel(
         rewardControl?.offer == null ? workspaceAcquisitionRoleLabel(role) : undefined,
       );

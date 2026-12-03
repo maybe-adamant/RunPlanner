@@ -191,7 +191,11 @@ export function workspaceAcquisitionRoleLabel(acquisitionRole: string): string {
   switch (acquisitionRole) {
     case 'self':
       return 'Reward';
+    // A Trial's entry pickups and its remaining god each hold one god's boon.
     case 'source':
+    case 'lootA':
+    case 'lootB':
+    case 'remainingGod':
       return 'Boon';
     case 'hiddenSource':
       return 'Mystery Boon';
@@ -437,7 +441,7 @@ export function rewardControl(
     fixedPayloadDeclaration?.kind === 'oneOf'
       ? ('source' as const)
       : fixedPayloadDeclaration?.kind === 'distinctPair'
-        ? ('chosen' as const)
+        ? ('firstGod' as const)
         : undefined;
   const authoringSeed =
     authoringStartStep === undefined || fixedRewardType === undefined

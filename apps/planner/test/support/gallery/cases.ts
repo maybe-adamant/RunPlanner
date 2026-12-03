@@ -28,6 +28,7 @@ import {
   rerollAppendIndex,
   roomActionKey,
   type AuthoredNemesisRandomEventOutcome,
+  type ProjectCommand,
   type ProjectDocument,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
@@ -213,6 +214,66 @@ function placeLiveItem(
       throw new Error(`${occurrenceId} names no canonical placement for ${kind}`);
     return canonical.commands![0]!;
   };
+}
+
+const TRIAL_ROOM = 'surface-o-devotion';
+
+/** The Trial room's live verbs with their edits, as the engine offers them. */
+function trialLiveVerbs(project: ProjectDocument) {
+  const live = liveRoomForProjectEvaluationAssembly(
+    catalog,
+    simulateProjectAssembly(catalog, project),
+    occurrenceAddress(project, 'O', TRIAL_ROOM),
+  );
+  return (live?.gaps ?? []).flatMap((gap) =>
+    gap.items.flatMap((item) => item.verbs.filter((verb) => verb.commands !== undefined)),
+  );
+}
+
+/** One Trial god taken through its live verb. */
+function trialCollect(project: ProjectDocument, acquisitionRole: 'lootA' | 'lootB') {
+  const verb = trialLiveVerbs(project).find(
+    (candidate) =>
+      candidate.reference?.kind === 'interactIncomingReward' &&
+      candidate.reference.acquisitionRole === acquisitionRole,
+  );
+  if (verb?.commands === undefined) throw new Error(`${TRIAL_ROOM} offers no ${acquisitionRole}`);
+  return verb.commands.reduce(
+    (current, command) => applyProjectCommand(current, catalog, command),
+    project,
+  );
+}
+
+/** The Trial room cleared from its entry, then one god taken through its live verb. */
+function trialTaken(acquisitionRole: 'lootA' | 'lootB'): ProjectDocument {
+  const load = loadSurfaceNOHermesShrineDeliveryCheckpoint();
+  return trialCollect(applyProjectCommand(load, catalog, trialReset()(load)), acquisitionRole);
+}
+
+/** Deletes the Trial's taken Ares row, as its row's delete does. */
+function trialDeleteTaken(project: ProjectDocument): ProjectCommand {
+  const reference: RoomActionReference = {
+    kind: 'interactIncomingReward',
+    producerPoint: 'beforeCombat',
+    acquisitionRole: 'lootA',
+  };
+  return {
+    kind: 'RemoveRoomAction',
+    action: createRoomActionAddress(
+      createBiomeAddress(project.route.routeKey, 'O'),
+      createOccurrenceId(TRIAL_ROOM),
+      roomActionKey(reference),
+    ),
+  };
+}
+
+/** Clears a Trial room's Timeline from its entry, so neither god is taken. */
+function trialReset(): (project: ProjectDocument) => ProjectCommand {
+  return (project) => ({
+    kind: 'ResetRoomActionsAfter',
+    occurrence: occurrenceAddress(project, 'O', 'surface-o-devotion'),
+    afterActionKey: null,
+  });
 }
 
 /** Places a room's last unplaced spawned item through the engine's own placement command. */
@@ -3006,6 +3067,75 @@ export const galleryCases: readonly GalleryCase[] = [
     shows: ['stop at a row', 'Not reached yet', 'no encounter banners'],
     project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
     commands: [unofferableRarity('O', 'surface-o-devotion', 'lootA')],
+    target: room('O', 'surface-o-devotion'),
+  },
+  {
+    id: 'trial-door',
+    label: 'The door into a Trial, its editor opened',
+    shows: ['Trial door with both gods'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
+    doorsExpanded: true,
+    target: room('O', 'surface-o-combat01'),
+  },
+  {
+    id: 'trial-before-pick',
+    label: 'Trial room before its pick: both entry pickups offered',
+    shows: ['live row with both gods', 'two map marks'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
+    commands: [trialReset()],
+    target: room('O', 'surface-o-devotion'),
+  },
+  ...(['Ares', 'Hephaestus'] as const).map((god): GalleryCase => ({
+    id: `trial-before-pick-open-${god.toLowerCase()}`,
+    label: `Trial room before its pick: the live row's ${god} opened`,
+    shows: ['Collect either god'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
+    commands: [trialReset()],
+    openPicker: god,
+    target: room('O', 'surface-o-devotion'),
+  })),
+  ...(['lootA', 'lootB'] as const).map((role): GalleryCase => ({
+    id: `trial-took-${role.toLowerCase()}`,
+    label: `Trial room after taking ${role === 'lootA' ? 'Ares' : 'Hephaestus'}`,
+    shows: ['chosen badge', 'other god gone', 'boon screen'],
+    project: () => authorLegalTraitOffers(trialTaken(role)),
+    target: room('O', 'surface-o-devotion'),
+  })),
+  {
+    id: 'trial-deleted-taken',
+    label: 'Trial room after deleting the taken Ares row: both gods offered again',
+    shows: ['live row with both gods', 'two map marks'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
+    commands: [trialDeleteTaken],
+    target: room('O', 'surface-o-devotion'),
+  },
+  {
+    id: 'trial-deleted-open-hephaestus',
+    label: 'Trial room after deleting the taken Ares row: Hephaestus collected',
+    shows: ['Hephaestus boon screen'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
+    commands: [trialDeleteTaken],
+    openPicker: 'Hephaestus',
+    openVerb: 'Collect',
+    target: room('O', 'surface-o-devotion'),
+  },
+  {
+    id: 'trial-deleted-then-other',
+    label: 'Trial room after deleting Ares and taking Hephaestus',
+    shows: ['kept screen finding'],
+    project: () => {
+      const load = loadSurfaceNOHermesShrineDeliveryCheckpoint();
+      return authorLegalTraitOffers(
+        trialCollect(applyProjectCommand(load, catalog, trialDeleteTaken(load)), 'lootB'),
+      );
+    },
+    target: room('O', 'surface-o-devotion'),
+  },
+  {
+    id: 'trial-as-saved',
+    label: 'Trial room as saved: Ares taken, Hephaestus after combat',
+    shows: ['chosen badge', 'spurned badge'],
+    project: loadSurfaceNOHermesShrineDeliveryCheckpoint,
     target: room('O', 'surface-o-devotion'),
   },
   {

@@ -74,11 +74,20 @@ function projectItem(
   const row = rowByKey.get(actionKey);
   const place = fieldsPlace(roomLocal, item);
   const label = itemLabel(row);
+  // Only the god left after the pick spawns already spurned; the entry gods spawn before any pick.
+  const devotionRole =
+    row?.labelParts?.reward?.devotionRole === 'spurned' ? ('spurned' as const) : undefined;
+  const reward =
+    item.reward === undefined
+      ? undefined
+      : devotionRole === undefined
+        ? spawnedRewardFace(item.reward)
+        : Object.freeze({ ...spawnedRewardFace(item.reward), devotionRole });
   return Object.freeze({
     key: semanticAddressKey(item.owner),
     actionKey,
     label,
-    ...(item.reward === undefined ? {} : { reward: spawnedRewardFace(item.reward) }),
+    ...(reward === undefined ? {} : { reward }),
     participation: item.participation,
     ...(place === undefined ? {} : { place }),
     ...(item.lockedUntil === undefined || unlocked ? {} : { locked: true as const }),

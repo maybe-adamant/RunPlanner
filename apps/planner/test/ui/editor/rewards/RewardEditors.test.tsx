@@ -142,7 +142,7 @@ describe('reward editor projections', () => {
 
     expect(markup).toContain('Trial · Apollo / Zeus');
     expect(markup).toContain('field-control contextual-picker field-control-inline');
-    expect(markup).not.toContain('Chosen God');
+    expect(markup).not.toContain('First God');
     expect(markup).not.toContain('ApolloUpgrade');
     expect(markup).not.toContain('ZeusUpgrade');
   });
@@ -414,7 +414,7 @@ describe('reward editor projections', () => {
     expect(screen.queryByText('Reward type')).toBeNull();
   });
 
-  it('commits one complete Devotion offer only after both Gods are chosen', async () => {
+  it('commits one complete Devotion offer, in the order picked, only after both Gods', async () => {
     const project = loadSurfaceNOProject();
     const selected = {
       rewardType: 'Devotion',
@@ -435,11 +435,11 @@ describe('reward editor projections', () => {
     await user.click(screen.getByLabelText('Reward'));
     await screen.findByText('Reward type');
     await user.click(within(await screen.findByRole('listbox')).getByText('Trial'));
-    await screen.findByText('Chosen God');
+    await screen.findByText('First God');
     await user.click(within(await screen.findByRole('listbox')).getByText('Ares'));
 
     expect(onReplace).not.toHaveBeenCalled();
-    await screen.findByText('Spurned God');
+    await screen.findByText('Second God');
     await user.click(within(await screen.findByRole('listbox')).getByText('Hephaestus'));
 
     expect(onReplace).toHaveBeenCalledOnce();
@@ -452,7 +452,7 @@ describe('reward editor projections', () => {
     });
   });
 
-  it('allows the authored spurned God to become the new chosen God', async () => {
+  it('lets the authored second God become the first God', async () => {
     const project = loadSurfaceNOProject();
     const supported = {
       rewardType: 'Devotion',
@@ -479,13 +479,44 @@ describe('reward editor projections', () => {
     await user.click(screen.getByLabelText('Reward'));
     await screen.findByText('Reward type');
     await user.click(within(await screen.findByRole('listbox')).getByText('Trial'));
-    await screen.findByText('Chosen God');
+    await screen.findByText('First God');
     await user.click(within(await screen.findByRole('listbox')).getByText('Ares'));
-    await screen.findByText('Spurned God');
+    await screen.findByText('Second God');
     await user.click(within(await screen.findByRole('listbox')).getByText('Hephaestus'));
 
     expect(onReplace).toHaveBeenCalledOnce();
     expect(onReplace).toHaveBeenCalledWith(supported);
+  });
+
+  it('pairs the second God with the God just picked and keeps the pair in the order picked', async () => {
+    const project = loadSurfaceNOProject();
+    const onReplace = vi.fn();
+    const user = userEvent.setup();
+    renderReward({
+      interactions: interactionsFor(project),
+      offer: {
+        rewardType: 'Devotion',
+        payload: { kind: 'DevotionPair', gods: ['AresUpgrade', 'HephaestusUpgrade'] as const },
+      },
+      onReplace,
+      owner: devotionOwner,
+    });
+
+    await user.click(screen.getByLabelText('Reward'));
+    await screen.findByText('Reward type');
+    await user.click(within(await screen.findByRole('listbox')).getByText('Trial'));
+    await screen.findByText('First God');
+    await user.click(within(await screen.findByRole('listbox')).getByText('Hephaestus'));
+    await screen.findByText('Second God');
+    // The second step pairs with Hephaestus, so he is no longer offered.
+    const second = await screen.findByRole('listbox');
+    expect(within(second).queryByText('Hephaestus')).toBeNull();
+    await user.click(within(second).getByText('Ares'));
+
+    expect(onReplace).toHaveBeenCalledWith({
+      rewardType: 'Devotion',
+      payload: { kind: 'DevotionPair', gods: ['HephaestusUpgrade', 'AresUpgrade'] },
+    });
   });
 
   it('cancels partial Devotion progress without authoring a replacement', async () => {
@@ -508,9 +539,9 @@ describe('reward editor projections', () => {
     await user.click(screen.getByLabelText('Reward'));
     await screen.findByText('Reward type');
     await user.click(within(await screen.findByRole('listbox')).getByText('Trial'));
-    await screen.findByText('Chosen God');
+    await screen.findByText('First God');
     await user.click(within(await screen.findByRole('listbox')).getByText('Ares'));
-    await screen.findByText('Spurned God');
+    await screen.findByText('Second God');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(onReplace).not.toHaveBeenCalled();

@@ -24,8 +24,8 @@ export type PreparedRewardPayloadDomain =
   | { readonly kind: 'oneOf'; readonly sources: readonly PreparedRewardDomainOption[] }
   | {
       readonly kind: 'distinctPair';
-      readonly chosenSources: readonly PreparedRewardDomainOption[];
-      readonly spurnedSources: readonly PreparedRewardDomainOption[];
+      readonly firstGods: readonly PreparedRewardDomainOption[];
+      readonly secondGods: readonly PreparedRewardDomainOption[];
     };
 
 export type ProjectedRewardPayloadDomain =
@@ -33,8 +33,8 @@ export type ProjectedRewardPayloadDomain =
   | { readonly kind: 'oneOf'; readonly sources: readonly ProjectedRewardDomainOption[] }
   | {
       readonly kind: 'distinctPair';
-      readonly chosenSources: readonly ProjectedRewardDomainOption[];
-      readonly spurnedSources: readonly ProjectedRewardDomainOption[];
+      readonly firstGods: readonly ProjectedRewardDomainOption[];
+      readonly secondGods: readonly ProjectedRewardDomainOption[];
     };
 
 export interface PreparedRewardDomain {
@@ -129,11 +129,11 @@ function payloadDomain(
       const payload = candidate.payload;
       return payload?.kind === 'DevotionPair' && gods.every((god) => payload.gods.includes(god));
     });
-  const chosenSources = values.map((source) =>
+  const firstGods = values.map((source) =>
     option(source, holding(source), source === selectedPair?.gods[0] ? selected : undefined),
   );
   const first = selectedPair?.gods[0];
-  const spurnedSources =
+  const secondGods =
     first === undefined
       ? []
       : values
@@ -147,8 +147,8 @@ function payloadDomain(
           );
   return Object.freeze({
     kind: 'distinctPair',
-    chosenSources: Object.freeze(chosenSources),
-    spurnedSources: Object.freeze(spurnedSources),
+    firstGods: Object.freeze(firstGods),
+    secondGods: Object.freeze(secondGods),
   });
 }
 
@@ -292,8 +292,8 @@ export function projectRewardDomain(
         types,
         payload: Object.freeze({
           kind: 'distinctPair',
-          chosenSources: projectOptions(prepared.payload.chosenSources, evaluations),
-          spurnedSources: projectOptions(prepared.payload.spurnedSources, evaluations),
+          firstGods: projectOptions(prepared.payload.firstGods, evaluations),
+          secondGods: projectOptions(prepared.payload.secondGods, evaluations),
         }),
       });
   }
@@ -312,8 +312,8 @@ export function rewardDomainOffers(domain: PreparedRewardDomain): readonly Resol
   if (domain.payload.kind === 'oneOf') {
     append(domain.payload.sources);
   } else if (domain.payload.kind === 'distinctPair') {
-    append(domain.payload.chosenSources);
-    append(domain.payload.spurnedSources);
+    append(domain.payload.firstGods);
+    append(domain.payload.secondGods);
   }
   return Object.freeze([...byKey.values()]);
 }

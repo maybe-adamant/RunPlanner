@@ -17,6 +17,18 @@ const HEART =
 /** The spurned god's crack, cut through the whole heart in the badge's own colour. */
 const HEART_CRACK = 'M8.4 2.6 6.3 7l3 1.8-2.2 3.9';
 
+/** A Trial god's side as a corner heart: whole for the chosen god, broken for the spurned. */
+export function DevotionHeart({ role }: { readonly role: WorkspaceDevotionRole }) {
+  return (
+    <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-devotion">
+      <svg viewBox="0 0 16 16">
+        <path d={HEART} />
+        {role === 'spurned' ? <path className="row-reward-devotion-crack" d={HEART_CRACK} /> : null}
+      </svg>
+    </span>
+  );
+}
+
 /** A row's reward as its icon, with the full name as tooltip and accessible name. */
 export function RowRewardName({
   boosted = false,
@@ -44,7 +56,14 @@ export function RowRewardName({
   /** What created a derived pickup, as a badge on the icon's bottom corner. */
   readonly sourceBadge?: string;
 }) {
-  const spoken = offer.payload?.kind === 'BoonSource' ? `${name} boon` : name;
+  const god = offer.payload?.kind === 'BoonSource' ? `${name} boon` : name;
+  // The heart badge's side is told in the name it marks.
+  const spoken =
+    devotionRole === 'chosen'
+      ? `${god} · Chosen`
+      : devotionRole === 'spurned'
+        ? `${god} · Spurned`
+        : god;
   const named = place === undefined ? spoken : `${spoken} · ${place.label}`;
   const hint = origin === undefined ? named : `${named} · ${origin}`;
   const badges = (
@@ -66,16 +85,7 @@ export function RowRewardName({
           {place.badge}
         </span>
       )}
-      {devotionRole === undefined ? null : (
-        <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-devotion">
-          <svg viewBox="0 0 16 16">
-            <path d={HEART} />
-            {devotionRole === 'spurned' ? (
-              <path className="row-reward-devotion-crack" d={HEART_CRACK} />
-            ) : null}
-          </svg>
-        </span>
-      )}
+      {devotionRole === undefined ? null : <DevotionHeart role={devotionRole} />}
       {boosted ? (
         <span aria-hidden="true" className="corner-badge corner-badge-top row-reward-boosted">
           ↑

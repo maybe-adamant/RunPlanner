@@ -19,6 +19,7 @@ import { melinoeIcon } from '@planner/ui/artwork/player/playerArtwork';
 import { RoomMapViewport } from '@planner/ui/room-maps/RoomMapViewport';
 import { roomMapImageFor } from '@planner/ui/room-maps/roomMapAssets';
 import { liveThingIcon } from '../liveThingIcon';
+import { DevotionHeart } from '../RowRewardName';
 import { roomKindIcon } from '../roomIcon';
 import { doorChipName, type DoorChip } from '../doorSummary';
 import type { TimelineDoorPart } from '../TimelineDoors';
@@ -62,6 +63,9 @@ function liveFace(thing: WorkspaceLiveMapThing, icon: ArtworkSource | undefined)
         <ArtworkIcon className="artwork-label-icon" source={icon} />
       )}
       {thing.locked === true ? <IconToggleLock /> : null}
+      {thing.reward?.devotionRole === undefined ? null : (
+        <DevotionHeart role={thing.reward.devotionRole} />
+      )}
       {thing.place === undefined ? null : (
         <span
           aria-hidden="true"

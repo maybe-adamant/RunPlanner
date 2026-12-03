@@ -56,13 +56,13 @@ const emptyModel: ContextualPickerModel<ResolvedRewardOffer> = Object.freeze({
   sections: Object.freeze([]),
 });
 
-/** While picking a Trial, the trigger shows the Trial until its chosen god is picked, then that god. */
+/** While picking a Trial, the trigger shows the Trial until its first god is picked, then that god. */
 function triggerIcon(
   offer: ResolvedRewardOffer,
   step: RewardPickerStep | undefined,
 ): ArtworkSource | undefined {
   if (step === undefined || offer.payload?.kind !== 'DevotionPair') return offerIcon(offer);
-  return step === 'spurned'
+  return step === 'secondGod'
     ? [rewardIcon(offer.payload.gods[0]), undefined]
     : rewardIcon('Devotion');
 }

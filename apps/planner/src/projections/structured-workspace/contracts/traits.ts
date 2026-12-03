@@ -147,7 +147,7 @@ export interface WorkspaceScreenRerolls {
 }
 
 export interface WorkspaceTraitOfferControl {
-  /** Player-facing acquisition role (for example, Chosen God or Spurned God). */
+  /** Player-facing acquisition role (for example, Boon or Mystery Boon). */
   readonly acquisitionRoleLabel: string;
   readonly address: TraitOfferAddress;
   readonly giver: TraitGiverDeclaration;

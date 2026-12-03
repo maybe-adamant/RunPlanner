@@ -161,7 +161,7 @@ describe('reward-payload-interactions', () => {
     expect(domain.types).toContainEqual(expect.objectContaining({ key: 'Devotion' }));
     expect(
       interaction
-        .model(domain, 'chosen', { rewardType: 'Devotion' })
+        .model(domain, 'firstGod', { rewardType: 'Devotion' })
         .sections.flatMap((section) => section.items),
     ).not.toHaveLength(0);
   });

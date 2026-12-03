@@ -821,11 +821,14 @@ function RewardSteps({
     readonly seed?: ResolvedRewardOffer;
   }>({ step: 'type' });
   const label = resolver.choiceLabel(at.step, at.seed);
-  // The standing reward marks each step it passes through.
+  // The standing reward marks each step it passes through; a Trial's second god pairs with
+  // the first god just picked.
   const selected =
     at.seed === undefined
       ? current
-      : current !== undefined && current.rewardType === at.seed.rewardType
+      : at.step !== 'secondGod' &&
+          current !== undefined &&
+          current.rewardType === at.seed.rewardType
         ? current
         : at.seed;
   return (

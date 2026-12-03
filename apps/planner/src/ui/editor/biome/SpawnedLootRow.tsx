@@ -12,6 +12,7 @@ import { roomActionIcon, sourceFamilyIcon, type ArtRoom } from '@planner/ui/artw
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { IconToggleLock } from '@planner/ui/controls/IconToggle';
+import { DevotionHeart } from './RowRewardName';
 import { TimelineRow } from './TimelineRow';
 import { actionRowElement, focusActionRow } from './placedRow';
 
@@ -41,12 +42,19 @@ function SpawnedItemChip({
         </span>
       </span>
     );
+  const devotionRole = copy === undefined ? item.reward?.devotionRole : undefined;
+  const sided =
+    devotionRole === 'chosen'
+      ? `${item.label} · Chosen`
+      : devotionRole === 'spurned'
+        ? `${item.label} · Spurned`
+        : item.label;
   const shown =
     copy !== undefined
       ? `${copy.name} copy of ${item.label}`
       : item.place === undefined
-        ? item.label
-        : `${item.label} · ${item.place.label}`;
+        ? sided
+        : `${sided} · ${item.place.label}`;
   // The lock badge is drawn only; its name says it.
   const name = item.locked ? `${shown}, locked` : shown;
   const sourceBadge =
@@ -89,6 +97,7 @@ function SpawnedItemChip({
           {item.place.badge}
         </span>
       )}
+      {devotionRole === undefined ? null : <DevotionHeart role={devotionRole} />}
       {item.locked ? <IconToggleLock /> : null}
     </>
   );

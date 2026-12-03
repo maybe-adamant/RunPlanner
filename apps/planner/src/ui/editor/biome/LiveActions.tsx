@@ -22,6 +22,7 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { liveThingIcon } from './liveThingIcon';
+import { DevotionHeart } from './RowRewardName';
 import { useTimelineVerbApplied } from './timelineMapStage';
 import { RowDraftContext, type RowDraft } from './rowFlowContext';
 import { TimelineRow } from './TimelineRow';
@@ -87,6 +88,9 @@ function LiveItemChip({
         <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
           {item.place.badge}
         </span>
+      )}
+      {item.reward?.devotionRole === undefined ? null : (
+        <DevotionHeart role={item.reward.devotionRole} />
       )}
       {item.locked ? <IconToggleLock /> : null}
     </>

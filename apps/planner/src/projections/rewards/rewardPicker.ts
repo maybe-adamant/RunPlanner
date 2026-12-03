@@ -18,7 +18,7 @@ import {
 import type { ProjectedRewardDomain, ProjectedRewardDomainOption } from './rewardDomainProjection';
 import { rewardDeclaration, summarizeRewardOffer } from './rewardOfferSummary';
 
-export type RewardPickerStep = 'type' | 'source' | 'chosen' | 'spurned';
+export type RewardPickerStep = 'type' | 'source' | 'firstGod' | 'secondGod';
 
 export interface RewardPickerProjectionService {
   readonly choiceLabel: (step: RewardPickerStep, offer?: ResolvedRewardOffer) => string;
@@ -123,7 +123,7 @@ function payloadOptions(
     });
     return [as(left, right), as(right, left)];
   });
-  if (step === 'spurned') {
+  if (step === 'secondGod') {
     if (selectedPair === undefined) return { mode: 'exact', options: Object.freeze([]) };
     const seen = new Set<string>();
     return {
@@ -197,9 +197,9 @@ function stepOptions(
       return { mode: 'aggregate', options: domain.types };
     case 'source':
       return payloadOptions(domain, selected, step);
-    case 'chosen':
+    case 'firstGod':
       return payloadOptions(domain, selected, step);
-    case 'spurned':
+    case 'secondGod':
       return payloadOptions(domain, selected, step);
   }
 }
@@ -212,10 +212,10 @@ function selectedKey(step: RewardPickerStep, offer?: ResolvedRewardOffer): strin
   if (step === 'source' && offer.payload?.kind === 'BoonSource') {
     return offer.payload.source;
   }
-  if (step === 'chosen' && offer.payload?.kind === 'DevotionPair') {
+  if (step === 'firstGod' && offer.payload?.kind === 'DevotionPair') {
     return offer.payload.gods[0];
   }
-  if (step === 'spurned' && offer.payload?.kind === 'DevotionPair') {
+  if (step === 'secondGod' && offer.payload?.kind === 'DevotionPair') {
     return offer.payload.gods[1];
   }
   return undefined;
@@ -234,7 +234,7 @@ function projectedOffer(
     return selected;
   }
   if (
-    step === 'chosen' &&
+    step === 'firstGod' &&
     selected?.payload?.kind === 'DevotionPair' &&
     option.key !== selected.payload.gods[1]
   ) {
@@ -250,7 +250,7 @@ function projectedOffer(
 }
 
 /**
- * A Trial row or a chosen-god row stands for many god pairs, so the missing gods
+ * A Trial row or a first-god row stands for many god pairs, so the missing gods
  * of its one representative pair are not the reason; word the pair rule instead.
  */
 function aggregateDevotionReasons(
@@ -259,7 +259,7 @@ function aggregateDevotionReasons(
   mode: AssessmentMode,
   source: ProjectedRewardDomainOption,
 ): readonly CandidateExplanation[] | undefined {
-  if (mode !== 'aggregate' || (step !== 'type' && step !== 'chosen')) return undefined;
+  if (mode !== 'aggregate' || (step !== 'type' && step !== 'firstGod')) return undefined;
   const reasons = explainCandidateEvaluation(catalog, source.evaluation);
   if (!reasons.some((reason) => reason.exclusion?.kind === 'devotionSourceNotAcquired'))
     return undefined;
@@ -327,10 +327,10 @@ export function createRewardPickerProjection(
           return 'Reward type';
         case 'source':
           return offer !== undefined && hasEventualSource(catalog, offer) ? 'Eventual God' : 'God';
-        case 'chosen':
-          return 'Chosen God';
-        case 'spurned':
-          return 'Spurned God';
+        case 'firstGod':
+          return 'First God';
+        case 'secondGod':
+          return 'Second God';
       }
     },
     resolvesAtAcquisition: (offer) => hasEventualSource(catalog, offer),

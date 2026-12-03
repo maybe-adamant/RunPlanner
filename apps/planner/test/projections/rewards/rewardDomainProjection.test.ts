@@ -177,12 +177,12 @@ describe('relational reward domain projection', () => {
       throw new Error('Devotion did not produce a paired domain');
     }
     expect(
-      prepared.payload.chosenSources.find((option) => option.key === 'ApolloUpgrade')?.witnesses,
+      prepared.payload.firstGods.find((option) => option.key === 'ApolloUpgrade')?.witnesses,
     ).toHaveLength(8);
-    expect(prepared.payload.chosenSources).toHaveLength(9);
-    expect(prepared.payload.spurnedSources).toHaveLength(8);
+    expect(prepared.payload.firstGods).toHaveLength(9);
+    expect(prepared.payload.secondGods).toHaveLength(8);
     expect(
-      prepared.payload.chosenSources.find((option) => option.key === 'AresUpgrade')?.witnesses,
+      prepared.payload.firstGods.find((option) => option.key === 'AresUpgrade')?.witnesses,
     ).toHaveLength(8);
     expect(projected.types[0]).toMatchObject({ supportingOffer: supportedPair });
     expect(projected.types[0]?.evaluation).toMatchObject({
@@ -190,20 +190,20 @@ describe('relational reward domain projection', () => {
       result: { supported: true },
     });
     expect(
-      projected.payload.chosenSources.find((option) => option.key === 'ApolloUpgrade'),
+      projected.payload.firstGods.find((option) => option.key === 'ApolloUpgrade'),
     ).toMatchObject({
       offerEvaluation: { kind: 'incomingReward', result: { supported: false } },
       supportingOffer: supportedPair,
       evaluation: { kind: 'incomingReward', result: { supported: true } },
     });
     expect(
-      projected.payload.chosenSources.find((option) => option.key === 'AphroditeUpgrade'),
+      projected.payload.firstGods.find((option) => option.key === 'AphroditeUpgrade'),
     ).toMatchObject({
       offer: selected,
       evaluation: { kind: 'incomingReward', result: { supported: false } },
     });
     expect(
-      projected.payload.spurnedSources.find((option) => option.key === 'ZeusUpgrade'),
+      projected.payload.secondGods.find((option) => option.key === 'ZeusUpgrade'),
     ).toMatchObject({
       key: 'ZeusUpgrade',
       offer: {
