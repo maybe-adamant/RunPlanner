@@ -88,8 +88,9 @@ export interface FieldsCageOutcomeSupportEntry extends FieldsCageOutcomeCandidat
 }
 
 /**
- * Source-side availability for replacing one otherwise ordinary target with
- * Oceanus Anomaly. The result is recorded at the source's normal-door
+ * Availability for replacing one otherwise ordinary target with Oceanus
+ * Anomaly: the source-side rule and whether the Anomaly room's own reward draw
+ * admits the door's reward. The result is recorded at the source's normal-door
  * generation checkpoint, rather than inferred later from the rendered room.
  */
 export interface AnomalyTakeoverCandidateSupport {
@@ -101,12 +102,15 @@ export interface AnomalyTakeoverCandidateSupport {
   readonly excludedSourceEncounterKeys: readonly string[];
   readonly priorEnteredReplacementCount: number;
   readonly maximumEnteredReplacementsThisRoute: number;
+  /** The door's reward, when the Anomaly room excludes it from its own draw. */
+  readonly excludedIncomingRewardType?: string;
   readonly failedConditions: readonly (
     | 'minimumBiomeDepthCache'
     | 'sourceRoomExcluded'
     | 'sourceEncounterExcluded'
     | 'enteredReplacementCap'
     | 'sourceRouteExcluded'
+    | 'incomingRewardExcluded'
   )[];
 }
 

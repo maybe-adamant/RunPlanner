@@ -135,7 +135,12 @@ avoid `G_Shop01`, `G_Story01`, `G_PreBoss01`, and `C_Boss01`, and avoid the
 Artemis and Nemesis random-event encounters. The target remains one of the
 declared replaceable ordinary G combats; its occurrence ID and incoming reward
 are retained while its game name, encounter state, and downstream decision are
-replaced. `Devotion` and `SpellDrop` are invalid-but-editable retained offers.
+replaced. The game still chooses that original room first, so its ordinary
+eligibility is judged at the door, while the Anomaly's own conditions are
+judged at the Anomaly room, at the same door generation. The Anomaly room draws
+its own reward and skips `Devotion` and `SpellDrop`, so a door holding either
+cannot become an Anomaly; on an Anomaly they are invalid-but-editable retained
+offers.
 
 The replacement uses one of the seven declared B maps (default `B_Combat01`),
 fixed `GeneratedAnomalyB` with an optional ordered enemy roster that survives a

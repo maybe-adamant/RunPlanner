@@ -23,6 +23,8 @@ import type {
   CanonicalTarget,
 } from '../materialization';
 import type { TargetRewardHistoryCheckpoint } from '../rewards';
+import { staticCountedOfferExclusion } from '../rewards/offer-exclusions';
+import type { ResolvedRewardOffer } from '../../reward-kernel';
 import type {
   AnomalyTakeoverCandidateSupport,
   ForcePressureLedgerEntry,
@@ -35,7 +37,7 @@ import type {
   TakeoverPrebossBatchCandidateSupport,
 } from './model';
 import type { FindingEvidence, SemanticFinding } from '../model';
-import type { FindingRegionEntry } from '../finding-regions';
+import { ownerRegion, type FindingRegionEntry } from '../finding-regions';
 import {
   BiomeRoomGenerationContractError,
   appendFinding,
@@ -592,18 +594,21 @@ export function normalPhysicalExitsForSource(
 /**
  * An Anomaly occupies an otherwise ordinary G target, so ordinary candidate
  * evaluation remains responsible for the remembered target declaration. This
- * companion check owns only the source-side game rule that makes the
- * replacement available. Keeping the two products separate prevents the
- * Anomaly map from accidentally entering G's ordinary candidate pool.
+ * companion check owns only the source-side game rule and the Anomaly room's
+ * reward exclusions that make the replacement available. Keeping the two
+ * products separate prevents the Anomaly map from accidentally entering G's
+ * ordinary candidate pool.
  */
 function anomalyTakeoverCandidateSupport(
   catalog: Catalog,
   layout: BiomeLayout,
   source: CanonicalGenerationSource,
-  targetOrigin: CanonicalTarget['origin'],
-  rememberedTargetGameName: string,
+  target: CanonicalTarget,
   before: HistoryStateView,
 ): AnomalyTakeoverCandidateSupport | undefined {
+  const targetOrigin = target.origin;
+  const rememberedTargetGameName =
+    target.room.anomalyReplacement?.replacedRoomGameName ?? target.room.gameName;
   const descriptor =
     layout.progression.kind === 'generated' ? layout.progression.anomalyReplacement : undefined;
   if (
@@ -645,6 +650,18 @@ function anomalyTakeoverCandidateSupport(
   if (descriptor.source.excludedRouteKeys?.includes(source.origin.routeKey) === true) {
     failedConditions.push('sourceRouteExcluded');
   }
+  // The Anomaly room draws its own reward and skips the types it excludes.
+  const excludedIncomingRewardType = anomalyExcludedRewardType(
+    catalog,
+    target.room.anomalyReplacement === undefined
+      ? descriptor.defaultReplacementRoomGameName
+      : target.room.gameName,
+    target.room.incomingReward?.offer,
+    source.origin.routeKey,
+  );
+  if (excludedIncomingRewardType !== undefined) {
+    failedConditions.push('incomingRewardExcluded');
+  }
   return Object.freeze({
     origin: targetOrigin,
     selectedPossible: failedConditions.length === 0,
@@ -654,16 +671,29 @@ function anomalyTakeoverCandidateSupport(
     excludedSourceEncounterKeys: Object.freeze(excludedEncounterKeys),
     priorEnteredReplacementCount,
     maximumEnteredReplacementsThisRoute: descriptor.source.maxEnteredReplacementsThisRoute,
+    ...(excludedIncomingRewardType === undefined ? {} : { excludedIncomingRewardType }),
     failedConditions: Object.freeze(failedConditions),
   });
 }
 
-function anomalyReplacementEligibility(
+function anomalyExcludedRewardType(
   catalog: Catalog,
+  anomalyGameName: string,
+  offer: ResolvedRewardOffer | undefined,
+  routeKey: string,
+): string | undefined {
+  const binding = catalog.rooms.byKey[anomalyGameName]?.incomingReward;
+  if (offer === undefined || binding?.kind !== 'countedChoice') return undefined;
+  return staticCountedOfferExclusion(catalog, binding, undefined, offer, routeKey)?.kind ===
+    'excludedByProducer'
+    ? offer.rewardType
+    : undefined;
+}
+
+function anomalyReplacementEligibility(
   layout: BiomeLayout,
-  source: CanonicalGenerationSource,
   target: CanonicalTarget,
-  before: HistoryStateView,
+  support: AnomalyTakeoverCandidateSupport | undefined,
 ): { readonly selectedPossible: boolean; readonly evidence: FindingEvidence } | undefined {
   const provenance = target.room.anomalyReplacement;
   if (provenance === undefined) return undefined;
@@ -678,14 +708,6 @@ function anomalyReplacementEligibility(
       `${target.room.gameName} does not match the declared Anomaly replacement matrix`,
     );
   }
-  const support = anomalyTakeoverCandidateSupport(
-    catalog,
-    layout,
-    source,
-    target.origin,
-    provenance.replacedRoomGameName,
-    before,
-  );
   if (support === undefined) {
     throw new BiomeRoomGenerationContractError(
       `${target.room.gameName} has Anomaly provenance without a declared takeover target`,
@@ -703,6 +725,9 @@ function anomalyReplacementEligibility(
       excludedSourceEncounterKeys: support.excludedSourceEncounterKeys,
       priorEnteredReplacementCount: support.priorEnteredReplacementCount,
       maximumEnteredReplacementsThisRoute: support.maximumEnteredReplacementsThisRoute,
+      ...(support.excludedIncomingRewardType === undefined
+        ? {}
+        : { excludedIncomingRewardType: support.excludedIncomingRewardType }),
       failedConditions: support.failedConditions,
     }),
   });
@@ -761,10 +786,10 @@ export function evaluateTargetSlots(
       catalog,
       layout,
       source,
-      target.origin,
-      rememberedGameName,
+      target,
       before,
     );
+    // An Anomaly door still generates its original room, so that room's eligibility stands.
     const result = candidateContext.evaluateGameName(rememberedGameName);
     assessments.push(
       Object.freeze({
@@ -773,26 +798,24 @@ export function evaluateTargetSlots(
         ...(anomalyTakeover === undefined ? {} : { anomaly: anomalyTakeover }),
       }),
     );
-    const anomaly = anomalyReplacementEligibility(catalog, layout, source, target, before);
-    if (anomaly?.selectedPossible !== false) {
-      result.findings.forEach((value) => appendFinding(findings, findingRegions, value));
-      return view.after;
+    result.findings.forEach((value) => appendFinding(findings, findingRegions, value));
+    const anomaly = anomalyReplacementEligibility(layout, target, anomalyTakeover);
+    if (anomaly?.selectedPossible === false) {
+      // The Anomaly is its room's own repair, judged with its door's generation.
+      appendFinding(
+        findings,
+        findingRegions,
+        finding('targetRoomUnavailable', target.room.origin, {
+          anomalyReplacement: anomaly.evidence,
+        }),
+        ownerRegion(target.origin),
+        Object.freeze({
+          kind: 'history',
+          sequence: view.roomCreationSequence,
+          boundary: 'before',
+        }),
+      );
     }
-    // Preserve any ordinary support-empty diagnosis, but consolidate the
-    // normal target and Anomaly source failures at the target's one stable
-    // semantic owner.  A second generic unavailable finding would otherwise
-    // be deduplicated later and discard the source-side evidence.
-    result.findings
-      .filter((findingEntry) => findingEntry.code !== 'targetRoomUnavailable')
-      .forEach((value) => appendFinding(findings, findingRegions, value));
-    appendFinding(
-      findings,
-      findingRegions,
-      finding('targetRoomUnavailable', target.origin, {
-        ...selectedEvidence(result.pressure),
-        anomalyReplacement: anomaly.evidence,
-      }),
-    );
     return view.after;
   };
   let before = sourceBeforeGeneration;

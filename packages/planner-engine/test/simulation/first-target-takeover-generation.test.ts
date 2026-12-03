@@ -4,10 +4,14 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createBatchRewardStoreAddress,
+  createBiomeAddress,
+  createIncomingRewardAddress,
+  createOccurrenceAddress,
   createTargetAddress,
   resolveRoutePosition,
   semanticAddressKey,
   type ProjectDocument,
+  type TargetAddress,
 } from '@run-planner/engine/authored-project';
 import type { Catalog, RoomDeclaration } from '@run-planner/engine/catalog-schema';
 import {
@@ -15,9 +19,14 @@ import {
   composeBiomeHistoryPrefix,
   evaluateBiomeRoomGeneration,
   materializeBiomePrefix,
+  simulateProject,
   simulateProjectAssembly,
 } from '@run-planner/engine/simulation';
-import { createCompleteFGProject, goldenGBiome } from '@run-planner/test-fixtures/underworld';
+import {
+  createCompleteFGProject,
+  goldenGBiome,
+  goldenGOccurrenceId,
+} from '@run-planner/test-fixtures/underworld';
 import { scheduleTestRequiredRoomActions } from '@run-planner/test-fixtures/shared';
 import { createExitDecisionAddress } from '@run-planner/engine/authored-project';
 import { evaluateTakeoverPrebossBatchCandidate } from '@run-planner/engine/simulation';
@@ -77,6 +86,27 @@ function dreamPrefix(unplaced: ProjectDocument) {
   const history = composeBiomeHistoryPrefix(catalog, snapshot, routePosition);
   if (history === null) throw new Error('Dream G detour history is absent');
   return { snapshot: { ...snapshot, entryRoom: snapshot.entryRoom }, history };
+}
+
+/** The authored room at a door, which an Anomaly occupies. */
+function doorRoom(project: ProjectDocument, target: TargetAddress) {
+  const topology = project.route.biomes.find(
+    (biome) => biome.biomeKey === target.biomeKey,
+  )?.topology;
+  const occurrenceId = topology?.decisions
+    .flatMap((decision) =>
+      decision.kind === 'exit' &&
+      JSON.stringify(decision.source) === JSON.stringify(target.source) &&
+      decision.normal.kind === 'batch'
+        ? decision.normal.targets
+        : [],
+    )
+    .find((candidate) => candidate.exitKey === target.exitKey)?.occurrenceId;
+  if (occurrenceId === undefined) throw new Error(`${semanticAddressKey(target)} has no room`);
+  return createOccurrenceAddress(
+    createBiomeAddress(target.routeKey, target.biomeKey),
+    occurrenceId,
+  );
 }
 
 function catalogWithRoom(room: RoomDeclaration): Catalog {
@@ -237,7 +267,7 @@ describe('first-target and takeover generation support', () => {
       const unavailable = generation.findings.find(
         (finding) =>
           finding.code === 'targetRoomUnavailable' &&
-          semanticAddressKey(finding.origin) === semanticAddressKey(laterTarget),
+          semanticAddressKey(finding.origin) === semanticAddressKey(doorRoom(project, laterTarget)),
       );
       const takeover = generation.ordinaryBatches
         .flatMap((batch) => batch.targets.map((target) => target.anomaly))
@@ -330,7 +360,7 @@ describe('first-target and takeover generation support', () => {
     expect(generation.findings).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',
-        origin: target,
+        origin: doorRoom(project, target),
         evidence: expect.objectContaining({
           anomalyReplacement: expect.objectContaining({
             failedConditions: ['sourceRouteExcluded'],
@@ -358,7 +388,7 @@ describe('first-target and takeover generation support', () => {
     expect(generation.findings).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',
-        origin: target,
+        origin: doorRoom(project, target),
         evidence: expect.objectContaining({
           anomalyReplacement: expect.objectContaining({
             failedConditions: expect.arrayContaining(['sourceRoomExcluded']),
@@ -375,7 +405,7 @@ describe('first-target and takeover generation support', () => {
     expect(generation.findings).toContainEqual(
       expect.objectContaining({
         code: 'targetRoomUnavailable',
-        origin: target,
+        origin: doorRoom(project, target),
         evidence: expect.objectContaining({
           anomalyReplacement: expect.objectContaining({
             excludedSourceEncounterKeys: ['ArtemisCombatG'],
@@ -384,5 +414,147 @@ describe('first-target and takeover generation support', () => {
         }),
       }),
     );
+  });
+});
+
+describe('an Anomaly door judges its original room and its Anomaly apart', () => {
+  // The golden G door whose original room is G_Combat12, past the Anomaly depth floor.
+  const door = createTargetAddress(
+    goldenGBiome,
+    { kind: 'occurrence', occurrenceId: goldenGOccurrenceId(4, 1) },
+    'exit2',
+  );
+  const anomalyDoor = () =>
+    applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'SwitchTargetToAnomaly',
+      target: door,
+    });
+  const withOriginal = (project: ProjectDocument, gameName: string) =>
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceAnomalyReplacedRoom',
+      occurrence: doorRoom(project, door),
+      gameName,
+    });
+  const withReward = (project: ProjectDocument, rewardType: 'SpellDrop' | 'Devotion') =>
+    applyProjectCommand(project, catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward: createIncomingRewardAddress(goldenGBiome, doorRoom(project, door).occurrenceId),
+      value:
+        rewardType === 'Devotion'
+          ? {
+              rewardType,
+              payload: { kind: 'DevotionPair', gods: ['AphroditeUpgrade', 'ApolloUpgrade'] },
+            }
+          : { rewardType },
+    });
+  const gBiome = (project: ProjectDocument) => {
+    const biome = simulateProject(catalog, project).route?.biomes.find(
+      (candidate) => candidate.biomeKey === 'G',
+    );
+    if (biome === undefined || !('roomGeneration' in biome)) throw new Error('G is not reached');
+    return biome;
+  };
+  const takeover = (project: ProjectDocument, target: TargetAddress) =>
+    gBiome(project)
+      .roomGeneration.ordinary.ordinaryBatches.flatMap((batch) => batch.targets)
+      .find((candidate) => semanticAddressKey(candidate.origin) === semanticAddressKey(target))
+      ?.anomaly;
+
+  it('reports an ineligible original room at the door, leaving the Anomaly valid', () => {
+    // G_Combat02 already appeared twice in this biome.
+    const project = withOriginal(anomalyDoor(), 'G_Combat02');
+    expect(simulateProject(catalog, project).findings).toEqual([
+      expect.objectContaining({
+        code: 'targetRoomUnavailable',
+        origin: door,
+        evidence: expect.objectContaining({
+          selectedGameName: 'G_Combat02',
+          exclusionReasons: ['maxAppearancesThisBiome'],
+        }),
+      }),
+    ]);
+    expect(takeover(project, door)).toMatchObject({ selectedPossible: true, failedConditions: [] });
+  });
+
+  it("offers the door's original rooms as its room candidates", () => {
+    const project = anomalyDoor();
+    const candidates = createPreparedProjectCandidateSession(
+      catalog,
+      simulateProjectAssembly(catalog, project),
+    );
+    const possible = (gameName: string) => {
+      const result = candidates.evaluate({ kind: 'roomTarget', target: door, gameName });
+      if (result.kind !== 'roomTarget') throw new Error(`${gameName} has no room candidate`);
+      return result.result.pressure.selectedPossible;
+    };
+    expect(possible('G_Combat12')).toBe(true);
+    expect(possible('G_Combat02')).toBe(false);
+  });
+
+  it.each(['SpellDrop', 'Devotion'] as const)(
+    'reports %s, which the Anomaly room excludes, at the Anomaly and on its takeover capability',
+    (rewardType) => {
+      const project = withReward(anomalyDoor(), rewardType);
+      expect(simulateProject(catalog, project).findings).toEqual([
+        expect.objectContaining({
+          code: 'targetRoomUnavailable',
+          origin: doorRoom(project, door),
+          evidence: {
+            anomalyReplacement: expect.objectContaining({
+              rememberedTargetGameName: 'G_Combat12',
+              excludedIncomingRewardType: rewardType,
+              failedConditions: ['incomingRewardExcluded'],
+            }),
+          },
+        }),
+      ]);
+      expect(takeover(project, door)).toMatchObject({
+        selectedPossible: false,
+        excludedIncomingRewardType: rewardType,
+        failedConditions: ['incomingRewardExcluded'],
+      });
+    },
+  );
+
+  it('withholds Make Anomaly from an ordinary door whose reward the Anomaly room excludes', () => {
+    const project = withReward(createCompleteFGProject(), 'SpellDrop');
+    expect(takeover(project, door)).toMatchObject({
+      selectedPossible: false,
+      excludedIncomingRewardType: 'SpellDrop',
+      failedConditions: ['incomingRewardExcluded'],
+    });
+  });
+
+  it('keeps both findings when the original room and the Anomaly fail, at one stop', () => {
+    const original = withOriginal(anomalyDoor(), 'G_Combat02');
+    const both = withReward(original, 'SpellDrop');
+    const findings = simulateProject(catalog, both).findings;
+    expect(findings).toHaveLength(2);
+    expect(findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'targetRoomUnavailable',
+          origin: door,
+          evidence: expect.not.objectContaining({ anomalyReplacement: expect.anything() }),
+        }),
+        expect.objectContaining({
+          code: 'targetRoomUnavailable',
+          origin: doorRoom(both, door),
+          evidence: {
+            anomalyReplacement: expect.objectContaining({
+              failedConditions: ['incomingRewardExcluded'],
+            }),
+          },
+        }),
+      ]),
+    );
+    // The Anomaly is judged with its door's generation: the walk stops where the door's own finding does.
+    const stop = (project: ProjectDocument) => {
+      const coverage = gBiome(project).coverage;
+      return coverage.kind === 'prefix' ? coverage.roomStop : undefined;
+    };
+    expect(stop(withReward(anomalyDoor(), 'SpellDrop'))).toEqual(stop(original));
+    expect(stop(both)).toEqual(stop(original));
+    expect(stop(original)).toBeDefined();
   });
 });

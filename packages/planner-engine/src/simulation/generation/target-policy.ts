@@ -646,9 +646,10 @@ function appendFinding(
   findingRegions: FindingRegionEntry[],
   value: SemanticFinding,
   atomicRegion = ownerRegion(value.origin),
+  chronology?: HistoryFindingChronology,
 ): void {
   findings.push(value);
-  findingRegions.push(findingRegion(value, atomicRegion, undefined, 'generation'));
+  findingRegions.push(findingRegion(value, atomicRegion, chronology, 'generation'));
 }
 
 function generationFindingChronology(
