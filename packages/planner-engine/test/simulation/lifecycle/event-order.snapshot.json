@@ -1758,7 +1758,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | encounterBegun Encounter merged | encounterStarted Encounter | encounterEnd Encounter | doorsOpened",
       "loot": []
     }
@@ -1782,7 +1782,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | encounterBegun Encounter merged | encounterStarted Encounter | encounterEnd Encounter | doorsOpened",
       "loot": []
     }
@@ -1806,7 +1806,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | encounterBegun Encounter merged | encounterStarted Encounter | encounterEnd Encounter | doorsOpened",
       "loot": []
     }
@@ -1830,7 +1830,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | encounterBegun Encounter merged | encounterStarted Encounter | encounterEnd Encounter | doorsOpened",
       "loot": []
     }
@@ -1854,7 +1854,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > roomEntered > encounterStarted(Encounter) > encounterDepthAdvanced(Encounter) > encounterCompleted(Encounter applied) > encounterEndEffectsApplied(Encounter) > outgoingGenerationCheckpoint > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | encounterBegun Encounter merged | encounterStarted Encounter | encounterEnd Encounter | doorsOpened",
       "loot": []
     }
@@ -1862,13 +1862,13 @@
   "I/golden-i-preboss I_PreBoss02": [
     {
       "entries": ["execution/underworld-fghi-empty-shop-group"],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > #1 > acquisitionPointReached(shopOffer:PremiumProgress) > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > #1 > acquisitionPointReached(shopOffer:PremiumProgress) > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | doorsOpened | #1",
       "loot": []
     },
     {
       "entries": ["execution/underworld-echo-gold-anvil-duplicate"],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > #1 > acquisitionPointReached(shopOffer:PremiumProgress) > #2 > acquisitionPointReached(acquisitionEntry:roomExit:echoDoubleShopReward) > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > #1 > acquisitionPointReached(shopOffer:PremiumProgress) > #2 > acquisitionPointReached(acquisitionEntry:roomExit:echoDoubleShopReward) > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | doorsOpened | #1 | #2",
       "loot": [
         "after interactShopOffer:PremiumProgress: interactAcquisitionEntry:roomExit:echoDoubleShopReward optional #2"
@@ -1882,7 +1882,7 @@
         "checkpoint/nemesis-f-trait-trade",
         "underworld/echoHammerReplayMissing"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | doorsOpened",
       "loot": []
     }
@@ -2574,7 +2574,7 @@
         "fresh-file/frontier/24",
         "fresh-file/frontier/25"
       ],
-      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > roomCommitted > roomCountersAdvanced > roomExited",
+      "walk": "roomPrepared > encounterRecorded(Encounter) > offerPointMaterialized(shopInventory) > roomEntered > encounterStarted(Encounter) > encounterCompleted(Encounter none) > roomCommitted > roomCountersAdvanced > enteredRewardStoreRecorded(TartarusRewards) > roomExited",
       "timeline": "roomEntered | doorsOpened",
       "loot": []
     }

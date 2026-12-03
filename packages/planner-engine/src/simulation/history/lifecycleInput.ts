@@ -33,10 +33,8 @@ function enteredStoreKey(
   policy: EnteredRewardStoreHistoryPolicy,
   room: CanonicalLifecycleRoom,
 ): string | undefined {
-  // A forced reward is chosen before any store draw.
-  if (room.kind === 'authored' && room.forcedRewardType !== undefined) {
-    return undefined;
-  }
+  // A forced reward draws nothing, yet its room counts with the store its door assigned
+  // (RoomLogic.lua:3951-3957, RewardLogic.lua:86-88, 505-509), as a Clockwork Goal does.
   if (room.kind !== 'authored') return policy.kind === 'fixed' ? policy.storeKey : undefined;
   const storeKey = declaredEnteredStoreKey(room, policy);
   if (storeKey === undefined && policy.kind === 'resolvedOffer') {
@@ -67,7 +65,6 @@ export function lacksEnteredStoreProvenance(
   const policy = declaration.enteredRewardStoreHistory;
   if (policy.kind !== 'resolvedOffer') return false;
   if (room.kind !== 'authored') return false;
-  if (room.forcedRewardType !== undefined) return false;
   return declaredEnteredStoreKey(room, policy) === undefined;
 }
 
