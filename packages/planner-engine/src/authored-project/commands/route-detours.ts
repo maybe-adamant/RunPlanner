@@ -297,6 +297,57 @@ function replaceAnomalyMap(
   );
 }
 
+function replaceAnomalyReplacedRoom(
+  document: ProjectDocument,
+  catalog: Catalog,
+  located: LocatedBiome,
+  command: Extract<RouteDetourCommand, { readonly kind: 'ReplaceAnomalyReplacedRoom' }>,
+): ProjectDocument {
+  const topology = requireTopology(located.plan, command);
+  const descriptor = anomalyDescriptor(located, command);
+  const { occurrence } = requireAnomalyOccurrence(
+    catalog,
+    located,
+    topology,
+    command.occurrence.occurrenceId,
+    command,
+  );
+  if (!descriptor.replaceableTargetRoomGameNames.includes(command.gameName)) {
+    failCommand(command, `${command.gameName} is not an Anomaly-replaceable G target`);
+  }
+  if (occurrence.anomalyReplacement.replacedRoomGameName === command.gameName) return document;
+  const replacedRoom = declaredRoom(catalog, command.gameName, command);
+  const binding = requireCountedBinding(replacedRoom, replacedRoom.gameName);
+  const reward = occurrence.state.reward;
+  // An Anomaly's offer stays in its remembered room's domain; one that room filters resets.
+  const keepsReward =
+    reward === null || binding.allowedRewardTypes.includes(reward.offer.rewardType);
+  const replaced = Object.freeze({
+    ...occurrence,
+    anomalyReplacement: Object.freeze({
+      ...occurrence.anomalyReplacement,
+      replacedRoomGameName: replacedRoom.gameName,
+    }),
+    ...(keepsReward ? {} : { state: Object.freeze({ ...occurrence.state, reward: null }) }),
+  });
+  return updateTopology(
+    document,
+    located,
+    replaceOccurrence(
+      topology,
+      keepsReward
+        ? replaced
+        : reconcileReplacementRoomLocalState(
+            catalog,
+            document.route,
+            located,
+            occurrence,
+            replaced,
+          ),
+    ),
+  );
+}
+
 function replaceAnomalySuccess(
   document: ProjectDocument,
   catalog: Catalog,
@@ -915,6 +966,8 @@ export function applyRouteDetourCommand(
       return switchTargetToAnomaly(document, catalog, located, command);
     case 'ReplaceAnomalyMap':
       return replaceAnomalyMap(document, catalog, located, command);
+    case 'ReplaceAnomalyReplacedRoom':
+      return replaceAnomalyReplacedRoom(document, catalog, located, command);
     case 'ReplaceAnomalySuccess':
       return replaceAnomalySuccess(document, catalog, located, command);
     case 'RevertAnomaly':

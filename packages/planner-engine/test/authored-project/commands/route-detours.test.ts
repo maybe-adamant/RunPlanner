@@ -229,7 +229,51 @@ describe('authored-project route detour commands', () => {
       occurrence: createOccurrenceAddress(gBiome, target),
       success: false,
     });
-    const reverted = applyProjectCommand(failed, catalog, {
+    // The door's original room changes while the Anomaly, its map, reward and outcome stay.
+    const originalChanged = applyProjectCommand(failed, catalog, {
+      kind: 'ReplaceAnomalyReplacedRoom',
+      occurrence: createOccurrenceAddress(gBiome, target),
+      gameName: 'G_Combat06',
+    });
+    const failedOccurrence = biomeTopology(failed, 'Underworld', 'G').occurrences.find(
+      (occurrence) => occurrence.occurrenceId === target,
+    );
+    expect(
+      biomeTopology(originalChanged, 'Underworld', 'G').occurrences.find(
+        (occurrence) => occurrence.occurrenceId === target,
+      ),
+    ).toEqual({ ...failedOccurrence, anomalyReplacement: { replacedRoomGameName: 'G_Combat06' } });
+    // A reward the new original room filters resets, as on any room change.
+    const filtering = applyProjectCommand(failed, catalog, {
+      kind: 'ReplaceAnomalyReplacedRoom',
+      occurrence: createOccurrenceAddress(gBiome, target),
+      gameName: 'G_Combat07',
+    });
+    expect(
+      biomeTopology(filtering, 'Underworld', 'G').occurrences.find(
+        (occurrence) => occurrence.occurrenceId === target,
+      ),
+    ).toMatchObject({
+      gameName: 'B_Combat05',
+      anomalyReplacement: { replacedRoomGameName: 'G_Combat07' },
+      state: { kind: 'anomaly', reward: null, success: false },
+    });
+    expect(
+      biomeTopology(originalChanged, 'Underworld', 'G').decisions.find(
+        (decision) =>
+          decision.kind === 'exit' &&
+          decision.source.kind === 'occurrence' &&
+          decision.source.occurrenceId === target,
+      ),
+    ).toEqual(anomalyOutgoing);
+    expect(() =>
+      applyProjectCommand(failed, catalog, {
+        kind: 'ReplaceAnomalyReplacedRoom',
+        occurrence: createOccurrenceAddress(gBiome, target),
+        gameName: 'G_Shop01',
+      }),
+    ).toThrow(/G_Shop01 is not an Anomaly-replaceable G target/);
+    const reverted = applyProjectCommand(originalChanged, catalog, {
       kind: 'RevertAnomaly',
       occurrence: createOccurrenceAddress(gBiome, target),
     });
@@ -238,7 +282,7 @@ describe('authored-project route detour commands', () => {
     );
     expect(revertedOccurrence).toMatchObject({
       occurrenceId: target,
-      gameName: 'G_Combat01',
+      gameName: 'G_Combat06',
     });
     expect(revertedOccurrence?.state).toMatchObject({
       kind: 'counted',

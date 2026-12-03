@@ -368,6 +368,12 @@ export type RouteDetourCommand =
       readonly gameName: string;
     }
   | {
+      /** Replaces the remembered G room the Anomaly displaced; the Anomaly itself stays. */
+      readonly kind: 'ReplaceAnomalyReplacedRoom';
+      readonly occurrence: OccurrenceAddress;
+      readonly gameName: string;
+    }
+  | {
       readonly kind: 'ReplaceAnomalySuccess';
       readonly occurrence: OccurrenceAddress;
       readonly success: boolean;

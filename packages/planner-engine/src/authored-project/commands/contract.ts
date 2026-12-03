@@ -108,6 +108,7 @@ function commandContractAddress(command: CommandContractSubject): SemanticAddres
     case 'SwitchTargetToAnomaly':
       return command.target;
     case 'ReplaceAnomalyMap':
+    case 'ReplaceAnomalyReplacedRoom':
     case 'ReplaceAnomalySuccess':
     case 'RevertAnomaly':
     case 'ReplaceChaosMap':

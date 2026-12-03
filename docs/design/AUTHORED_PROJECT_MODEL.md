@@ -1185,7 +1185,10 @@ offer plus success state, whether its capture was cleared, which starts
 [unanswered](#asked-outcomes-and-filled-draws) (`null`). It resets
 incompatible room-local leaves, installs the declared Anomaly defaults, and
 never creates the remembered room. Map
-changes retain that offer, outcome, and provenance. Takeover atomically
+changes retain that offer, outcome, and provenance. Changing the remembered
+room, among the declared replaceable G targets, keeps the Anomaly, its map,
+outcome and offer; the offer stays within the remembered room's reward domain,
+so one that room filters resets, as on any room change. Takeover atomically
 reconciles the prior G decision to the Anomaly declaration's one automatic
 exit: excess normal targets, their descendants, and source-owned additional
 exits are removed, and the retained selection becomes derived. Revert restores

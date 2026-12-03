@@ -253,6 +253,7 @@ function applyUnchecked(
       );
     case 'SwitchTargetToAnomaly':
     case 'ReplaceAnomalyMap':
+    case 'ReplaceAnomalyReplacedRoom':
     case 'ReplaceAnomalySuccess':
     case 'RevertAnomaly':
     case 'AddZagreusContract':
