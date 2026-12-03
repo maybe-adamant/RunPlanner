@@ -104,6 +104,7 @@ const base: RunStateSnapshot = {
   },
   forfeitStatus: 'inactive',
   resourceGains: {},
+  runHistory: { lootTypeHistory: {}, useRecord: {}, biomeUseRecord: {} },
   maxStats: {
     maxHealth: 30,
     maxMana: 50,

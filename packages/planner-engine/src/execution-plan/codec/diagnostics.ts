@@ -32,6 +32,37 @@ function elementCounts(value: unknown, label: string): Readonly<Record<TraitElem
   );
 }
 
+function rewardStoreTally(
+  value: unknown,
+  label: string,
+): ExecutionRunStateDiagnostic['rewardStoreTally'] {
+  const record = object(value, label);
+  exact(record, ['counted', 'meta'], [], label);
+  const counted = integer(record.counted, `${label}.counted`);
+  const meta = integer(record.meta, `${label}.meta`);
+  if (meta > counted) fail(`${label}.meta exceeds counted`);
+  return Object.freeze({ counted, meta });
+}
+
+function countRecord(value: unknown, label: string): Readonly<Record<string, number>> {
+  const record = object(value, label);
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(record).map(([key, entry]) => [key, integer(entry, `${label}.${key}`)]),
+    ),
+  );
+}
+
+function runHistory(value: unknown, label: string): ExecutionRunStateDiagnostic['runHistory'] {
+  const record = object(value, label);
+  exact(record, ['lootTypeHistory', 'useRecord', 'biomeUseRecord'], [], label);
+  return Object.freeze({
+    lootTypeHistory: countRecord(record.lootTypeHistory, `${label}.lootTypeHistory`),
+    useRecord: countRecord(record.useRecord, `${label}.useRecord`),
+    biomeUseRecord: countRecord(record.biomeUseRecord, `${label}.biomeUseRecord`),
+  });
+}
+
 export function runState(value: unknown, label: string): ExecutionRunStateDiagnostic {
   const record = object(value, label);
   exact(
@@ -53,6 +84,8 @@ export function runState(value: unknown, label: string): ExecutionRunStateDiagno
       'hexProgress',
       'hexNodes',
       'rewardStores',
+      'rewardStoreTally',
+      'runHistory',
       'artificer',
       'retainedEffects',
     ],
@@ -629,6 +662,8 @@ export function runState(value: unknown, label: string): ExecutionRunStateDiagno
       investedNodes: investedNodeKeys(hexNodes.investedNodes, `${label}.hexNodes.investedNodes`),
     }),
     rewardStores: rewardStoreRows(record.rewardStores, `${label}.rewardStores`),
+    rewardStoreTally: rewardStoreTally(record.rewardStoreTally, `${label}.rewardStoreTally`),
+    runHistory: runHistory(record.runHistory, `${label}.runHistory`),
     artificer:
       artificer === null
         ? null
@@ -690,6 +725,8 @@ export const diagnosticSections = [
   'hexProgress',
   'hexNodes',
   'rewardStores',
+  'rewardStoreTally',
+  'runHistory',
   'artificer',
   'retainedEffects',
 ] as const;

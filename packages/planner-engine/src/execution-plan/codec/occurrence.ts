@@ -361,6 +361,8 @@ export function occurrence(value: unknown, index: number): ExecutionOccurrence {
     'chaosValues',
     'hexNodes',
     'fieldsMaxDoorsRolled',
+    'rewardStoreTally',
+    'runHistory',
   ]);
   const conformanceFacts =
     conformance === undefined

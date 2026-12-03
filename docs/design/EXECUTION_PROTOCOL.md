@@ -739,7 +739,18 @@ Forfeit and the Well, they are `keepsakes` (held keepsakes by rank and slot),
 disabled vows, Denial bans), `chaosValues` and `hexNodes`. A room whose doors
 roll a Fields cage count also publishes `fieldsMaxDoorsRolled` at its exit,
 changed or not, so a roll that missed or diverged from the plan stops it in
-that room. The trait set is
+that room. Every exit also publishes `rewardStoreTally` and `runHistory`. The
+frame's store tally is what native `CalcMetaProgressRatio` counts through the
+checkpoint, every counted room and those on MetaProgress, a room's own count
+joining at its exit; the module counts the live room history and the room
+being left with the game's own `CalcRoomRewardStores`, so a store the plan did
+not roll stops the plan at the exit of the room it was rolled for, even where
+no store's contents changed. The frame's run history is `LootTypeHistory`, `UseRecord` and
+`BiomeUseRecord` at exactly the keys the catalog's requirements read, an unused
+key at zero; the fact compares them and the encounter depths with the live run.
+A Practice start, whose stub room history counts nothing, and a snap, which
+cannot rewrite the history, compare the tally counted from that exit on; snap
+writes the run records and depths. The trait set is
 checked at every exit with a `beforeRoomExit` frame, whether or not its
 `traitInventory` fact is published: the live tracked traits (the engine's
 modeled traits less those removed in combat) must be exactly the frame's

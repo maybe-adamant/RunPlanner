@@ -21,6 +21,8 @@ local sections = {
     "hexProgress",
     "hexNodes",
     "rewardStores",
+    "rewardStoreTally",
+    "runHistory",
     "artificer",
     "retainedEffects",
 }
@@ -620,6 +622,31 @@ local function validateRetainedEffects(value, label)
     return validateIntegerList(well.emptySlotUses, label .. ".stygianWell.emptySlotUses", -256)
 end
 
+local function validateStoreTally(value, label)
+    local record, errorMessage = p.exact(value, { "counted", "meta" }, {}, label)
+    if not record then return nil, errorMessage end
+    if not p.int(record.counted, label .. ".counted", 0) or not p.int(record.meta, label .. ".meta", 0)
+        or record.meta > record.counted then
+        return p.fail(label .. " has an invalid tally")
+    end
+    return true
+end
+
+local function validateRunHistory(value, label)
+    local record, errorMessage = p.exact(value, { "lootTypeHistory", "useRecord", "biomeUseRecord" }, {}, label)
+    if not record then return nil, errorMessage end
+    for _, key in ipairs({ "lootTypeHistory", "useRecord", "biomeUseRecord" }) do
+        local counts, countsError = p.recordNumbers(record[key], label .. "." .. key)
+        if not counts then return nil, countsError end
+        for name, count in pairs(counts) do
+            if not p.int(count, label .. "." .. key .. "." .. name, 0) then
+                return p.fail(label .. "." .. key .. " has an invalid count")
+            end
+        end
+    end
+    return true
+end
+
 local validators = {
     counters = validateCounters,
     bags = validateBags,
@@ -634,6 +661,8 @@ local validators = {
     hexProgress = validateHex,
     hexNodes = validateHexNodes,
     rewardStores = startState.rewardStores,
+    rewardStoreTally = validateStoreTally,
+    runHistory = validateRunHistory,
     retainedEffects = validateRetainedEffects,
 }
 

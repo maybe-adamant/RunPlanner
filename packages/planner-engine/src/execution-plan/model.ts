@@ -172,6 +172,20 @@ export interface ExecutionRunStateDiagnostic {
     readonly name: string;
     readonly remainingEntryCounts: readonly number[];
   }[];
+  /**
+   * The rooms native `CalcMetaProgressRatio` counts through this checkpoint, all
+   * of them and those on MetaProgress; a room's own count joins at its exit.
+   */
+  readonly rewardStoreTally: { readonly counted: number; readonly meta: number };
+  /**
+   * `LootTypeHistory`, `UseRecord` and `BiomeUseRecord` at exactly the keys the
+   * catalog's requirements read, an unused key at zero.
+   */
+  readonly runHistory: {
+    readonly lootTypeHistory: Readonly<Record<string, number>>;
+    readonly useRecord: Readonly<Record<string, number>>;
+    readonly biomeUseRecord: Readonly<Record<string, number>>;
+  };
   /** `remainingCount` is omitted while Barren holds The Artificer unequipped. */
   readonly artificer: { readonly usedCount: number; readonly remainingCount?: number } | null;
   readonly retainedEffects: {
@@ -203,7 +217,12 @@ export interface ExecutionRunStateDiagnostic {
   };
 }
 
-export type ExecutionRoomExitConformanceFactKind = RoomExitConformanceFactKind;
+/**
+ * Besides the changed facts, every exit checks `rewardStoreTally` and
+ * `runHistory`, cumulative facts later rolls and requirements read.
+ */
+export type ExecutionRoomExitConformanceFactKind =
+  RoomExitConformanceFactKind | 'rewardStoreTally' | 'runHistory';
 
 export interface ExecutionRoomExitConformance {
   /**

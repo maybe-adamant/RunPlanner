@@ -532,6 +532,32 @@ function TestSnapApply.testAFieldsRollRoomCorrectsTheMaxDoorCounter()
     lu.assertEquals(run.FieldsMaxDoorsRolled, 2)
 end
 
+-- A room's exit corrects the run records requirements read and its encounter depths.
+function TestSnapApply.testARoomExitCorrectsTheRunRecords()
+    local _, _, restore = world({})
+    local run = _G.CurrentRun
+    run.RewardPriorities = {}
+    run.LootTypeHistory = { ZeusUpgrade = 1, UnmodeledLoot = 3 }
+    run.UseRecord = { SpellDrop = 2 }
+    run.BiomeUseRecord = {}
+    run.BiomeEncounterDepth, run.EncounterDepth = 3, 7
+    local value = frame()
+    value.counters = { biomeEncounterDepth = 4, routeEncounterDepth = 8 }
+    value.runHistory = {
+        lootTypeHistory = { ZeusUpgrade = 2, HeraUpgrade = 0 }, useRecord = { SpellDrop = 1 },
+        biomeUseRecord = { TalentDrop = 1 },
+    }
+    lu.assertEquals(snap.correct(value, {}), "in-sync")
+    local outcome, difference = snap.correct(value, { runHistory = true })
+    restore()
+    lu.assertEquals(outcome, "corrected")
+    lu.assertEquals(difference.family, "runHistory")
+    lu.assertEquals(run.LootTypeHistory, { ZeusUpgrade = 2, UnmodeledLoot = 3 })
+    lu.assertEquals(run.UseRecord, { SpellDrop = 1 })
+    lu.assertEquals(run.BiomeUseRecord, { TalentDrop = 1 })
+    lu.assertEquals({ run.BiomeEncounterDepth, run.EncounterDepth }, { 4, 8 })
+end
+
 function TestSnapApply.testReslotsASpellWhoseRealisedTreeDiffers()
     local hero, _, restore = world({ { Name = "SpellPotionTrait" }, { Name = "TalentA", StackNum = 1 } })
     hero.SlottedSpell = { TraitName = "SpellPotionTrait", Talents = { { { Name = "TalentA", Invested = true } } } }

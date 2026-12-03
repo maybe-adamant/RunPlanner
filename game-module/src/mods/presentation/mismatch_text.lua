@@ -280,6 +280,12 @@ local CONFORMANCE = {
     steadyGrowth = function() return "Steady Growth differs from the plan" end,
     rewardPriorities = function() return "upcoming reward order differs from the plan" end,
     rewardStores = function() return "the rewards left to draw differ from the plan" end,
+    rewardStoreTally = function(expected, observed)
+        if type(expected) ~= "table" or type(observed) ~= "table" then return nil end
+        return "planned " .. scalar(expected.meta) .. " of " .. scalar(expected.counted)
+            .. " counted rooms on Meta rewards, found " .. scalar(observed.meta) .. " of " .. scalar(observed.counted)
+    end,
+    runHistory = function() return "the run's boon, item and depth records differ from the plan" end,
     fieldsMaxDoorsRolled = function(expected, observed)
         return plannedFound("", expected, observed) and ("planned " .. scalar(expected)
             .. " max Fields cage rolls, found " .. scalar(observed)) or nil

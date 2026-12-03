@@ -139,6 +139,8 @@ const executionDispositions = {
     chaosValues: 'covered',
     hexNodes: 'covered',
     fieldsMaxDoorsRolled: 'covered',
+    rewardStoreTally: 'covered',
+    runHistory: 'covered',
   } satisfies Record<ExecutionRoomExitConformanceFactKind, ExecutionDisposition>,
 } as const;
 

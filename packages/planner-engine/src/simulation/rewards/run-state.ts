@@ -189,6 +189,11 @@ export interface RunStateSnapshot {
   readonly forfeitStatus: 'inactive' | 'available' | 'consumed';
   /** Resources credited by acquisitions settled before this checkpoint, by resource key. */
   readonly resourceGains: SimulationState['rewardHistory']['resourceGains'];
+  /** The run's `LootTypeHistory`, `UseRecord` and `BiomeUseRecord` at this checkpoint. */
+  readonly runHistory: Pick<
+    SimulationState['rewardHistory'],
+    'lootTypeHistory' | 'useRecord' | 'biomeUseRecord'
+  >;
   /** Max health and max Magick at this checkpoint, with their flat sources. */
   readonly maxStats: MaxStats;
   /** Lasting hero armor at this checkpoint under no damage, with its sources. */
@@ -687,6 +692,11 @@ export function createRunState(context: RunStateContext): RunStateSnapshot {
         }),
     forfeitStatus: projected.forfeitStatus,
     resourceGains: projected.resourceGains,
+    runHistory: Object.freeze({
+      lootTypeHistory: state.rewardHistory.lootTypeHistory,
+      useRecord: state.rewardHistory.useRecord,
+      biomeUseRecord: state.rewardHistory.biomeUseRecord,
+    }),
     maxStats: projected.maxStats,
     armor: projected.armor,
     effects: projected.effects,

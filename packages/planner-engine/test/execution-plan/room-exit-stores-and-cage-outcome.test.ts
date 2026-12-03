@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
-import type { ProjectDocument } from '@run-planner/engine/authored-project';
+import { semanticAddressKey, type ProjectDocument } from '@run-planner/engine/authored-project';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { loadUnderworldFGHCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { createCompleteFGProject } from '@run-planner/test-fixtures/underworld';
@@ -155,5 +155,71 @@ describe('fixed door store', () => {
     expect(authored.get('golden-g-preboss-shop')).toBeDefined();
     for (const [gameName, store] of stores)
       if (gameName !== 'G_Boss01') expect(store, gameName).toBeUndefined();
+  });
+});
+
+describe('room-exit store tally and run history', () => {
+  const project = loadUnderworldFGHCheckpoint();
+  const assembly = simulateProjectAssembly(catalog, project);
+  const plan = compileExecutionPlan({ product: assembleExecutionProduct({ assembly, catalog }) });
+  const snapshots = new Map(
+    assembly.evaluation.route.biomes.flatMap((biome) =>
+      'rewards' in biome
+        ? biome.rewards.runStateSnapshots.map(
+            (snapshot) => [semanticAddressKey(snapshot.owner), snapshot] as const,
+          )
+        : [],
+    ),
+  );
+  const exits = plan.occurrences.flatMap((occurrence) =>
+    occurrence.diagnostics?.beforeRoomExit === undefined
+      ? []
+      : [{ occurrence, frame: occurrence.diagnostics.beforeRoomExit }],
+  );
+
+  it('checks the tally at every exit, as the store controller counts it there', () => {
+    expect(exits.length).toBeGreaterThan(0);
+    for (const { occurrence, frame } of exits) {
+      const controller = snapshots.get(frame.owner)!.rewardStoreController;
+      expect(frame.rewardStoreTally, occurrence.id).toEqual({
+        counted: controller.enteredStoreCount,
+        meta: controller.enteredMetaStoreCount,
+      });
+      expect(occurrence.roomExitConformance?.facts, occurrence.id).toContainEqual({
+        kind: 'rewardStoreTally',
+      });
+    }
+    // The run counts MetaProgress rooms, and G's boss counts with its door's store.
+    expect(exits.some(({ frame }) => frame.rewardStoreTally.meta > 0)).toBe(true);
+    const boss = exits.find(({ occurrence }) => occurrence.gameName === 'G_Boss01')!;
+    const preboss = exits.find(
+      ({ occurrence }) =>
+        occurrence.doors.kind === 'fixed' && occurrence.doors.target.id === boss.occurrence.id,
+    )!;
+    expect(boss.frame.rewardStoreTally.counted).toBe(preboss.frame.rewardStoreTally.counted + 1);
+  });
+
+  it('checks the run records at the keys requirements read, zero included', () => {
+    for (const { occurrence, frame } of exits) {
+      const history = snapshots.get(frame.owner)!.runHistory;
+      expect(occurrence.roomExitConformance?.facts, occurrence.id).toContainEqual({
+        kind: 'runHistory',
+      });
+      for (const record of ['lootTypeHistory', 'useRecord', 'biomeUseRecord'] as const)
+        for (const [key, count] of Object.entries(frame.runHistory[record]))
+          expect(count, `${occurrence.id} ${record}.${key}`).toBe(history[record][key] ?? 0);
+    }
+    const keys = exits[0]!.frame.runHistory;
+    // Gods and the Hammer gate offers by LootTypeHistory; the Hex by UseRecord; Hermes,
+    // his Shop item and Talents by BiomeUseRecord.
+    expect(Object.keys(keys.lootTypeHistory)).toEqual(
+      expect.arrayContaining(['ZeusUpgrade', 'HermesUpgrade', 'WeaponUpgrade']),
+    );
+    expect(Object.keys(keys.useRecord)).toEqual(['SpellDrop']);
+    expect(Object.keys(keys.biomeUseRecord)).toEqual([
+      'HermesUpgrade',
+      'ShopHermesUpgrade',
+      'TalentDrop',
+    ]);
   });
 });

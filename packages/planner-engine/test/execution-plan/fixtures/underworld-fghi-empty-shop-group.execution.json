@@ -667,7 +667,12 @@
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -809,6 +814,24 @@
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
             ],
+            "rewardStoreTally": { "counted": 0, "meta": 0 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 0,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 0,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 0,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 0,
+                "ZeusUpgrade": 0
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            },
             "artificer": null,
             "retainedEffects": {
               "echoShopDuplicateStatus": null,
@@ -917,7 +940,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 1, "meta": 0 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 0,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 0,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 0,
+                "ZeusUpgrade": 0
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -1022,7 +1063,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 2,
@@ -1079,7 +1126,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 2, "meta": 1 }
           }
         }
       }
@@ -1197,7 +1245,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -1288,7 +1341,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 3, "meta": 1 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 0,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 0,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 0,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -1414,7 +1485,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 6,
@@ -1471,7 +1548,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 4, "meta": 1 }
           }
         }
       }
@@ -1601,7 +1679,12 @@
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -1677,7 +1760,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 5, "meta": 1 }
           }
         }
       }
@@ -1807,7 +1891,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 10,
@@ -1864,7 +1954,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 6, "meta": 2 }
           }
         }
       }
@@ -1999,7 +2090,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -2091,7 +2187,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 7, "meta": 2 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 0,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 0,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -2214,7 +2328,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 14,
@@ -2271,7 +2391,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 8, "meta": 2 }
           }
         }
       }
@@ -2386,7 +2507,12 @@
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -2464,7 +2590,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 9, "meta": 2 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 0,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 1,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -2590,7 +2734,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 18,
@@ -2647,7 +2797,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 10, "meta": 3 }
           }
         }
       }
@@ -2773,7 +2924,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 20,
@@ -2830,7 +2987,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 11, "meta": 3 }
           }
         }
       }
@@ -2913,7 +3071,13 @@
         "target": { "id": "golden-f-preboss-shop:boss", "biomeKey": "F", "gameName": "F_Boss01" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 22,
@@ -2931,7 +3095,8 @@
               "biomeEncounterDepth": 12,
               "routeEncounterDepth": 12,
               "roomHistoryOrdinal": 12
-            }
+            },
+            "rewardStoreTally": { "counted": 12, "meta": 3 }
           }
         }
       }
@@ -3001,7 +3166,13 @@
         },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 24,
@@ -3091,7 +3262,13 @@
         "target": { "id": "golden-g-intro", "biomeKey": "G", "gameName": "G_Intro" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 26,
@@ -3164,7 +3341,13 @@
         ],
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 28,
@@ -3330,7 +3513,13 @@
         ],
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 30,
@@ -3387,7 +3576,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 13, "meta": 4 }
           }
         }
       }
@@ -3496,7 +3686,13 @@
         ],
         "resolvedSharedRewardStoreKey": "MetaProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 32,
@@ -3553,7 +3749,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 14, "meta": 5 }
           }
         }
       }
@@ -3668,7 +3865,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -3747,7 +3949,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 15, "meta": 6 }
           }
         }
       }
@@ -3893,7 +4096,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 36,
@@ -3950,7 +4159,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 16, "meta": 6 }
           }
         }
       }
@@ -4043,7 +4253,13 @@
         ],
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 38,
@@ -4100,7 +4316,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 17, "meta": 6 }
           }
         }
       }
@@ -4245,7 +4462,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -4340,7 +4562,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 18, "meta": 6 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 1,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 1,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -4498,7 +4738,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -4578,7 +4823,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 19, "meta": 6 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 0,
+                "HestiaUpgrade": 2,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 1,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -4662,7 +4925,13 @@
         "zagreusContractPresent": false,
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 44,
@@ -4680,7 +4949,8 @@
               "biomeEncounterDepth": 6,
               "routeEncounterDepth": 17,
               "roomHistoryOrdinal": 23
-            }
+            },
+            "rewardStoreTally": { "counted": 20, "meta": 6 }
           }
         }
       }
@@ -4750,7 +5020,13 @@
         },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 46,
@@ -4768,7 +5044,8 @@
               "biomeEncounterDepth": 6,
               "routeEncounterDepth": 17,
               "roomHistoryOrdinal": 24
-            }
+            },
+            "rewardStoreTally": { "counted": 21, "meta": 6 }
           }
         }
       }
@@ -4840,7 +5117,13 @@
         "target": { "id": "golden-h-intro", "biomeKey": "H", "gameName": "H_Intro" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 48,
@@ -4922,7 +5205,12 @@
         "cageCountOutcome": "min"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "fieldsMaxDoorsRolled" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "fieldsMaxDoorsRolled" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -5174,7 +5462,12 @@
         "cageCountOutcome": "min"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "fieldsMaxDoorsRolled" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "fieldsMaxDoorsRolled" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -5437,7 +5730,9 @@
         "facts": [
           { "kind": "elementCounts" },
           { "kind": "traitInventory" },
-          { "kind": "fieldsMaxDoorsRolled" }
+          { "kind": "fieldsMaxDoorsRolled" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
         ]
       },
       "diagnostics": {
@@ -5521,7 +5816,24 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 1,
+                "HestiaUpgrade": 2,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 2,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 1, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -5710,7 +6022,9 @@
         "facts": [
           { "kind": "elementCounts" },
           { "kind": "traitInventory" },
-          { "kind": "fieldsMaxDoorsRolled" }
+          { "kind": "fieldsMaxDoorsRolled" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
         ]
       },
       "diagnostics": {
@@ -5794,7 +6108,25 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 22, "meta": 6 },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 1,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 1,
+                "HestiaUpgrade": 3,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 2,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 1, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -6082,7 +6414,12 @@
         "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": {
-        "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "traitInventory" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
       },
       "diagnostics": {
         "roomEntered": {
@@ -6166,7 +6503,24 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 2,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 1,
+                "HestiaUpgrade": 4,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 2,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 1, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
+            }
           }
         }
       }
@@ -6247,7 +6601,13 @@
         "target": { "id": "golden-h-preboss-shop:boss", "biomeKey": "H", "gameName": "H_Boss01" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 60,
@@ -6266,7 +6626,8 @@
               "routeEncounterDepth": 25,
               "roomHistoryOrdinal": 31,
               "fieldsMaxDoorsRolled": 2
-            }
+            },
+            "rewardStoreTally": { "counted": 23, "meta": 6 }
           }
         }
       }
@@ -6336,7 +6697,13 @@
         },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 62,
@@ -6355,7 +6722,8 @@
               "routeEncounterDepth": 25,
               "roomHistoryOrdinal": 32,
               "fieldsMaxDoorsRolled": 2
-            }
+            },
+            "rewardStoreTally": { "counted": 24, "meta": 6 }
           }
         }
       }
@@ -6427,7 +6795,13 @@
         "target": { "id": "golden-i-intro", "biomeKey": "I", "gameName": "I_Intro" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 64,
@@ -6498,7 +6872,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 66,
@@ -6510,6 +6890,23 @@
               "biomeEncounterDepth": 1,
               "routeEncounterDepth": 25,
               "roomHistoryOrdinal": 33
+            },
+            "runHistory": {
+              "lootTypeHistory": {
+                "AphroditeUpgrade": 0,
+                "ApolloUpgrade": 2,
+                "AresUpgrade": 0,
+                "DemeterUpgrade": 0,
+                "HephaestusUpgrade": 0,
+                "HeraUpgrade": 1,
+                "HermesUpgrade": 1,
+                "HestiaUpgrade": 4,
+                "PoseidonUpgrade": 0,
+                "WeaponUpgrade": 2,
+                "ZeusUpgrade": 1
+              },
+              "useRecord": { "SpellDrop": 0 },
+              "biomeUseRecord": { "HermesUpgrade": 0, "ShopHermesUpgrade": 0, "TalentDrop": 0 }
             }
           }
         },
@@ -6583,7 +6980,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 68,
@@ -6601,7 +7004,8 @@
               "biomeEncounterDepth": 2,
               "routeEncounterDepth": 26,
               "roomHistoryOrdinal": 35
-            }
+            },
+            "rewardStoreTally": { "counted": 25, "meta": 6 }
           }
         }
       }
@@ -6665,7 +7069,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 70,
@@ -6722,7 +7132,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [0, 1, 1, 1, 1, 1, 1, 1, 1] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 26, "meta": 6 }
           }
         }
       }
@@ -6795,7 +7206,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 72,
@@ -6813,7 +7230,8 @@
               "biomeEncounterDepth": 4,
               "routeEncounterDepth": 28,
               "roomHistoryOrdinal": 37
-            }
+            },
+            "rewardStoreTally": { "counted": 27, "meta": 6 }
           }
         }
       }
@@ -6884,7 +7302,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 74,
@@ -6902,7 +7326,8 @@
               "biomeEncounterDepth": 5,
               "routeEncounterDepth": 29,
               "roomHistoryOrdinal": 38
-            }
+            },
+            "rewardStoreTally": { "counted": 28, "meta": 6 }
           }
         }
       }
@@ -6963,7 +7388,13 @@
         ],
         "resolvedSharedRewardStoreKey": "TartarusRewards"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 76,
@@ -7020,7 +7451,8 @@
               { "name": "TartarusRewards", "remainingEntryCounts": [0, 1, 1, 1, 1, 1, 1, 1, 0] },
               { "name": "TyphonBossRewards", "remainingEntryCounts": [1, 1, 1, 1, 1, 1] },
               { "name": "Secrets", "remainingEntryCounts": [1] }
-            ]
+            ],
+            "rewardStoreTally": { "counted": 29, "meta": 6 }
           }
         }
       }
@@ -7118,7 +7550,13 @@
         "target": { "id": "golden-i-preboss:boss", "biomeKey": "I", "gameName": "I_Boss01" },
         "zagreusContractPresent": false
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 78,
@@ -7136,7 +7574,8 @@
               "biomeEncounterDepth": 6,
               "routeEncounterDepth": 30,
               "roomHistoryOrdinal": 40
-            }
+            },
+            "rewardStoreTally": { "counted": 30, "meta": 6 }
           }
         }
       }
@@ -7201,7 +7640,13 @@
         "owner": "[\"occurrence\",\"Underworld\",\"I\",\"golden-i-preboss:boss\"]",
         "kind": "terminal"
       },
-      "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
+      "roomExitConformance": {
+        "facts": [
+          { "kind": "elementCounts" },
+          { "kind": "rewardStoreTally" },
+          { "kind": "runHistory" }
+        ]
+      },
       "diagnostics": {
         "roomEntered": {
           "frame": 80,
@@ -7219,11 +7664,12 @@
               "biomeEncounterDepth": 6,
               "routeEncounterDepth": 30,
               "roomHistoryOrdinal": 41
-            }
+            },
+            "rewardStoreTally": { "counted": 31, "meta": 6 }
           }
         }
       }
     }
   ],
-  "planFingerprint": "742b71a9"
+  "planFingerprint": "d91123c8"
 }

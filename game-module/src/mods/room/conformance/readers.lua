@@ -16,7 +16,7 @@ local supported = {
     steadyGrowth = true, chaos = true, keepsakeEffects = true,
     rewardPriorities = true, pathOfStars = true, forfeit = true, stygianWell = true,
     keepsakes = true, equipment = true, arcana = true, vows = true, chaosValues = true, hexNodes = true,
-    fieldsMaxDoorsRolled = true,
+    fieldsMaxDoorsRolled = true, rewardStoreTally = true, runHistory = true,
 }
 
 local function traitKey(value)
@@ -410,6 +410,35 @@ local function rewardStores(run, expected)
     return { expected = declared, observed = observed }
 end
 
+-- CalcMetaProgressRatio's counts (RewardLogic.lua:469-479), by the game's own
+-- CalcRoomRewardStores over the room history and the room being left.
+local function rewardStoreTally(run)
+    local calc = _G.CalcRoomRewardStores
+    if type(run) ~= "table" or type(calc) ~= "function" then return nil end
+    local counts = { Total = 0, MetaProgress = 0 }
+    for _, room in ipairs(run.RoomHistory or {}) do calc(room, counts) end
+    if run.CurrentRoom ~= nil then calc(run.CurrentRoom, counts) end
+    return { counted = counts.Total, meta = counts.MetaProgress }
+end
+
+local RUN_RECORDS = {
+    lootTypeHistory = "LootTypeHistory", useRecord = "UseRecord", biomeUseRecord = "BiomeUseRecord",
+}
+
+-- The run's records at the plan's keys, an unused key at zero, and its encounter depths.
+local function runHistory(run, expected)
+    if type(run) ~= "table" or type(expected) ~= "table" then return nil end
+    local result = { biomeEncounterDepth = run.BiomeEncounterDepth, routeEncounterDepth = run.EncounterDepth }
+    for key, native in pairs(RUN_RECORDS) do
+        local live, counts = run[native], {}
+        for name in pairs(type(expected[key]) == "table" and expected[key] or {}) do
+            counts[name] = type(live) == "table" and live[name] or 0
+        end
+        result[key] = counts
+    end
+    return result
+end
+
 function readers.read(kind, run, gameState, expected)
     if kind == "rewardStores" then return rewardStores(run, expected) end
     if kind == "traitInventory" then return modeledTraitInventory(run, expected) end
@@ -429,6 +458,8 @@ function readers.read(kind, run, gameState, expected)
     if kind == "hexNodes" then return hexNodes(run) end
     -- SelectFieldsDoorCageCount sets the counter at the run's first roll.
     if kind == "fieldsMaxDoorsRolled" then return type(run) == "table" and (run.FieldsMaxDoorsRolled or 0) or nil end
+    if kind == "rewardStoreTally" then return rewardStoreTally(run) end
+    if kind == "runHistory" then return runHistory(run, expected) end
     if kind == "hermesDeliveries" then return hermesDeliveries(run) end
     if kind == "interactedGods" then return interactedGods(run) end
     return nil

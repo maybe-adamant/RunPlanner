@@ -57,6 +57,7 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
             rewardStores = own and own.rewardStores,
             encounterDepth = own and own.encounterDepth,
             fieldsMaxDoorsRolled = own and own.fieldsMaxDoorsRolled,
+            runHistory = own and own.runHistory,
             diagnostic = function(checkpoint, expected, observed)
                 session.diagnostic(state, checkpoint, { expected = expected, observed = observed })
             end,
@@ -130,9 +131,9 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
         end
         local leaving = decision.leaving
         local frame = snapMode.frame(state, nativeRoom, leaving, decision.index)
-        -- A room's own frame also compares the plan's stores, as its exit does, and,
-        -- with a challenge switch or locked doors, its encounter depth, and where its
-        -- doors roll Fields cages, the max-door counter; a Hub departure none.
+        -- A room's own frame also compares the plan's stores and run records, as its
+        -- exit does, and, with a challenge switch or locked doors, its encounter depth,
+        -- and where its doors roll Fields cages, the max-door counter; a Hub departure none.
         local own
         if frame ~= nil and leaving ~= nil and leaving.diagnostics ~= nil
             and frame == leaving.diagnostics.beforeRoomExit then
@@ -142,6 +143,8 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
                     and (leaving.overview.challengeSwitch ~= nil or leaving.overview.lockedExits ~= nil),
                 fieldsMaxDoorsRolled = leaving.conformanceExpected ~= nil
                     and leaving.conformanceExpected.fieldsMaxDoorsRolled ~= nil,
+                runHistory = leaving.conformanceExpected ~= nil
+                    and leaving.conformanceExpected.runHistory ~= nil,
             }
         end
         if state.state == "synchronized" then
@@ -161,6 +164,8 @@ function hooks.attach(module, session, getState, report, route, room, featureSco
                 return door
             end
         end
+        -- The room history cannot be rewritten; later exits count the store tally from here.
+        if frame ~= nil then session.rebaseStoreTally(state, frame.rewardStoreTally, currentRun) end
         local target, way = decision.target, decision.way
         logSnap(nativeRoom, frame, outcome, written, target)
         if target == nil then report(runtime); return door end

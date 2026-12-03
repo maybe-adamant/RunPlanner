@@ -176,6 +176,19 @@ local function interactedGods(state)
     return sorted(field(state, "godPool", "acquiredSourceKeys"))
 end
 
+-- The run's loot and use records at the published keys, and its encounter depths.
+local function runHistory(state)
+    local records, counters = field(state, "runHistory"), field(state, "counters")
+    if type(records) ~= "table" or type(counters) ~= "table" then return nil end
+    return {
+        lootTypeHistory = records.lootTypeHistory, useRecord = records.useRecord,
+        biomeUseRecord = records.biomeUseRecord,
+        biomeEncounterDepth = counters.biomeEncounterDepth, routeEncounterDepth = counters.routeEncounterDepth,
+    }
+end
+
+conformance.runHistoryExpected = runHistory
+
 local readers = {
     elementCounts = function(state) return field(state, "traits", "elements") end,
     steadyGrowth = function(state) return field(state, "retainedEffects", "steadyGrowth") end,
@@ -192,6 +205,8 @@ local readers = {
     chaosValues = chaosValues,
     hexNodes = hexNodes,
     fieldsMaxDoorsRolled = function(state) return field(state, "counters", "fieldsMaxDoorsRolled") end,
+    rewardStoreTally = function(state) return field(state, "rewardStoreTally") end,
+    runHistory = runHistory,
     traitInventory = traitInventoryExpected,
 }
 

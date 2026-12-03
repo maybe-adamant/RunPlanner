@@ -103,6 +103,7 @@ local function reset(state)
     state.loggedMismatch = nil
     state.loggedAdmission = nil
     state.practiceStart = nil
+    state.rewardStoreTallyOffset = nil
     state.abandoned = nil
     state.snaps = {}
     state.snapDisabled = nil
@@ -110,6 +111,14 @@ local function reset(state)
     state.diagnostics = {}
     state.reason = "not-started"
     return state
+end
+
+-- Later exits compare the store tally counted from here: the plan's `tally` now
+-- stands for the live room history, which cannot be rewritten.
+function runtime.rebaseStoreTally(state, tally, currentRun)
+    local observed = conformance.read("rewardStoreTally", currentRun)
+    if type(tally) ~= "table" or type(observed) ~= "table" then return end
+    state.rewardStoreTallyOffset = { counted = tally.counted - observed.counted, meta = tally.meta - observed.meta }
 end
 
 function runtime.beginNewRun(state)
@@ -223,7 +232,15 @@ function runtime.resumeAt(state, index)
             return runtime.diagnostic(state, checkpoint, observed, owner)
         end,
         readConformance = function(kind, currentRun, gameState, expected)
-            return conformance.read(kind, currentRun, gameState, expected)
+            local observed = conformance.read(kind, currentRun, gameState, expected)
+            if kind ~= "rewardStoreTally" or type(observed) ~= "table" then return observed end
+            -- A Practice start's stub history counts nothing: its first exit trusts the plan's earlier rooms.
+            if state.rewardStoreTallyOffset == nil and state.practiceStart ~= nil then
+                runtime.rebaseStoreTally(state, expected, currentRun)
+            end
+            local offset = state.rewardStoreTallyOffset
+            if offset == nil then return observed end
+            return { counted = observed.counted + offset.counted, meta = observed.meta + offset.meta }
         end,
     })
     return true

@@ -5,6 +5,7 @@ import {
 import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import type { Catalog, TraitRarity } from '../../catalog-schema';
+import type { RequirementExpression } from '../../requirements';
 import { routeErisHost } from '../../authored-project/route-profile';
 import { countedStoreProfile } from '../../reward-kernel/store-profile';
 import type { GorgonRarityLevel } from '../../simulation/keepsakes/state';
@@ -25,6 +26,70 @@ import {
   PERFECT_ASPECT_RARITY,
 } from '../../simulation/traits/equipment-upgrades';
 import { keepsakeState } from './start-state';
+
+type RunHistoryRecordKey = keyof ExecutionRunStateDiagnostic['runHistory'];
+const RUN_HISTORY_RECORDS: readonly RunHistoryRecordKey[] = Object.freeze([
+  'lootTypeHistory',
+  'useRecord',
+  'biomeUseRecord',
+]);
+const runHistoryKeysByCatalog = new WeakMap<
+  Catalog,
+  Readonly<Record<RunHistoryRecordKey, readonly string[]>>
+>();
+
+/**
+ * The run-record keys some catalog requirement reads, wherever the declaration
+ * nests it: the only keys whose counts can change a later legality.
+ */
+function requirementRunHistoryKeys(
+  catalog: Catalog,
+): Readonly<Record<RunHistoryRecordKey, readonly string[]>> {
+  const cached = runHistoryKeysByCatalog.get(catalog);
+  if (cached !== undefined) return cached;
+  const keys: Record<RunHistoryRecordKey, Set<string>> = {
+    lootTypeHistory: new Set(),
+    useRecord: new Set(),
+    biomeUseRecord: new Set(),
+  };
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    const node = value as Partial<RequirementExpression> & Readonly<Record<string, unknown>>;
+    if (
+      (node.kind === 'recordCount' || node.kind === 'distinctRecordKeyCount') &&
+      RUN_HISTORY_RECORDS.includes(node.record as RunHistoryRecordKey)
+    ) {
+      for (const key of node.keys ?? []) keys[node.record as RunHistoryRecordKey].add(key);
+    }
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(catalog);
+  const result = Object.freeze(
+    Object.fromEntries(
+      RUN_HISTORY_RECORDS.map((record) => [record, Object.freeze([...keys[record]].sort())]),
+    ) as Record<RunHistoryRecordKey, readonly string[]>,
+  );
+  runHistoryKeysByCatalog.set(catalog, result);
+  return result;
+}
+
+function executionRunHistory(
+  catalog: Catalog,
+  snapshot: RunStateSnapshot,
+): ExecutionRunStateDiagnostic['runHistory'] {
+  const keys = requirementRunHistoryKeys(catalog);
+  const counts = (record: RunHistoryRecordKey) =>
+    Object.freeze(
+      Object.fromEntries(keys[record].map((key) => [key, snapshot.runHistory[record][key] ?? 0])),
+    );
+  return Object.freeze({
+    lootTypeHistory: counts('lootTypeHistory'),
+    useRecord: counts('useRecord'),
+    biomeUseRecord: counts('biomeUseRecord'),
+  });
+}
 
 function executionCount(count: number): ExecutionRunStateCount {
   return Object.freeze({ kind: 'exact', count });
@@ -222,6 +287,11 @@ export function assembleRunStateDiagnostic(
         Object.freeze({ name: storeKey, remainingEntryCounts }),
       ),
     ),
+    rewardStoreTally: Object.freeze({
+      counted: snapshot.rewardStoreController.enteredStoreCount,
+      meta: snapshot.rewardStoreController.enteredMetaStoreCount,
+    }),
+    runHistory: executionRunHistory(catalog, snapshot),
     hexNodes: Object.freeze({
       nodes: snapshot.hexProgress.tree?.nodes ?? Object.freeze({}),
       investedNodes: snapshot.hexProgress.investedNodeKeys,
@@ -301,7 +371,8 @@ export function assembleOccurrenceDiagnostics(
  * The published room-exit facts. An Eris host on the route whose curse is not
  * held at exit asserts it absent, so Eris present but unplanned mismatches here.
  * A room whose doors roll a Fields cage count checks the run's max-door counter,
- * so a missed or diverging roll stops the plan in that room.
+ * so a missed or diverging roll stops the plan in that room. Every exit checks
+ * the store tally the Run/Meta roll reads and the run records requirements read.
  */
 export function assembleRoomExitConformance(
   catalog: Catalog,
@@ -313,11 +384,14 @@ export function assembleRoomExitConformance(
 ): ExecutionRoomExitConformance | undefined {
   if (delta === undefined) return undefined;
   const conformance = erisConformance(catalog, routeKey, room, delta, snapshots);
-  if (batch?.batchState.kind !== 'fields') return conformance;
   return Object.freeze({
     facts: Object.freeze([
       ...conformance.facts,
-      Object.freeze({ kind: 'fieldsMaxDoorsRolled' as const }),
+      ...(batch?.batchState.kind === 'fields'
+        ? [Object.freeze({ kind: 'fieldsMaxDoorsRolled' as const })]
+        : []),
+      Object.freeze({ kind: 'rewardStoreTally' as const }),
+      Object.freeze({ kind: 'runHistory' as const }),
     ]),
   });
 }

@@ -591,6 +591,35 @@ local function cageRollDifference(frame, compared, label)
     return mismatch
 end
 
+-- A room's exit compares the run's records at the frame's keys and its
+-- encounter depths, which later requirements read, with the frame.
+local function historyDifference(frame, compared, label)
+    if not compared then return nil end
+    local expected = conformance.runHistoryExpected(frame)
+    local ok, mismatch = proof.compare(label .. ":runHistory", expected,
+        readers.read("runHistory", run(), nil, expected))
+    if ok then return nil end
+    mismatch.family = "runHistory"
+    return mismatch
+end
+
+local NATIVE_RECORDS = {
+    lootTypeHistory = "LootTypeHistory", useRecord = "UseRecord", biomeUseRecord = "BiomeUseRecord",
+}
+
+-- The frame's counts at its keys, and its encounter depths.
+local function writeHistory(frame)
+    local current = run()
+    for key, native in pairs(NATIVE_RECORDS) do
+        current[native] = current[native] or {}
+        for name, count in pairs(frame.runHistory[key]) do
+            current[native][name] = count ~= 0 and count or nil
+        end
+    end
+    current.BiomeEncounterDepth, current.EncounterDepth =
+        frame.counters.biomeEncounterDepth, frame.counters.routeEncounterDepth
+end
+
 -- Every admission family, then the room's compared stores and, in a switch
 -- room, its encounter depth, and in a Fields roll's room its counter, against the frame.
 local function verify(frame, context)
@@ -602,6 +631,8 @@ local function verify(frame, context)
     if depth ~= nil then return nil, depth end
     local rolls = cageRollDifference(frame, context and context.fieldsMaxDoorsRolled, "snap-exit")
     if rolls ~= nil then return nil, rolls end
+    local history = historyDifference(frame, context and context.runHistory, "snap-exit")
+    if history ~= nil then return nil, history end
     return true
 end
 
@@ -635,6 +666,7 @@ function snap.apply(frame, context)
         if context and context.fieldsMaxDoorsRolled then
             run().FieldsMaxDoorsRolled = frame.counters.fieldsMaxDoorsRolled
         end
+        if context and context.runHistory then writeHistory(frame) end
         essences(frame)
         _G.ValidateMaxHealth(true)
         _G.ValidateMaxMana()
@@ -677,14 +709,15 @@ local function byTrait(value)
 end
 
 -- The families and leaf paths where the live hero differs from the frame, and
--- the room's compared stores, switch encounter depth and Fields roll counter
--- from theirs, read only; empty when they agree.
+-- the room's compared stores, switch encounter depth, Fields roll counter and
+-- run records from theirs, read only; empty when they agree.
 function snap.differences(frame, context)
     local found, problem = admission.differences(frame, "snap-exit")
     if not found then return { { family = "frame", paths = { tostring(problem) } } } end
     found[#found + 1] = storeDifference(context and context.rewardStores, "snap-exit")
     found[#found + 1] = depthDifference(frame, context and context.encounterDepth, "snap-exit")
     found[#found + 1] = cageRollDifference(frame, context and context.fieldsMaxDoorsRolled, "snap-exit")
+    found[#found + 1] = historyDifference(frame, context and context.runHistory, "snap-exit")
     local result = {}
     for _, mismatch in ipairs(found) do
         local expected, observed = mismatch.expected, mismatch.observed
