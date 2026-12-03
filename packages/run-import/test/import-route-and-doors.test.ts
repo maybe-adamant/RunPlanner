@@ -297,6 +297,38 @@ describe('run import door assignment', () => {
     ).toEqual([]);
   });
 
+  it('refuses an Anomaly door recorded before the depth the game allows one', () => {
+    // G_Combat19 is only the second Oceanus room; its untaken door is recorded as an Anomaly map.
+    const record = throughRoom(fixture('underworld-circe'), 16);
+    const early: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) =>
+        index === 15
+          ? {
+              ...room,
+              doors: room.doors?.map((door) =>
+                door.door === 777356 ? { ...door, room: 'B_Combat01' } : door,
+              ),
+            }
+          : room,
+      ),
+    };
+    const imported = projectFromRunRecord(catalog, early);
+    const door = occurrence(imported.project, 'G-r15-d777356');
+    expect(door.anomalyReplacement).toBeUndefined();
+    expect(door.gameName).toMatch(/^G_Combat/);
+    expect(
+      imported.report.entries.filter(
+        (entry) => entry.area === 'doors' && entry.record?.roomIndex === 15,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        reason: 'refused',
+        record: { roomIndex: 15, visit: 0, door: 777356 },
+      }),
+    ]);
+  });
+
   it("succeeds the entered Anomaly's challenge when its reward was picked up", () => {
     const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(true));
     expect(occurrence(imported.project, 'G-r21').state).toMatchObject({

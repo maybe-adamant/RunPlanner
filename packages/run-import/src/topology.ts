@@ -444,7 +444,10 @@ function switchAnomaly(
   const switched = context.transaction(() => {
     if (!context.apply({ kind: 'SwitchTargetToAnomaly', target })) return false;
     context.apply({ kind: 'ReplaceAnomalyMap', occurrence, gameName: door.room });
-    return topologyOccurrence(context, target.biomeKey, occurrenceId)?.gameName === door.room;
+    return (
+      topologyOccurrence(context, target.biomeKey, occurrenceId)?.gameName === door.room &&
+      anomalyPossibleAt(context, target)
+    );
   });
   if (!switched)
     context.note({
@@ -453,6 +456,21 @@ function switchAnomaly(
       address: target,
       record: { roomIndex: sourceIndex, visit: 0, door: door.door },
     });
+}
+
+/**
+ * Whether the engine judges the Anomaly possible at its door. Its finding is owned by the
+ * Anomaly room, which the walk has not entered, so the door is judged by this instead.
+ */
+function anomalyPossibleAt(context: RunImportContext, target: TargetAddress): boolean {
+  const key = semanticAddressKey(target);
+  for (const biome of context.assembly().evaluation.route.biomes)
+    if (biome.biomeKey === target.biomeKey && 'roomGeneration' in biome)
+      for (const batch of biome.roomGeneration.ordinary.ordinaryBatches)
+        for (const candidate of batch.targets)
+          if (semanticAddressKey(candidate.origin) === key)
+            return candidate.anomaly?.selectedPossible !== false;
+  return true;
 }
 
 /**
