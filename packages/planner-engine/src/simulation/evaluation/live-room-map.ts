@@ -194,9 +194,15 @@ type Placement =
   /**
    * `share`: the room-owned spot it holds with every thing of the same key,
    * such as a Fields cage and its caged reward, a Shop slot and the Travel
-   * Deal item restocked on it, or every Ship wheel of the room.
+   * Deal item restocked on it, or every Ship wheel of the room. `standIn`: a
+   * point the game fixes relative to a spot the map only arranges.
    */
-  | { readonly kind: 'fixed'; readonly point: Point; readonly share?: string }
+  | {
+      readonly kind: 'fixed';
+      readonly point: Point;
+      readonly share?: string;
+      readonly standIn?: true;
+    }
   | { readonly kind: 'arranged'; readonly anchor: Anchor };
 
 interface Thing {
@@ -391,6 +397,34 @@ export function liveRoomMapForProjectEvaluationAssembly(
       }),
   )[0];
 
+  // A gate pickup the encounter gives at an offset from the reward point (a Trial's two gods).
+  const flipped =
+    roomLayoutAuthoringForProjectEvaluationAssembly(assembly, occurrence)?.settlement.flip.value ===
+    true;
+  const gateOffsets = new Map(
+    room.roomLifecycleTimeline.graph.phases.flatMap((phase) => {
+      const gate = definitionOf(phase.phaseKey)?.script.gate;
+      return gate?.kind === 'useItemRole' ? Object.entries(gate.spawnOffsets ?? {}) : [];
+    }),
+  );
+  /** The room reward's spot, or its gate pickup's offset from it. */
+  const roomRewardPlacement = (reference: RoomActionReference): Placement => {
+    const offset =
+      reference.kind === 'interactIncomingReward'
+        ? gateOffsets.get(reference.acquisitionRole)
+        : undefined;
+    const base = cocoon ?? points.rewardPoint;
+    if (offset === undefined) return fixedAt(base);
+    const from = base ?? reward;
+    if (from === undefined) return arranged();
+    // The offset is in world space, which a flipped room mirrors on the unflipped map.
+    return {
+      kind: 'fixed',
+      point: { x: from.x + (flipped ? -offset.x : offset.x), y: from.y + offset.y },
+      ...(base === undefined ? { standIn: true as const } : {}),
+    };
+  };
+
   /** A Fields cage phase's own cage point; undefined outside a cage's phase. */
   const cagePointOf = (phaseKey: string): Point | undefined => {
     const slotKey = room.localRewards?.find(
@@ -417,6 +451,7 @@ export function liveRoomMapForProjectEvaluationAssembly(
     const source = item.source;
     switch (source.kind) {
       case 'roomReward':
+        return roomRewardPlacement(item.reference);
       case 'requiredDrop':
       case 'rewardWheel':
         return fixedAt(cocoon ?? points.rewardPoint);
@@ -574,6 +609,9 @@ export function liveRoomMapForProjectEvaluationAssembly(
     }
   };
 
+  const roster = activeRoomActionRoster(assembly, occurrence, room);
+  const rowByKey = new Map(roster.rows.map((row) => [row.key, row]));
+
   // Pickups: each from its cause's entry until the settled row that takes it.
   const unlockAt = new Map(loot.unlocks.map((unlock) => [unlock.key, causeIndex(unlock.cause)]));
   const lives: PickupLife[] = [];
@@ -586,12 +624,24 @@ export function liveRoomMapForProjectEvaluationAssembly(
     const key = roomActionKey(item.reference);
     if (seen.has(key)) return;
     seen.add(key);
-    const taken = item.placement.kind === 'placed' ? rankIndex.get(item.placement.rank) : undefined;
+    const takenAt = (rank: number | undefined) => {
+      const index = rank === undefined ? undefined : rankIndex.get(rank);
+      return index !== undefined && index >= from && walk.entry(index) === 'settled'
+        ? index
+        : Infinity;
+    };
+    const destroyedRank =
+      item.destroyedBy === undefined
+        ? undefined
+        : (rowByKey.get(roomActionKey(item.destroyedBy))?.rank ?? undefined);
     lives.push({
       item,
       from,
-      until:
-        taken !== undefined && taken >= from && walk.entry(taken) === 'settled' ? taken : Infinity,
+      // Taken at its row, or gone as the row whose use destroys it settles.
+      until: Math.min(
+        takenAt(item.placement.kind === 'placed' ? item.placement.rank : undefined),
+        takenAt(destroyedRank),
+      ),
       ...(item.lockedUntil === undefined
         ? {}
         : { unlockAt: unlockAt.get(item.lockedUntil) ?? Infinity }),
@@ -653,8 +703,6 @@ export function liveRoomMapForProjectEvaluationAssembly(
   });
 
   // Objects: those live in the gap an entry stands in, once the earliest of their rows spawns.
-  const roster = activeRoomActionRoster(assembly, occurrence, room);
-  const rowByKey = new Map(roster.rows.map((row) => [row.key, row]));
   const pointIndex = (point: RoomEventPoint): number =>
     roomLifecycleEntryOfPoint(room.roomLifecycleTimeline, point);
   const objectAppears = (object: LiveObject): number =>
@@ -875,7 +923,8 @@ export function liveRoomMapForProjectEvaluationAssembly(
     const spot: RoomMapSpot = Object.freeze({
       x: point.x,
       y: point.y,
-      precision: exact ? 'exact' : 'arranged',
+      precision:
+        exact && placement.kind === 'fixed' && placement.standIn !== true ? 'exact' : 'arranged',
     });
     spots.set(thing.key, spot);
     if (share !== undefined) shared.set(share, spot);

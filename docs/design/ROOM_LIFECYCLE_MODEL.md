@@ -526,6 +526,8 @@ placed waits behind it, since that phase's combat never starts first, so k
 is refused, even as the row's canonical restore. Every other row after k takes no part: a later row the
 edit invalidates carries its own issue when the walk reaches it. A prefix that
 is already invalid stops the walk before k, so k is refused unless the edit repairs that prefix. A
+gate that any one of several pickups opens (a Trial's two gods) is open once
+any of them is placed, so before the pick each god stands in the same window. A
 move is judged as an insertion at its target, and a group placed together is
 judged through its last row, each row by its own prefix. The judgement is
 structural; it never reads affordability or other simulated state, which
@@ -910,7 +912,8 @@ cage encounter's end, and an H miniboss's caged reward at that encounter's
 end. The query lists each unlock with the items it frees. Devotion locks
 nothing: both gods' loot spawns on entry, each spending a keepsake that
 forces its god; taking one starts the fight, which destroys the other, and
-the god not taken spawns afresh at the combat's end.
+the god not taken spawns afresh at the combat's end. The destroyed loot names
+the row taking its sibling, and is live and drawn no longer after it.
 Loot whose existence or identity an encounter outcome decides spawns at that
 outcome, after its choice and never under the action that leads to it: a
 Nemesis trade's result exists only once accepted and a contest's follows its
@@ -1199,7 +1202,10 @@ Each pickup and object stands on a **map spot**: a world position on the
 unflipped map, marked exact or arranged. The spot is exact where the game
 fixes it:
 
-- a declared reward point or the chosen Arachne cocoon;
+- a declared reward point or the chosen Arachne cocoon, and a gate pickup
+  the encounter gives at a declared offset from it (each of a Trial's two
+  gods, arranged where the room declares no reward point; the offset is in
+  world space, so a flipped room mirrors it on the unflipped map);
 - a Fields cage or optional slot, with each cage standing on its caged reward;
 - a World Shop item on its original slot, so a bought slot stays empty and
   Travel Deal restocks on it;
@@ -1326,7 +1332,10 @@ advances at the point before combat. Until one is placed both are required
 and the walk stops at them; nothing places either on the owner's behalf. Once
 one is placed the other is optional and due before the fight its sibling
 starts: placed after it, it is past its deadline, an ordinary placement
-finding. The god not taken (`remainingGod`) spawns afresh only after combat.
+finding. At the taken row the live room offers taking the other god instead,
+as one edit: the taken row goes and the other's is placed where it stood. The
+god not taken (`remainingGod`) spawns afresh only after combat, and names no
+god until the Timeline takes one.
 All precede outgoing generation. The game exposes no unrelated room feature,
 door, or free room action between the first choice and combat activation, so
 the player-facing Encounter boundary groups that closed mandatory sequence

@@ -120,6 +120,11 @@ export interface SpawnedLootItem {
   /** The key of the unlock that frees it, for loot that spawns before it can be taken. */
   readonly lockedUntil?: string;
   /**
+   * The ranked row whose use destroys it: a Trial's god not taken, gone as the
+   * god its room takes starts the fight (EncounterLogic.lua:1698-1716).
+   */
+  readonly destroyedBy?: RoomActionReference;
+  /**
    * An unplaced pickup whose collection settles an outcome on its own picker
    * once placed: the Pom level its reward resolves (a Supply Chain Pom
    * Slice's target), the boon its offer gives, an Anvil of Fates result or a
@@ -603,6 +608,18 @@ export function spawnedLootForProjectEvaluationAssembly(
     ).find((entry) => entry.address.entryKey === reference.entryKey);
     return capability === undefined ? undefined : derivedOffer(capability);
   };
+  /** The ranked pickup of a row's choice placed first, when it is another row: the one taken. */
+  const takenSibling = (row: RoomActionRow): RoomActionReference | undefined => {
+    if (row.choiceGroup === undefined) return undefined;
+    const taken = liveRows
+      .filter((candidate) => candidate.choiceGroup === row.choiceGroup && candidate.rank !== null)
+      .reduce<RoomActionRow | undefined>(
+        (first, candidate) =>
+          first === undefined || candidate.rank! < first.rank! ? candidate : first,
+        undefined,
+      );
+    return taken === undefined || taken.key === row.key ? undefined : taken.reference;
+  };
   const fromRow = (
     row: RoomActionRow,
     source: SpawnedLootSource,
@@ -627,12 +644,14 @@ export function spawnedLootForProjectEvaluationAssembly(
             row.reference,
             rowOffer(room, row.reference) ?? rowDerivedOffer(row.reference),
           );
+    const destroyedBy = takenSibling(row);
     return frozen({
       owner: row.owner,
       ...(reward === undefined ? {} : { reward }),
       reference: row.reference,
       source: frozen(source),
       participation: row.participation,
+      ...(destroyedBy === undefined ? {} : { destroyedBy }),
       placement:
         row.rank !== null
           ? frozen({ kind: 'placed' as const, action, rank: row.rank })

@@ -12,6 +12,7 @@ import type { RawEncounterDefinitionDeclaration, RawEncounterSetDeclaration } fr
 import {
   arachneCombatCocoonCount,
   arachneCombatCocoonRewardPoint,
+  devotionGate,
   arachneIncomingRewardExclusions,
   artemisEncounterKeys,
   introductionGate,
@@ -189,8 +190,7 @@ export const fEncounterDefinitions = [
   },
   {
     key: 'DevotionTestF',
-    // StartDevotionTest starts combat once either god's loot is used (EncounterData_Devotion.lua:52; EncounterLogic.lua:1698-1729).
-    script: { gate: { kind: 'useItemRole', roles: ['lootA', 'lootB'] } },
+    script: { gate: devotionGate },
     moneyStore: devotionMoneyStore,
     customization: [generatedEncounterChoices.DevotionTestF],
     label: 'Devotion combat',

@@ -343,6 +343,24 @@ function requiredFirstBlockers(
 }
 
 /**
+ * Whether a gate's row stands in the order, or a pickup of its choice does
+ * (a Trial's other god, whose use starts the same fight).
+ */
+function gateOpenedBy(
+  gate: RoomActionReference,
+  placed: ReadonlySet<string>,
+  context: RoomActionOrderContext,
+): boolean {
+  const key = keyOf(gate);
+  if (placed.has(key)) return true;
+  const group = context.active.get(key)?.choiceGroup;
+  if (group === undefined) return false;
+  for (const [candidate, entry] of context.active)
+    if (entry.choiceGroup === group && placed.has(candidate)) return true;
+  return false;
+}
+
+/**
  * Each row at or before `lastIndex` that opens past a gate whose row is not
  * placed: the phase's combat starts only once that row is used, so nothing
  * after it can be reached first.
@@ -357,7 +375,7 @@ function unplacedGateBlockers(
     event.kind === 'encounterStarted' &&
     event.trigger.kind === 'action' &&
     context.active.has(keyOf(event.trigger.action)) &&
-    !placed.has(keyOf(event.trigger.action))
+    !gateOpenedBy(event.trigger.action, placed, context)
       ? [
           {
             point: frozen({ kind: 'gate' as const, phaseKey: event.phaseKey }),

@@ -1,3 +1,4 @@
+import type { EncounterGate } from '@run-planner/engine/catalog-schema';
 import type { RequirementExpression } from '@run-planner/engine/requirements';
 import type {
   RawEncounterDefinitionDeclaration,
@@ -10,6 +11,19 @@ import type {
 export function spawn(enemyKey: string, count: number): RawEncounterFixedSpawn {
   return { enemyKey, count };
 }
+
+/**
+ * A Trial's gate: StartDevotionTest starts combat once either god's loot is
+ * used (EncounterData_Devotion.lua:52; EncounterLogic.lua:1698-1729), and
+ * gives lootA at (-85, 35) and lootB at (85, -35) from the loot point
+ * (EncounterLogic.lua:1686, 1692), with no mirror in a flipped room (scripts
+ * negate their own offsets there, PresentationBiomeQ.lua:873-876).
+ */
+export const devotionGate: EncounterGate = {
+  kind: 'useItemRole',
+  roles: ['lootA', 'lootB'],
+  spawnOffsets: { lootA: { x: -85, y: 35 }, lootB: { x: 85, y: -35 } },
+};
 
 const roomReward = {
   kind: 'countedChoice',

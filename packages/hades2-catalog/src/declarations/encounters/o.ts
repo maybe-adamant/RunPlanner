@@ -2,6 +2,7 @@ import { captainRoster, charybdisRoster, erisRoster } from './boss-rosters';
 import { generatedEncounterChoices } from './generated/policies';
 import type { RawEncounterDefinitionDeclaration, RawEncounterSetDeclaration } from './types';
 import {
+  devotionGate,
   fieldNpcIncomingRewardExclusions,
   heraclesEncounterKeys,
   heraclesIncomingRewardExclusions,
@@ -141,8 +142,7 @@ export const oEncounterDefinitions = [
   },
   {
     key: 'DevotionTestO',
-    // StartDevotionTest starts combat once either god's loot is used (EncounterData_Devotion.lua:52; EncounterLogic.lua:1698-1729).
-    script: { gate: { kind: 'useItemRole', roles: ['lootA', 'lootB'] } },
+    script: { gate: devotionGate },
     moneyStore: devotionMoneyStore,
     customization: [generatedEncounterChoices.DevotionTestO],
     label: 'Devotion combat',

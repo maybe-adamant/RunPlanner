@@ -42,11 +42,29 @@ function normalizeGate(raw: EncounterGate | undefined, path: string): EncounterG
       if (!Array.isArray(raw.roles) || raw.roles.length === 0)
         fail(`${path}.roles`, 'must name at least one role');
       if (new Set(raw.roles).size !== raw.roles.length) fail(`${path}.roles`, 'must be unique');
+      for (const [role, offset] of Object.entries(raw.spawnOffsets ?? {})) {
+        if (!raw.roles.includes(role))
+          fail(`${path}.spawnOffsets.${role}`, 'must name one of the gate roles');
+        if (!Number.isFinite(offset.x) || !Number.isFinite(offset.y))
+          fail(`${path}.spawnOffsets.${role}`, 'must be finite');
+      }
       return Object.freeze({
         kind: raw.kind,
         roles: Object.freeze(
           raw.roles.map((role, index) => requireNonEmpty(role, `${path}.roles[${index}]`)),
         ),
+        ...(raw.spawnOffsets === undefined
+          ? {}
+          : {
+              spawnOffsets: Object.freeze(
+                Object.fromEntries(
+                  Object.entries(raw.spawnOffsets).map(([role, offset]) => [
+                    role,
+                    Object.freeze({ x: offset.x, y: offset.y }),
+                  ]),
+                ),
+              ),
+            }),
       });
     default:
       fail(`${path}.kind`, `unknown encounter gate ${String(receivedKind)}`);

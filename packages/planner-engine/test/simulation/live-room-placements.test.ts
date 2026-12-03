@@ -272,7 +272,7 @@ describe('live placements at a gap', () => {
     expect(rows).toBeGreaterThan(1000);
   });
 
-  it('lists at the frontier every spawned pickup the walk left unplaced', () => {
+  it('lists at the frontier every spawned pickup the walk left unplaced and nothing destroyed', () => {
     const failures: string[] = [];
     for (const { id, project, assembly } of evaluated)
       for (const { address, live } of reachedRooms(project, assembly)) {
@@ -282,9 +282,19 @@ describe('live placements at a gap', () => {
           ...loot.moments.flatMap((moment) => moment.items),
           ...loot.actionSpawns.flatMap((spawn) => spawn.items),
         ].filter((item) => item.placement.kind === 'unplaced');
+        // Loot a placed row destroys (a Trial's god not taken) is gone after that row.
+        const gone = (item: (typeof unplaced)[number]) => {
+          const rank = roomOrder(project, address).findIndex(
+            (reference) =>
+              item.destroyedBy !== undefined &&
+              roomActionKey(reference) === roomActionKey(item.destroyedBy),
+          );
+          return rank >= 0 && rank < live.frontier;
+        };
         for (const item of unplaced)
           if (
-            !frontier.items.some(
+            gone(item) ===
+            frontier.items.some(
               (candidate) =>
                 candidate.kind === 'pickup' &&
                 semanticAddressKey(candidate.owner) === semanticAddressKey(item.owner),

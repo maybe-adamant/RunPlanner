@@ -19,11 +19,21 @@ import {
 import {
   collectRequiredItems,
   createPreparedProjectCandidateSession,
+  liveRoomForProjectEvaluationAssembly,
+  liveRoomMapForProjectEvaluationAssembly,
+  liveVerbsAtPositionForProjectEvaluationAssembly,
+  roomActionPhrasesForProjectEvaluationAssembly,
+  settleProjectEdits,
   simulateProjectAssembly,
+  type LivePickup,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { loadSurfaceNOCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 
+import {
+  activeRoomActionRoster,
+  authoredRoom,
+} from '../../src/simulation/evaluation/evaluated-room';
 import type { CanonicalAuthoredRoom } from '../../src/simulation/materialization';
 import {
   spawnIncomingRewardAtEncounterCompletion,
@@ -197,6 +207,198 @@ describe('a Trial takes the god its Timeline places', () => {
     ).toEqual(['traitOfferGiverChanged']);
     // The fight starts on Hephaestus; the walk stops at the screen held for him after it.
     expect(advancedRoles(assembly)).toEqual(['lootB']);
+  });
+});
+
+/** The room's entry pickups live at a gap, by role. */
+function entryPickups(assembly: ProjectEvaluationAssembly, gap: number) {
+  const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, room)!;
+  return new Map(
+    live.gaps[gap]!.items.flatMap((item) =>
+      item.kind === 'pickup' &&
+      item.reference.kind === 'interactIncomingReward' &&
+      item.reference.producerPoint === 'beforeCombat'
+        ? [[item.reference.acquisitionRole, item] as const]
+        : [],
+    ),
+  );
+}
+
+const settle = (
+  before: ProjectEvaluationAssembly,
+  commands: Parameters<typeof settleProjectEdits>[0]['commands'],
+) => {
+  const settled = settleProjectEdits({
+    catalog,
+    before,
+    commands,
+    evaluate: (project, previous) => simulateProjectAssembly(catalog, project, previous),
+  });
+  if (settled.kind !== 'settled') throw new Error(`edit not settled: ${settled.kind}`);
+  return settled.assembly;
+};
+
+const orderKeys = (project: ProjectDocument) =>
+  devotionRoom(project).occurrence.roomActions.order.map(roomActionKey);
+
+describe('a Trial’s entry pickups before and after its pick', () => {
+  it('lets either god be taken before the pick, in the same window, with no blocker', () => {
+    const assembly = evaluate(remove(loadSurfaceNOCheckpoint(), lootA));
+    const roster = activeRoomActionRoster(assembly, room, authoredRoom(assembly, room)!);
+    const window = (reference: RoomActionReference) =>
+      roster.proposals
+        .filter(
+          (proposal) =>
+            proposal.kind === 'insert' &&
+            roomActionKey(proposal.reference) === roomActionKey(reference),
+        )
+        .map((proposal) => ({
+          index: proposal.toIndex,
+          authorable: proposal.structurallyAuthorable,
+          blockers: proposal.structurallyAuthorable ? proposal.blockers : [],
+        }));
+    expect(window(lootB)).toEqual(window(lootA));
+    expect(window(lootB).filter((at) => at.authorable)).toEqual([
+      { index: 0, authorable: true, blockers: [] },
+    ]);
+
+    const pickups = entryPickups(assembly, 0);
+    const take = (role: string) =>
+      pickups.get(role)!.verbs.filter((verb) => verb.verb === 'collect');
+    for (const role of ['lootA', 'lootB']) {
+      expect(take(role)).toHaveLength(1);
+      // Taking that god places its row at the gap and is the room's pick.
+      const taken = settle(assembly, take(role)[0]!.commands!);
+      expect(orderKeys(taken.project)[0]).toBe(roomActionKey(pickup(role, 'beforeCombat')));
+      expect(pickOf(taken.project)?.chosen.acquisitionRole).toBe(role);
+    }
+  });
+
+  it('names no god for the one that remains until the Timeline takes one', () => {
+    const remainingRow = roomActionKey(pickup('remainingGod', 'afterCombat'));
+    const before = evaluate(remove(loadSurfaceNOCheckpoint(), lootA));
+    expect(
+      roomActionPhrasesForProjectEvaluationAssembly(catalog, before, room)?.rows.get(remainingRow)
+        ?.subject,
+    ).toEqual({ kind: 'reward', rewardType: 'Devotion' });
+    const after = evaluate(loadSurfaceNOCheckpoint());
+    expect(
+      roomActionPhrasesForProjectEvaluationAssembly(catalog, after, room)?.rows.get(remainingRow)
+        ?.subject,
+    ).toEqual({ kind: 'reward', rewardType: 'Devotion', source: 'HephaestusUpgrade' });
+  });
+
+  it('takes the other god instead at the taken row, in one edit', () => {
+    const before = evaluate(loadSurfaceNOCheckpoint());
+    const held = devotionRoom(before.project).occurrence.state;
+    const remainingScreen =
+      held.kind === 'fixed' || held.kind === 'counted'
+        ? held.reward?.traitOffersByAcquisitionRole.remainingGod
+        : undefined;
+    if (remainingScreen === undefined || remainingScreen === null)
+      throw new Error('Trial room lost its after-combat screen');
+    const position = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
+      kind: 'row',
+      action: actionOf(lootA),
+    })!;
+    const instead = position.items
+      .flatMap((item) => item.verbs)
+      .filter((verb) => verb.replaces !== undefined);
+    expect(instead).toHaveLength(1);
+    const verb = instead[0]!;
+    expect(verb).toMatchObject({
+      verb: 'collect',
+      participation: 'required',
+      reference: { acquisitionRole: 'lootB' },
+      replaces: { acquisitionRole: 'lootA' },
+      choice: {
+        picker: 'traitOffer',
+        timing: 'staged',
+        owner: createTraitOfferAddress(reward, 'lootB'),
+      },
+    });
+    const switched = settle(before, [
+      ...verb.commands!,
+      {
+        kind: 'ReplaceTraitOffer',
+        trait: createTraitOfferAddress(reward, 'lootB'),
+        value: remainingScreen,
+      },
+    ]);
+    // One entry row, the other god, where the taken one stood; nothing past its deadline.
+    expect(orderKeys(switched.project)).toEqual([
+      roomActionKey(lootB),
+      roomActionKey(pickup('remainingGod', 'afterCombat')),
+    ]);
+    expect(
+      switched.evaluation.findings.filter(
+        (finding) => finding.code === 'roomActionOrderUnavailable',
+      ),
+    ).toEqual([]);
+    expect(pickOf(switched.project)?.chosen).toEqual({
+      acquisitionRole: 'lootB',
+      god: 'HephaestusUpgrade',
+    });
+    // The kept screen was held for the god that remained before.
+    expect(
+      findingCodesAt(switched, semanticAddressKey(createTraitOfferAddress(reward, 'remainingGod'))),
+    ).toEqual(['traitOfferGiverChanged']);
+  });
+
+  it('drops the god not taken from the room at the pick', () => {
+    const assembly = evaluate(loadSurfaceNOCheckpoint());
+    // Live at the taken row's gap, gone after it.
+    expect([...entryPickups(assembly, 0).keys()]).toEqual(['lootA', 'lootB']);
+    expect([...entryPickups(assembly, 1).keys()]).toEqual([]);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, room)!;
+    expect(
+      (live.leftBehind ?? []).filter(
+        (item: LivePickup) => item.reference.kind === 'interactIncomingReward',
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('a Trial’s gods on the room map', () => {
+  const godsAt = (assembly: ProjectEvaluationAssembly) => {
+    const map = liveRoomMapForProjectEvaluationAssembly(
+      catalog,
+      assembly,
+      liveRoomForProjectEvaluationAssembly(catalog, assembly, room)!,
+    )!;
+    return map.moments.map((moment) => ({
+      entry: moment.entry.kind === 'event' ? moment.entry.key : 'row',
+      gods: Object.fromEntries(
+        moment.things.flatMap((thing) =>
+          thing.item.kind === 'pickup' &&
+          thing.item.reference.kind === 'interactIncomingReward' &&
+          thing.item.reference.producerPoint === 'beforeCombat'
+            ? [[thing.item.reference.acquisitionRole, thing.spot] as const]
+            : [],
+        ),
+      ),
+    }));
+  };
+
+  it('stands each god at its own offset from the reward point', () => {
+    // StartDevotionTest gives lootA at (-85, 35) and lootB at (85, -35) (EncounterLogic.lua:1686, 1692).
+    const [entered] = godsAt(evaluate(remove(loadSurfaceNOCheckpoint(), lootA)));
+    const { lootA: a, lootB: b } = entered!.gods;
+    expect(b!.x - a!.x).toBeCloseTo(170);
+    expect(b!.y - a!.y).toBeCloseTo(-70);
+  });
+
+  it('shows both gods until the pick, then neither: one is taken, the other destroyed', () => {
+    const moments = godsAt(evaluate(loadSurfaceNOCheckpoint()));
+    expect(moments.map((moment) => [moment.entry, Object.keys(moment.gods)])).toEqual([
+      ['roomEntered', ['lootA', 'lootB']],
+      ['encounterBegun:Encounter', ['lootA', 'lootB']],
+      ['row', []],
+      ['encounterStarted:Encounter', []],
+      ['encounterEnd:Encounter', []],
+      ['row', []],
+      ['doorsOpened', []],
+    ]);
   });
 });
 

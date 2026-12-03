@@ -530,12 +530,27 @@ export type EncounterEnvelopeKind =
 export type EncounterGate =
   /** Automatic: `StartEncounter` calls `StartEncounterEffects` itself, or its own event list does. */
   | { readonly kind: 'none' }
-  /** Using the room reward's pickup in any one of these producer roles starts combat. */
-  | { readonly kind: 'useItemRole'; readonly roles: readonly string[] }
+  /**
+   * Using the room reward's pickup in any one of these producer roles starts
+   * combat. `spawnOffsets`: where a role's loot spawns, in world units from
+   * the room's reward point (`GiveLoot` OffsetX/OffsetY), unmirrored in a
+   * flipped room; a role without one spawns on the point.
+   */
+  | {
+      readonly kind: 'useItemRole';
+      readonly roles: readonly string[];
+      readonly spawnOffsets?: Readonly<Record<string, EncounterSpawnOffset>>;
+    }
   /** Using a Ship wheel selects the phase's reward and starts its combat. */
   | { readonly kind: 'wheelUse' }
   /** Activating a Fields cage starts its encounter. */
   | { readonly kind: 'cageActivation' };
+
+/** A world-space offset from a room point, in world units. */
+export interface EncounterSpawnOffset {
+  readonly x: number;
+  readonly y: number;
+}
 
 /** An observation the encounter's combat can host. */
 export type EncounterOutcomeKind = 'aetosWave' | 'gorgon' | 'goldBet' | 'nemesisRandomEvent';

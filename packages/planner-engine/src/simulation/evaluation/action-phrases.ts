@@ -270,7 +270,8 @@ function pairGodsInPlay(
 /**
  * The reward subject an offer shows for one acquisition role, with its
  * role-borne detail. A Trial's entry pickup shows its own god, the
- * after-combat pickup the god the room's Timeline leaves.
+ * after-combat pickup the god the room's Timeline leaves, and no god before
+ * the Timeline takes one.
  */
 function rewardSubject(
   catalog: Catalog,
@@ -287,12 +288,19 @@ function rewardSubject(
             ?.resolution;
     const remaining = resolution?.kind === 'pairRemainder';
     const inPlay = pairGodsInPlay(catalog, offer, takenRole)!;
+    // The god that remains is unknown until the Timeline takes one.
     const source =
       resolution?.kind === 'pairMember'
         ? payload.gods[resolution.index]
-        : inPlay[remaining ? 1 : 0];
+        : remaining && takenRole === undefined
+          ? undefined
+          : inPlay[remaining ? 1 : 0];
     return {
-      subject: frozen({ kind: 'reward', rewardType: offer.rewardType, source }),
+      subject: frozen({
+        kind: 'reward',
+        rewardType: offer.rewardType,
+        ...(source === undefined ? {} : { source }),
+      }),
       qualifiers: {},
     };
   }

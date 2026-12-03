@@ -2099,6 +2099,12 @@ describe('encounter scripts', () => {
     );
 
   it('declares the gate that starts each gated encounter', () => {
+    // A Trial gives each god's loot at its own offset from the loot point (EncounterLogic.lua:1686, 1692).
+    const devotionGate = {
+      kind: 'useItemRole',
+      roles: ['lootA', 'lootB'],
+      spawnOffsets: { lootA: { x: -85, y: 35 }, lootB: { x: 85, y: -35 } },
+    };
     expect(
       Object.fromEntries(
         catalog.encounterDefinitions.values
@@ -2108,10 +2114,10 @@ describe('encounter scripts', () => {
     ).toEqual({
       OpeningGeneratedF: { kind: 'useItemRole', roles: ['self'] },
       OpeningGeneratedN: { kind: 'useItemRole', roles: ['self'] },
-      DevotionTestF: { kind: 'useItemRole', roles: ['lootA', 'lootB'] },
-      DevotionTestG: { kind: 'useItemRole', roles: ['lootA', 'lootB'] },
-      DevotionTestI: { kind: 'useItemRole', roles: ['lootA', 'lootB'] },
-      DevotionTestO: { kind: 'useItemRole', roles: ['lootA', 'lootB'] },
+      DevotionTestF: devotionGate,
+      DevotionTestG: devotionGate,
+      DevotionTestI: devotionGate,
+      DevotionTestO: devotionGate,
       GeneratedO: { kind: 'wheelUse' },
       IcarusCombatO: { kind: 'wheelUse' },
       GeneratedH: { kind: 'cageActivation' },
