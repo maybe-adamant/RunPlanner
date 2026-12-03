@@ -42,6 +42,48 @@ function trialDomain() {
   );
 }
 
+/** Hera and Apollo are acquired; their pair alone fails, on route encounter depth. */
+function trialDomainShortOfDepth() {
+  const prepared = prepareRewardDomain(catalog, ['Devotion']);
+  const acquired = ['ApolloUpgrade', 'HeraUpgrade'];
+  return projectRewardDomain(
+    prepared,
+    rewardDomainOffers(prepared).map((value) => {
+      const gods = value.payload?.kind === 'DevotionPair' ? value.payload.gods : [];
+      const sources = gods.filter((key) => !acquired.includes(key));
+      const evaluation: ProjectCandidateEvaluation = {
+        kind: 'incomingReward',
+        result: {
+          supported: false,
+          findings: [],
+          exclusions: [
+            sources.length > 0
+              ? {
+                  kind: 'devotionSourceNotAcquired',
+                  sources,
+                  acquiredSources: acquired,
+                  required: 2,
+                }
+              : {
+                  kind: 'entryRequirement',
+                  rewardType: 'Devotion',
+                  storeKey: 'RunProgress',
+                  evaluation: {
+                    kind: 'counterRange',
+                    satisfied: false,
+                    axis: 'encounterDepth',
+                    actual: 6,
+                    expected: { min: 7 },
+                  },
+                },
+          ],
+        },
+      };
+      return { value, evaluation };
+    }),
+  );
+}
+
 describe('reward picker projection', () => {
   const pickers = createRewardPickerProjection(
     catalog,
@@ -55,6 +97,20 @@ describe('reward picker projection', () => {
     expect(reasonsFor(pickers.project(trialDomain(), 'type'), 'Trial')).toEqual([
       'Requires boons from 2 different gods this run, not counting Ares.',
     ]);
+  });
+
+  it("explains a Trial row by a pair whose gods are taken when only that pair's own rule fails", () => {
+    const [reason] = reasonsFor(pickers.project(trialDomainShortOfDepth(), 'type'), 'Trial') ?? [];
+    expect(reason).toMatch(/encounter depth is 6/i);
+    const [godReason] =
+      reasonsFor(
+        pickers.project(trialDomainShortOfDepth(), 'firstGod', {
+          rewardType: 'Devotion',
+          payload: { kind: 'DevotionPair', gods: ['HeraUpgrade', 'ApolloUpgrade'] },
+        }),
+        'Hera',
+      ) ?? [];
+    expect(godReason).toMatch(/encounter depth is 6/i);
   });
 
   it('names the chosen god only when that god is the one missing', () => {

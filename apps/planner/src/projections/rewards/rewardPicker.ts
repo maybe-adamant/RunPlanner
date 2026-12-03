@@ -15,7 +15,11 @@ import {
   rewardOfferStoreCount,
   type CandidateExplanation,
 } from '../contextual/contextualOptions';
-import type { ProjectedRewardDomain, ProjectedRewardDomainOption } from './rewardDomainProjection';
+import {
+  missesDevotionSources,
+  type ProjectedRewardDomain,
+  type ProjectedRewardDomainOption,
+} from './rewardDomainProjection';
 import { rewardDeclaration, summarizeRewardOffer } from './rewardOfferSummary';
 
 export type RewardPickerStep = 'type' | 'source' | 'firstGod' | 'secondGod';
@@ -61,7 +65,10 @@ function aggregateEvaluation(
     const support = candidateSupport(candidate);
     return support === 'possible' || support === 'forced';
   });
-  const representative = supported[0] ?? candidates[0];
+  const representative =
+    supported[0] ??
+    candidates.find((candidate) => !missesDevotionSources(candidate.evaluation)) ??
+    candidates[0];
   if (representative === undefined) {
     throw new Error('Reward payload option has no complete offer');
   }

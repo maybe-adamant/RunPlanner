@@ -64,6 +64,7 @@
 - Planned runs now steer every Fields cage roll, including from rooms that lead out of the Fields, and a roll that differs from the plan is a deviation in the room it was made.
 - A Travel Deal restock from the Well or a Hermes Shrine keeps to its own width on the Timeline and the strip under a room's map.
 - Doors waiting on an earlier choice show an empty room chip instead of a sentence.
+- A Trial that isn't available gives its real reason, such as too few encounters so far, instead of asking for two gods the run already has.
 - Dream Dive post-boss rooms show their own fountains.
 - A Hermes delivery, a matured boon's pickup, a Sea Star copy or the Contract pedestal's item on a room's live row or map now offers Goldify and Transform directly, as its placed row does.
 - A screen with nothing to offer, such as a Pom with no boon left to level or a Hammer or NPC screen with nothing left, gives Fallback Gold as in the game.

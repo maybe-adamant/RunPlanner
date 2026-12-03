@@ -199,6 +199,18 @@ export function prepareRewardDomain(
   });
 }
 
+/**
+ * A Trial pair missing one of its gods does not explain a row that stands for many
+ * pairs when another pair has both gods and fails on its own rule.
+ */
+export function missesDevotionSources(evaluation: ProjectCandidateEvaluation): boolean {
+  return (
+    'result' in evaluation &&
+    'exclusions' in evaluation.result &&
+    evaluation.result.exclusions.some((exclusion) => exclusion.kind === 'devotionSourceNotAcquired')
+  );
+}
+
 function selectCandidate(
   option: PreparedRewardDomainOption,
   evaluations: ReadonlyMap<string, ProjectCandidateEvaluation>,
@@ -229,10 +241,11 @@ function selectCandidate(
     }
   });
   if (supported.length === 0) {
-    return (
+    const own =
       candidates.find((candidate) => offerKey(candidate.offer) === offerKey(option.offer)) ??
-      candidates[0]!
-    );
+      candidates[0]!;
+    if (!missesDevotionSources(own.evaluation)) return own;
+    return candidates.find((candidate) => !missesDevotionSources(candidate.evaluation)) ?? own;
   }
   return supported[0]!;
 }
