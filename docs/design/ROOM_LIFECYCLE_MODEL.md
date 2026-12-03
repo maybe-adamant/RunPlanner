@@ -1332,9 +1332,9 @@ advances at the point before combat. Until one is placed both are required
 and the walk stops at them; nothing places either on the owner's behalf. Once
 one is placed the other is optional and due before the fight its sibling
 starts: placed after it, it is past its deadline, an ordinary placement
-finding. At the taken row the live room offers taking the other god instead,
-as one edit: the taken row goes and the other's is placed where it stood. The
-god not taken (`remainingGod`) spawns afresh only after combat, and names no
+finding. Removing the taken row unpicks the room, so taking the other god is
+that removal and its placement; a screen held for the god that remained then
+carries its giver-changed finding. The god not taken (`remainingGod`) spawns afresh only after combat, and names no
 god until the Timeline takes one.
 All precede outgoing generation. The game exposes no unrelated room feature,
 door, or free room action between the first choice and combat activation, so

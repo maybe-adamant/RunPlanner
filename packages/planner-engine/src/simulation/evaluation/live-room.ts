@@ -342,11 +342,6 @@ export interface LiveVerb {
   readonly commands?: readonly ProjectCommand[];
   /** A required action's default restore position. */
   readonly canonical?: true;
-  /**
-   * The standing row this verb takes the place of in its one edit: a Trial's
-   * other god, taken at the row of the god its room takes now.
-   */
-  readonly replaces?: RoomActionReference;
   readonly choice?: LiveVerbChoice;
 }
 
@@ -1912,8 +1907,7 @@ function rowAlternatives(
   })?.gaps[index];
   if (gap === undefined) return undefined;
   const ofRow = (verb: LiveVerb) =>
-    (verb.reference !== undefined && roomActionKey(verb.reference) === action.actionKey) ||
-    (verb.replaces !== undefined && roomActionKey(verb.replaces) === action.actionKey);
+    verb.reference !== undefined && roomActionKey(verb.reference) === action.actionKey;
   const items = gap.items.flatMap((item): LiveItem[] => {
     const verbs = item.verbs.filter(ofRow);
     return verbs.length === 0 ? [] : [frozen({ ...item, verbs: frozen(verbs) })];
@@ -2298,36 +2292,6 @@ function buildLiveRoom(
       );
     return pickupAcquisitions.get(key);
   };
-  /**
-   * Taking a choice's other pickup at the row of the one taken, as one edit:
-   * the taken row goes and the other is placed where it stood, its own
-   * outcome then read there. Both stand in the same window, so the place
-   * the taken row held is the other's too.
-   */
-  const insteadOf = (
-    taken: RoomActionRow,
-    reference: RoomActionReference,
-    choice: LiveVerbChoice | undefined,
-  ): LiveVerb => {
-    const index = taken.rank! - 1;
-    const commands: readonly ProjectCommand[] = frozen([
-      frozen({ kind: 'RemoveRoomAction' as const, action: actionAddress(taken.reference) }),
-      frozen({
-        kind: 'InsertRoomAction' as const,
-        action: actionAddress(reference),
-        reference,
-        index,
-      }),
-    ]);
-    return frozen({
-      verb: roomActionVerb(reference),
-      participation: taken.participation,
-      reference,
-      replaces: taken.reference,
-      commands,
-      ...(choice?.timing === 'staged' ? { choice } : {}),
-    });
-  };
   const pickupAt = (spawn: PickupSpawn, gap: number): LivePickup | undefined => {
     const { item } = spawn;
     if (gap < spawn.gap) return undefined;
@@ -2387,16 +2351,6 @@ function buildLiveRoom(
           ),
         );
       }
-    }
-    // At the row of the god taken, the other is taken instead.
-    if (
-      interactions &&
-      destroyedAt !== undefined &&
-      destroyedAt.rank !== null &&
-      destroyedAt.rank - 1 === gap
-    ) {
-      const choice = placeChoice();
-      verbs.push(insteadOf(destroyedAt, item.reference, choice));
     }
     const acquisition = pickupAcquisition(item.owner);
     return frozen({

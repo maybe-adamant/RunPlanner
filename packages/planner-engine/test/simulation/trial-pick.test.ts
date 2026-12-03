@@ -21,7 +21,6 @@ import {
   createPreparedProjectCandidateSession,
   liveRoomForProjectEvaluationAssembly,
   liveRoomMapForProjectEvaluationAssembly,
-  liveVerbsAtPositionForProjectEvaluationAssembly,
   roomActionPhrasesForProjectEvaluationAssembly,
   settleProjectEdits,
   simulateProjectAssembly,
@@ -288,7 +287,7 @@ describe('a Trial’s entry pickups before and after its pick', () => {
     ).toEqual({ kind: 'reward', rewardType: 'Devotion', source: 'HephaestusUpgrade' });
   });
 
-  it('takes the other god instead at the taken row, in one edit', () => {
+  it('changes the pick by deleting the taken row, then taking the other god', () => {
     const before = evaluate(loadSurfaceNOCheckpoint());
     const held = devotionRoom(before.project).occurrence.state;
     const remainingScreen =
@@ -297,49 +296,53 @@ describe('a Trial’s entry pickups before and after its pick', () => {
         : undefined;
     if (remainingScreen === undefined || remainingScreen === null)
       throw new Error('Trial room lost its after-combat screen');
-    const position = liveVerbsAtPositionForProjectEvaluationAssembly(catalog, before, {
-      kind: 'row',
-      action: actionOf(lootA),
-    })!;
-    const instead = position.items
-      .flatMap((item) => item.verbs)
-      .filter((verb) => verb.replaces !== undefined);
-    expect(instead).toHaveLength(1);
-    const verb = instead[0]!;
-    expect(verb).toMatchObject({
-      verb: 'collect',
-      participation: 'required',
-      reference: { acquisitionRole: 'lootB' },
-      replaces: { acquisitionRole: 'lootA' },
-      choice: {
-        picker: 'traitOffer',
-        timing: 'staged',
-        owner: createTraitOfferAddress(reward, 'lootB'),
-      },
-    });
-    const switched = settle(before, [
-      ...verb.commands!,
+    // The taken row leaves through the ordinary delete, with nothing in its way.
+    const removal = activeRoomActionRoster(
+      before,
+      room,
+      authoredRoom(before, room)!,
+    ).proposals.find(
+      (proposal) =>
+        proposal.kind === 'remove' && roomActionKey(proposal.reference) === roomActionKey(lootA),
+    );
+    expect(removal).toMatchObject({ structurallyAuthorable: true, blockers: [] });
+    const unpicked = settle(before, [{ kind: 'RemoveRoomAction', action: actionOf(lootA) }]);
+    expect(pickOf(unpicked.project)).toBeUndefined();
+
+    // Both gods stand again in one window, each with its own Collect.
+    const roster = activeRoomActionRoster(unpicked, room, authoredRoom(unpicked, room)!);
+    const window = (reference: RoomActionReference) =>
+      roster.proposals
+        .filter(
+          (proposal) =>
+            proposal.kind === 'insert' &&
+            roomActionKey(proposal.reference) === roomActionKey(reference),
+        )
+        .map((proposal) => [proposal.toIndex, proposal.structurallyAuthorable]);
+    expect(window(lootB)).toEqual(window(lootA));
+    const pickups = entryPickups(unpicked, 0);
+    const collect = (role: string) =>
+      pickups.get(role)!.verbs.filter((verb) => verb.verb === 'collect');
+    expect(collect('lootA')).toHaveLength(1);
+    expect(collect('lootB')).toHaveLength(1);
+
+    // Taking Hephaestus makes him the pick; the kept screen was held for him as the god left.
+    const switched = settle(unpicked, [
+      ...collect('lootB')[0]!.commands!,
       {
         kind: 'ReplaceTraitOffer',
         trait: createTraitOfferAddress(reward, 'lootB'),
         value: remainingScreen,
       },
     ]);
-    // One entry row, the other god, where the taken one stood; nothing past its deadline.
     expect(orderKeys(switched.project)).toEqual([
       roomActionKey(lootB),
       roomActionKey(pickup('remainingGod', 'afterCombat')),
     ]);
-    expect(
-      switched.evaluation.findings.filter(
-        (finding) => finding.code === 'roomActionOrderUnavailable',
-      ),
-    ).toEqual([]);
     expect(pickOf(switched.project)?.chosen).toEqual({
       acquisitionRole: 'lootB',
       god: 'HephaestusUpgrade',
     });
-    // The kept screen was held for the god that remained before.
     expect(
       findingCodesAt(switched, semanticAddressKey(createTraitOfferAddress(reward, 'remainingGod'))),
     ).toEqual(['traitOfferGiverChanged']);
