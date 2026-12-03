@@ -22,6 +22,7 @@ import {
   infernalContractPedestalOptionValues,
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
   takeoverPrebossGameNames,
+  traitGiverForAcquisitionRole,
   type AuthoredTraitOfferTraits,
   type BiomeAddress,
   type BatchRewardStoreAddress,
@@ -171,12 +172,14 @@ function pickupPlacementCommand(item: LivePickup): ProjectCommand | undefined {
  * The required pickup the room offers earliest from `floor`, where the live room first lets it
  * be placed (its spawn, or its cage's unlock), stepped past the pickups standing there that
  * spawned no later, so loot is collected in spawn order before the next interaction. `tried`
- * holds the row keys already tried.
+ * holds the row keys already tried; of a choice's pickups (a Trial's gods), `choose` names the
+ * one to take.
  */
 function earliestRequiredPickup(
   live: LiveRoom,
   tried: ReadonlySet<string>,
   floor: number,
+  choose: (members: readonly LivePickup[]) => LivePickup,
 ): PickupPlacement | undefined {
   const offeredAt = (gap: number, key: string) => {
     const item = live.gaps[gap]?.items.find(
@@ -187,11 +190,25 @@ function earliestRequiredPickup(
   };
   for (const gap of live.gaps) {
     if (gap.index < floor) continue;
-    for (const item of gap.items) {
-      if (item.kind !== 'pickup' || item.participation !== 'required') continue;
+    for (const candidate of gap.items) {
+      if (candidate.kind !== 'pickup' || candidate.participation !== 'required') continue;
+      const placeable = (other: LivePickup) =>
+        !tried.has(roomActionKey(other.reference)) && pickupPlacementCommand(other) !== undefined;
+      if (!placeable(candidate)) continue;
+      const item =
+        candidate.choiceGroup === undefined
+          ? candidate
+          : choose(
+              gap.items.filter(
+                (other): other is LivePickup =>
+                  other.kind === 'pickup' &&
+                  other.participation === 'required' &&
+                  other.choiceGroup === candidate.choiceGroup &&
+                  placeable(other),
+              ),
+            );
       const key = roomActionKey(item.reference);
-      let command = tried.has(key) ? undefined : pickupPlacementCommand(item);
-      if (command === undefined) continue;
+      let command = pickupPlacementCommand(item)!;
       let at = gap.index;
       for (;;) {
         const standing = live.gaps[at]?.items.some(
@@ -788,11 +805,11 @@ export class DraftWalk {
   private wantedNow(value: ResolvedRewardOffer): boolean {
     const progress = this.steering.progress();
     const supply = draftProvider(this.catalog, value);
-    const god = this.steering.offerGod(value);
+    const gods = this.steering.offerGods(value);
     return supply === 'hermes' || supply === 'hammer'
       ? this.steering.supplyNeed(supply, progress) === 'now'
-      : god !== undefined
-        ? this.steering.godTakes(god, progress)
+      : gods.length > 0
+        ? gods.some((god) => this.steering.godTakes(god, progress))
         : draftBoostElements(this.catalog, value.rewardType).some((element) =>
             this.steering.wantedElements(progress).includes(element),
           );
@@ -2138,7 +2155,7 @@ export class DraftWalk {
     const weight = (offer: ResolvedRewardOffer) => {
       const base = this.steering.offerWeight(offer, paced);
       const boosted =
-        this.steering.offerGod(offer) !== undefined && base >= WANTED_GOD_WEIGHT
+        this.steering.offerGods(offer).length > 0 && base >= WANTED_GOD_WEIGHT
           ? base * wantedGodBoost
           : base;
       const kept = draftSideDoorWeight(this.catalog, offer, boosted, avoidBoon);
@@ -2367,7 +2384,9 @@ export class DraftWalk {
       );
       // The walk stops at or before a row placed here: that row's own contact comes first.
       if (live === undefined || live.frontier < floor) return changed;
-      const pickup = earliestRequiredPickup(live, tried, floor);
+      const pickup = earliestRequiredPickup(live, tried, floor, (members) =>
+        this.pickPairMember(room, members),
+      );
       if (pickup !== undefined) {
         tried.add(pickup.key);
         // Not placeable this early: the frontier placement below takes it instead.
@@ -2391,6 +2410,28 @@ export class DraftWalk {
       if (!this.apply(placement.command)) return changed;
       changed = true;
     }
+  }
+
+  /**
+   * Which of a Trial's entry gods the room takes: the god steering weighs more, else a draw. The
+   * other's loot is destroyed as the taken one starts the fight.
+   */
+  private pickPairMember(room: OccurrenceAddress, members: readonly LivePickup[]): LivePickup {
+    const state = this.occurrence(room.biomeKey, room.occurrenceId)?.state;
+    const offer = state !== undefined && 'reward' in state ? state.reward?.offer : undefined;
+    const weight = (member: LivePickup) => {
+      const role =
+        member.reference.kind === 'interactIncomingReward' ? member.reference : undefined;
+      const giverKey =
+        offer === undefined || role === undefined
+          ? undefined
+          : traitGiverForAcquisitionRole(this.catalog, offer, role.acquisitionRole);
+      return giverKey === undefined ? 0 : this.steering.godWeight(giverKey);
+    };
+    const weights = members.map(weight);
+    const top = Math.max(...weights);
+    const preferred = members.filter((_, index) => weights[index] === top);
+    return preferred.length === 1 ? preferred[0]! : this.shuffle(preferred)[0]!;
   }
 
   /**

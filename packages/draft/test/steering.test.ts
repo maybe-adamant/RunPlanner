@@ -31,7 +31,7 @@ function offer(rewardType: string, source?: string): ResolvedRewardOffer {
     (candidate) =>
       source === undefined ||
       (candidate.payload?.kind === 'BoonSource' && candidate.payload.source === source) ||
-      (candidate.payload?.kind === 'DevotionPair' && candidate.payload.gods[0] === source),
+      (candidate.payload?.kind === 'DevotionPair' && candidate.payload.gods.includes(source)),
   );
   if (found === undefined) throw new Error(`no ${rewardType} offer from ${source}`);
   return found;
@@ -205,6 +205,23 @@ describe('ranked filler', () => {
     expect(steering.offerWeight(apolloBoon)).toBeLessThan(health);
     // A god with a queued basket trait keeps its pull.
     expect(steering.offerWeight(zeusBoon)).toBe(steeringFor().offerWeight(zeusBoon));
+  });
+
+  it("weighs a Trial door as the pair's god it would pick, whichever the pair names first", () => {
+    const steering = steeringFor([{ kind: 'maxHealth' }]);
+    const trial = (gods: readonly [string, string]): ResolvedRewardOffer => ({
+      rewardType: 'Devotion',
+      payload: { kind: 'DevotionPair', gods: [...gods] },
+    });
+    // Apollo, with no basket trait, weighs below Zeus, whose trait is queued.
+    expect(steering.offerWeight(apolloBoon)).toBeLessThan(steering.offerWeight(zeusBoon));
+    expect(steering.offerWeight(trial(['ApolloUpgrade', 'ZeusUpgrade']))).toBe(
+      steering.offerWeight(zeusBoon),
+    );
+    expect(steering.offerWeight(trial(['ZeusUpgrade', 'ApolloUpgrade']))).toBe(
+      steering.offerWeight(zeusBoon),
+    );
+    expect(steering.offerGods(trial(['ApolloUpgrade', 'ZeusUpgrade']))).toEqual(['Apollo', 'Zeus']);
   });
 
   it('ranks a kind with an amount until its pickups reach it, counting none before the run', () => {

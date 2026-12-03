@@ -211,17 +211,29 @@ export function draftDoorStoreKeys(
 /** A god boon on a door beside one already holding a god boon, so one exit shows one boon. */
 const SIDE_BOON_FACTOR = 0.01;
 
+/**
+ * The Olympians an offer's boon may come from: a boon reward's or Mystery boon's god, or either
+ * of a Devotion trial's gods, since the trial's room picks which.
+ */
+function offerOlympians(catalog: Catalog, offer: ResolvedRewardOffer): readonly string[] {
+  const sources =
+    offer.payload?.kind === 'BoonSource'
+      ? [offer.payload.source]
+      : offer.payload?.kind === 'DevotionPair'
+        ? offer.payload.gods
+        : [];
+  return sources.flatMap((source) => {
+    const giverKey = catalog.traitGiverByAcquisitionGameName[source];
+    return giverKey !== undefined &&
+      catalog.traitGivers.byKey[giverKey]?.providerKind === 'olympian'
+      ? [giverKey]
+      : [];
+  });
+}
+
 /** Whether an offer grants an Olympian's boon: a boon reward, a Mystery boon or a Devotion trial. */
 export function draftGrantsGodBoon(catalog: Catalog, offer: ResolvedRewardOffer): boolean {
-  const source =
-    offer.payload?.kind === 'BoonSource'
-      ? offer.payload.source
-      : offer.payload?.kind === 'DevotionPair'
-        ? offer.payload.gods[0]
-        : undefined;
-  const giverKey =
-    source === undefined ? undefined : catalog.traitGiverByAcquisitionGameName[source];
-  return catalog.traitGivers.byKey[giverKey ?? '']?.providerKind === 'olympian';
+  return offerOlympians(catalog, offer).length > 0;
 }
 
 /** Whether a door other than `occurrenceId` among an exit's doors holds a god boon. */
@@ -674,21 +686,15 @@ export class DraftSteering {
     return wanted.some((key) => due.includes(key)) ? 'now' : 'later';
   }
 
-  /** The world god an offer's boon comes from, for boon rewards, Mystery boons and Devotion trials. */
+  /** The world god a boon reward or Mystery boon comes from; a Devotion trial names two. */
   offerGod(offer: ResolvedRewardOffer): string | undefined {
-    const source =
-      offer.payload?.kind === 'BoonSource'
-        ? offer.payload.source
-        : offer.payload?.kind === 'DevotionPair'
-          ? offer.payload.gods[0]
-          : undefined;
-    const giverKey =
-      source === undefined ? undefined : this.catalog.traitGiverByAcquisitionGameName[source];
-    return giverKey !== undefined &&
-      this.catalog.traitGivers.byKey[giverKey]?.providerKind === 'olympian' &&
-      this.worldGivers.has(giverKey)
-      ? giverKey
-      : undefined;
+    if (offer.payload?.kind !== 'BoonSource') return undefined;
+    return this.offerGods(offer)[0];
+  }
+
+  /** The world gods an offer's boon may come from: one, or either of a Devotion trial's. */
+  offerGods(offer: ResolvedRewardOffer): readonly string[] {
+    return offerOlympians(this.catalog, offer).filter((giverKey) => this.worldGivers.has(giverKey));
   }
 
   /**
@@ -696,8 +702,8 @@ export class DraftSteering {
    * basket trait now comes first, so the purchase it would take is on offer.
    */
   shopWeight(offer: ResolvedRewardOffer): number {
-    const god = this.offerGod(offer);
-    return god !== undefined && this.godTakes(god, this.progress())
+    const progress = this.progress();
+    return this.offerGods(offer).some((god) => this.godTakes(god, progress))
       ? PURCHASABLE_GOD_WEIGHT
       : this.offerWeight(offer);
   }
@@ -718,11 +724,10 @@ export class DraftSteering {
   queuedNewGod(offer: ResolvedRewardOffer): boolean {
     const routeKey = this.state.assembly().project.route.routeKey;
     if (routeSaveFileGodHistory(this.catalog, routeKey) !== 'closed') return false;
-    const god = this.offerGod(offer);
-    return (
-      god !== undefined &&
-      this.newGods().includes(god) &&
-      this.nextQueued(god, this.progress()) !== undefined
+    const progress = this.progress();
+    const newGods = this.newGods();
+    return this.offerGods(offer).some(
+      (god) => newGods.includes(god) && this.nextQueued(god, progress) !== undefined,
     );
   }
 
@@ -745,33 +750,13 @@ export class DraftSteering {
     // The Anvil of Fates replaces held Hammers, so a monotonic draft never takes it.
     if (offer.rewardType === 'ChaosWeaponUpgrade') return 0;
     const progress = this.progress();
+    // A Devotion trial's room picks either god, so its door weighs as the god it would pick.
+    if (offerOlympians(this.catalog, offer).length > 0)
+      return Math.max(
+        0,
+        ...this.offerGods(offer).map((god) => this.godWeight(god, paced, progress)),
+      );
     const wanted = this.wantedBasket(progress);
-    // A Devotion trial grants the chosen god's boon.
-    const source =
-      offer.payload?.kind === 'BoonSource'
-        ? offer.payload.source
-        : offer.payload?.kind === 'DevotionPair'
-          ? offer.payload.gods[0]
-          : undefined;
-    const giverKey =
-      source === undefined ? undefined : this.catalog.traitGiverByAcquisitionGameName[source];
-    const giver = giverKey === undefined ? undefined : this.catalog.traitGivers.byKey[giverKey];
-    if (giver?.providerKind === 'olympian') {
-      if (!this.worldGivers.has(giver.key)) return 0;
-      const weight = Math.max(
-        this.npcDueGods(progress).has(giver.key) ? DUE_GIVER_WEIGHT : 0,
-        this.godPull(giver.key, progress, paced),
-      );
-      const prerequisites = this.neededPrerequisites(progress);
-      const unlocks = giver.traitKeys.some(
-        (key) =>
-          prerequisites.has(key) &&
-          wanted.includes(key) &&
-          this.ready(key, progress) &&
-          this.orderAllows(key, progress),
-      );
-      return unlocks ? weight * 1.5 : weight;
-    }
     const provider = draftProvider(this.catalog, offer);
     if (provider === 'spell') {
       const spells = this.basketOf('spell').filter((key) => wanted.includes(key));
@@ -783,6 +768,26 @@ export class DraftSteering {
     if (provider === 'hermes' && this.hermesReserved(progress)) return 0.2;
     const need = this.supplyNeed(provider, progress);
     return need === 'now' ? 25 : need === 'later' ? 3 : 1;
+  }
+
+  /** Steering weight of a world god's boon; a Devotion trial's room picks the god weighing more. */
+  godWeight(giverKey: string, paced = true, progress: DraftProgress = this.progress()): number {
+    const giver = this.catalog.traitGivers.byKey[giverKey];
+    if (giver === undefined || !this.worldGivers.has(giverKey)) return 0;
+    const wanted = this.wantedBasket(progress);
+    const weight = Math.max(
+      this.npcDueGods(progress).has(giverKey) ? DUE_GIVER_WEIGHT : 0,
+      this.godPull(giverKey, progress, paced),
+    );
+    const prerequisites = this.neededPrerequisites(progress);
+    const unlocks = giver.traitKeys.some(
+      (key) =>
+        prerequisites.has(key) &&
+        wanted.includes(key) &&
+        this.ready(key, progress) &&
+        this.orderAllows(key, progress),
+    );
+    return unlocks ? weight * 1.5 : weight;
   }
 
   /** Hermes held outside the basket beyond the rooms the basket leaves free. */

@@ -65,11 +65,11 @@ export const dream = {
   } satisfies DraftSpec,
 };
 /** Seeds whose filler walks witness each spending rule. */
-export const FILLER_SEED = 2;
+export const FILLER_SEED = 16;
 /** A Greedy walk under the Vow of Debt that takes back filler. */
 export const TAKE_BACK_SEED = 9;
 /** A seed whose Greedy walk buys a filler kind the ranking leaves out. */
-export const UNRANKED_FILLER_SEED = 5;
+export const UNRANKED_FILLER_SEED = 13;
 
 /** A route planned to its first biomes only. */
 export const planned = (routeKey: string, configuredBiomeCount: number) =>

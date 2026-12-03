@@ -34,10 +34,11 @@ import { startDraftWalk } from './support/draft-walk';
  */
 const PINNED_COUNTS = {
   rooms: 109,
-  restored: 98,
-  stoppedInRoom: 0,
+  restored: 97,
+  // The Surface Trial whose golden plan took Ares: Draft takes Hephaestus, whose screen comes next.
+  stoppedInRoom: 1,
   encounterChosen: 11,
-  livePlacements: 136,
+  livePlacements: 135,
 };
 
 const PLACEMENT_FINDINGS: ReadonlySet<string> = new Set([
