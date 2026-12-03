@@ -26,5 +26,5 @@ export function summarizeRewardOffer(catalog: Catalog, offer: ResolvedRewardOffe
     const source = sourceLabel(catalog, offer.payload.source);
     return `${declaration.label} · ${source}`;
   }
-  return `${declaration.label} · ${sourceLabel(catalog, offer.payload.chosenSource)} / ${sourceLabel(catalog, offer.payload.spurnedSource)}`;
+  return `${declaration.label} · ${sourceLabel(catalog, offer.payload.gods[0])} / ${sourceLabel(catalog, offer.payload.gods[1])}`;
 }

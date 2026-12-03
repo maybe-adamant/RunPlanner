@@ -221,8 +221,10 @@ function validateSlotGates(input: SlotGateInput, room: RoomDeclaration): void {
             : gate.kind !== expected
         )
           fail(path, `${key} gate ${gate.kind} does not fit the slot`);
-        if (gate.kind === 'useItemRole' && !producerRoles(input, variant.reward).has(gate.role))
-          fail(path, `${key} gate role ${gate.role} is not a role of the room's reward`);
+        if (gate.kind === 'useItemRole')
+          for (const role of gate.roles)
+            if (!producerRoles(input, variant.reward).has(role))
+              fail(path, `${key} gate role ${role} is not a role of the room's reward`);
       }
     }
 }

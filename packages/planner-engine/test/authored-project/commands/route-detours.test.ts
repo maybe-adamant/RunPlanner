@@ -181,8 +181,7 @@ describe('authored-project route detour commands', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AphroditeUpgrade',
-          spurnedSource: 'ApolloUpgrade',
+          gods: ['AphroditeUpgrade', 'ApolloUpgrade'] as const,
         },
       },
     });
@@ -248,8 +247,7 @@ describe('authored-project route detour commands', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'AphroditeUpgrade',
-            spurnedSource: 'ApolloUpgrade',
+            gods: ['AphroditeUpgrade', 'ApolloUpgrade'] as const,
           },
         },
       },

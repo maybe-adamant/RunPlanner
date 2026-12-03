@@ -64,8 +64,9 @@ export function roomActionCarriesContent(
 }
 
 /**
- * A reward's identity: its type and the gods its payload names. A Mystery Box
- * is its type alone: its god is what opening it resolves, not another item.
+ * A reward's identity: its type and the gods its payload names, a Trial's
+ * pair in sorted order since it is unordered. A Mystery Box is its type
+ * alone: its god is what opening it resolves, not another item.
  */
 export function rewardOfferToken(catalog: Catalog, offer: ResolvedRewardOffer): readonly string[] {
   const payload = offer.payload;
@@ -73,7 +74,7 @@ export function rewardOfferToken(catalog: Catalog, offer: ResolvedRewardOffer): 
     return [offer.rewardType];
   return payload.kind === 'BoonSource'
     ? [offer.rewardType, payload.source]
-    : [offer.rewardType, payload.chosenSource, payload.spurnedSource];
+    : [offer.rewardType, ...[...payload.gods].sort()];
 }
 
 /** The structural facts outside the occurrence its rows' items read. */

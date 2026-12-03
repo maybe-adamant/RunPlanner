@@ -50,6 +50,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   countedRewardBinding,
+  takenPairRole,
   traitGiverForAcquisitionRole,
 } from '@run-planner/engine/authored-project';
 import {
@@ -190,16 +191,16 @@ export function workspaceAcquisitionRoleLabel(acquisitionRole: string): string {
   switch (acquisitionRole) {
     case 'self':
       return 'Reward';
+    // A Trial's entry pickups and its remaining god each hold one god's boon.
     case 'source':
+    case 'lootA':
+    case 'lootB':
+    case 'remainingGod':
       return 'Boon';
     case 'hiddenSource':
       return 'Mystery Boon';
     case 'box':
       return 'Blind Box';
-    case 'chosenSource':
-      return 'Chosen God';
-    case 'spurnedSource':
-      return 'Spurned God';
     default:
       return acquisitionRole
         .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -214,8 +215,23 @@ function traitOfferControls(
 ): readonly WorkspaceTraitOfferControl[] {
   if (!input.facts.detailsActive) return Object.freeze([]);
   const controls: WorkspaceTraitOfferControl[] = [];
+  const takenRole =
+    owner.kind === 'incomingReward'
+      ? takenPairRole(input.catalog, reward.offer, input.occurrence.roomActions.order)
+      : undefined;
+  const roles = input.catalog.rewards.rewardTypes.byKey[reward.offer.rewardType]?.acquisitionRoles;
   for (const [acquisitionRole, offer] of Object.entries(reward.traitOffersByAcquisitionRole)) {
-    const giverKey = traitGiverForAcquisitionRole(input.catalog, reward.offer, acquisitionRole);
+    // A Trial's remaining god follows the room's pick; a screen kept for the
+    // other god stays its own, and the engine reports the change.
+    const pairRemainder = roles?.byKey[acquisitionRole]?.resolution.kind === 'pairRemainder';
+    const expectedGiverKey = traitGiverForAcquisitionRole(
+      input.catalog,
+      reward.offer,
+      acquisitionRole,
+      takenRole,
+    );
+    if (pairRemainder && offer === null && expectedGiverKey === undefined) continue;
+    const giverKey = pairRemainder && offer !== null ? offer.giverKey : expectedGiverKey;
     if (giverKey === undefined) {
       throw new StructuredWorkspaceProjectionContractError(
         `${semanticAddressKey(owner.address)} has trait role ${acquisitionRole} without an in-scope giver`,
@@ -425,7 +441,7 @@ export function rewardControl(
     fixedPayloadDeclaration?.kind === 'oneOf'
       ? ('source' as const)
       : fixedPayloadDeclaration?.kind === 'distinctPair'
-        ? ('chosen' as const)
+        ? ('firstGod' as const)
         : undefined;
   const authoringSeed =
     authoringStartStep === undefined || fixedRewardType === undefined

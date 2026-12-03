@@ -134,10 +134,15 @@ export function executionRewardFromOffer(
       ? {}
       : { acquisitionEnabled: false }),
     ...(payload?.kind === 'BoonSource' ? { source: payload.source } : {}),
-    ...(payload?.kind === 'DevotionPair'
-      ? { source: payload.chosenSource, spurnedSource: payload.spurnedSource }
-      : {}),
+    ...(payload?.kind === 'DevotionPair' ? pairWire(payload) : {}),
   });
+}
+
+/** A Trial's pair on the wire, in its stored order. */
+function pairWire(
+  payload: Extract<NonNullable<ResolvedRewardOffer['payload']>, { readonly kind: 'DevotionPair' }>,
+): { readonly gods: readonly [string, string] } {
+  return { gods: Object.freeze([payload.gods[0], payload.gods[1]] as const) };
 }
 
 /** One emitted native World Shop item: its compact position is its index in the list. */
@@ -371,12 +376,7 @@ function executionShop(
           ...(offer.offer.payload?.kind === 'BoonSource'
             ? { source: offer.offer.payload.source }
             : {}),
-          ...(offer.offer.payload?.kind === 'DevotionPair'
-            ? {
-                source: offer.offer.payload.chosenSource,
-                spurnedSource: offer.offer.payload.spurnedSource,
-              }
-            : {}),
+          ...(offer.offer.payload?.kind === 'DevotionPair' ? pairWire(offer.offer.payload) : {}),
         });
       })(),
     ),
@@ -1217,9 +1217,7 @@ function executionPhantomExit(
       rewardType: offer.rewardType,
       storeKey: settlement.storeKey,
       ...(payload?.kind === 'BoonSource' ? { source: payload.source } : {}),
-      ...(payload?.kind === 'DevotionPair'
-        ? { source: payload.chosenSource, spurnedSource: payload.spurnedSource }
-        : {}),
+      ...(payload?.kind === 'DevotionPair' ? pairWire(payload) : {}),
     }),
   });
 }
@@ -1290,8 +1288,11 @@ export function assembleExecutionOverview(
         `${room.gameName} lacks recorded encounter ${gap.slotKey}`,
       );
   }
+  const takenGod =
+    room.forcedRewardType === undefined ? room.incomingReward?.takenPairGod : undefined;
   return Object.freeze({
     ...(incomingReward === undefined ? {} : { incomingReward }),
+    ...(takenGod === undefined ? {} : { takenGod }),
     ...(room.requiredReward === undefined ? {} : { requiredReward: room.requiredReward }),
     ...(room.unmodeledEncounterKeys === undefined
       ? {}

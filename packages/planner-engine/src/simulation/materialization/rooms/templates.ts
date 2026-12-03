@@ -1,3 +1,4 @@
+import { takenPairRole } from '../../../authored-project/room-actions/pair-pick';
 import {
   createIncomingRewardAddress,
   createLocalRewardAddress,
@@ -46,6 +47,7 @@ import {
   type TraitOfferSourceContext,
 } from '../../traits/offer-domain';
 import type { ResolvedRewardOffer } from '../../../reward-kernel/model';
+import { resolveAcquisitionRole } from '../../../reward-kernel/history';
 import type { ResolvedRoutePosition } from '../../../authored-project/route-context';
 import { composeStartingReward } from '../../../authored-project/room-state/starting-reward';
 import { INFERNAL_CONTRACT_ENTRY_KEY } from '../../../authored-project/infernal-contract-pedestal';
@@ -276,6 +278,11 @@ function materializedIncomingReward(
         )
       : Object.freeze({ reward: authoredReward, products: Object.freeze({}) });
   const { reward, products } = acquired;
+  const takenRole = takenPairRole(
+    context.catalog,
+    reward.offer,
+    context.occurrence.roomActions.order,
+  );
   return Object.freeze({
     ...(products.reroll === undefined ? {} : { rerolledIncomingAcquisition: reward }),
     incomingReward: Object.freeze({
@@ -283,6 +290,17 @@ function materializedIncomingReward(
       ...products,
       kind: 'resolved' as const,
       offer: reward.offer,
+      ...(takenRole === undefined
+        ? {}
+        : {
+            takenPairRole: takenRole,
+            takenPairGod: resolveAcquisitionRole(
+              context.catalog.rewards,
+              reward.offer,
+              takenRole,
+              'beforeCombat',
+            ).acquisition.gameName,
+          }),
       traitOffersByAcquisitionRole: reward.traitOffersByAcquisitionRole,
       levelResolutionsByAcquisitionRole: reward.levelResolutionsByAcquisitionRole,
       ...(reward.hexActivationsByAcquisitionRole === undefined

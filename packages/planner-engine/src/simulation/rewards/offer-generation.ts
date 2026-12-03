@@ -723,9 +723,8 @@ function offerContainsProvider(
   if (offer.payload?.kind === 'BoonSource')
     return catalog.traitGiverByAcquisitionGameName[offer.payload.source] === providerKey;
   if (offer.payload?.kind === 'DevotionPair')
-    return (
-      catalog.traitGiverByAcquisitionGameName[offer.payload.chosenSource] === providerKey ||
-      catalog.traitGiverByAcquisitionGameName[offer.payload.spurnedSource] === providerKey
+    return offer.payload.gods.some(
+      (god) => catalog.traitGiverByAcquisitionGameName[god] === providerKey,
     );
   return false;
 }

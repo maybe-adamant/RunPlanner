@@ -1104,8 +1104,7 @@ describe('decision run-state snapshots', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });
@@ -1183,8 +1182,7 @@ describe('decision run-state snapshots', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });
@@ -1242,8 +1240,7 @@ describe('decision run-state snapshots', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });

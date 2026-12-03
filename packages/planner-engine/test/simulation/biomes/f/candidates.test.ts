@@ -740,8 +740,7 @@ describe('F candidate support', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'HestiaUpgrade',
+          gods: ['ApolloUpgrade', 'HestiaUpgrade'] as const,
         },
       },
     });
@@ -755,8 +754,7 @@ describe('F candidate support', () => {
             code: 'rewardSourceUnavailable',
             origin: reward,
             evidence: expect.objectContaining({
-              chosenSource: 'ApolloUpgrade',
-              spurnedSource: 'HestiaUpgrade',
+              gods: ['ApolloUpgrade', 'HestiaUpgrade'] as const,
             }),
           }),
         ],

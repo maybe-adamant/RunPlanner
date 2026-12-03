@@ -2,7 +2,7 @@ import { semanticAddressKey, type SemanticAddress } from '../../authored-project
 import type { Catalog, InRunTraitRarity } from '../../catalog-schema';
 import { acquisitionOrdinalValue, type TraitPickupDeclaration } from '../../catalog-schema/traits';
 import {
-  resolveAcquisitionRole,
+  roleStaticAcquisition,
   type ConcreteAcquisitionEvent,
   type MaxStatGrant,
   type ResolvedRewardOffer,
@@ -207,12 +207,7 @@ export function producePendingResourcePickups(
         (pickup.offer.payload === undefined || !(role.resolution.field in pickup.offer.payload))
       )
         continue;
-      const acquisition = resolveAcquisitionRole(
-        catalog.rewards,
-        pickup.offer,
-        role.key,
-        'roomRewardPickup',
-      ).acquisition;
+      const acquisition = roleStaticAcquisition(catalog.rewards, pickup.offer, role.key);
       const amounts = resolveProducedResourceAmounts(
         catalog,
         acquisition.gameName,

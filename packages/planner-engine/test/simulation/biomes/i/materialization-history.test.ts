@@ -739,8 +739,7 @@ describe('canonical I Clockwork materialization and history', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair',
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
+        gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
       },
     });
     const snapshot = materializeBiome(

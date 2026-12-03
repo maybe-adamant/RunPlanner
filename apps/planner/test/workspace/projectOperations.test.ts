@@ -512,7 +512,7 @@ describe('project operations', () => {
     expect(application.store.getState()).toBe(state);
     for (const json of [
       JSON.stringify({ ...current, schemaVersion: 8 }),
-      JSON.stringify({ ...current, schemaVersion: 105 }),
+      JSON.stringify({ ...current, schemaVersion: 106 }),
       JSON.stringify({ ...current, catalogVersion: 'stale-catalog-version' }),
     ]) {
       library.choose({ fileName: 'bad.runplanner.json', json });
@@ -730,14 +730,14 @@ describe('project operations', () => {
       operation: 'importPlan',
       status: 'success',
       message:
-        'Migrated the plan to schema 104; retained encounter choices may need missing fields repaired.',
+        'Migrated the plan to schema 105; retained encounter choices may need missing fields repaired.',
     });
     legacy.schemaVersion = 87;
     library.choose({ fileName: 'legacy.runplanner.json', json: JSON.stringify(legacy) });
     await expect(application.projectOperations.importPlan()).resolves.toEqual({
       operation: 'importPlan',
       status: 'success',
-      message: 'Migrated the plan to schema 104.',
+      message: 'Migrated the plan to schema 105.',
     });
     const hubLegacy = legacyRareEpicHexTrees(
       legacySchema99Body(JSON.parse(encodeProjectDocument(loadSurfaceNProject()))),
@@ -759,7 +759,7 @@ describe('project operations', () => {
       operation: 'importPlan',
       status: 'success',
       message:
-        'Migrated the plan to schema 104; the Hub fountain use is placed before the first visit, so a Phial target may need repair.',
+        'Migrated the plan to schema 105; the Hub fountain use is placed before the first visit, so a Phial target may need repair.',
     });
 
     // A schema-88 Hub already has its authored fountain placement, so no repair is named.
@@ -771,7 +771,7 @@ describe('project operations', () => {
     await expect(application.projectOperations.importPlan()).resolves.toEqual({
       operation: 'importPlan',
       status: 'success',
-      message: 'Migrated the plan to schema 104.',
+      message: 'Migrated the plan to schema 105.',
     });
   });
 

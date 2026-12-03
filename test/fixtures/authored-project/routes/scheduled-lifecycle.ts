@@ -353,8 +353,8 @@ function buildSurfaceScheduledLifecycleProject(clearLocalVisits = false): Projec
   // This route leaves Gain vacant: retain each Trial acquisition while
   // supplying its eligible core seed alongside the passive choices.
   for (const [role, giverKey, keys] of [
-    ['chosenSource', 'Ares', ['AresExCastBoon', 'BloodDropRevengeBoon', 'AresManaBoon']],
-    ['spurnedSource', 'Hephaestus', ['AntiArmorBoon', 'HeavyArmorBoon', 'HephaestusManaBoon']],
+    ['lootA', 'Ares', ['AresExCastBoon', 'BloodDropRevengeBoon', 'AresManaBoon']],
+    ['remainingGod', 'Hephaestus', ['AntiArmorBoon', 'HeavyArmorBoon', 'HephaestusManaBoon']],
   ] as const) {
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceTraitOffer',

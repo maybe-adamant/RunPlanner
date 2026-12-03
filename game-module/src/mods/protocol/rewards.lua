@@ -21,17 +21,32 @@ function rewards.anvilResult(value, label)
     return record
 end
 
+-- A reward's god: one `source`, or a Trial's `gods`, two distinct gods; never both.
+function rewards.gods(record, label)
+    if record.source ~= nil and record.gods ~= nil then return p.fail(label .. " has both source and gods") end
+    if record.source ~= nil and not p.str(record.source, label .. ".source") then
+        return p.fail(label .. " has invalid source")
+    end
+    if record.gods == nil then return true end
+    local gods, godsError = p.strings(record.gods, label .. ".gods", 2)
+    if not gods then return nil, godsError end
+    if #gods ~= 2 or gods[1] == gods[2] then return p.fail(label .. ".gods must contain two distinct gods") end
+    return true
+end
+
 local optionKeys = { option1 = true, option2 = true, option3 = true }
 function rewards.reward(value, label)
     local record, errorMessage = p.exact(
         value,
         { "rewardType", "producerLifecycleKey" },
-        { "resolvedStoreKey", "source", "spurnedSource", "acquisitionEnabled" },
+        { "resolvedStoreKey", "source", "gods", "acquisitionEnabled" },
         label
     )
     if not record then return nil, errorMessage end
+    local _, godsError = rewards.gods(record, label)
+    if godsError then return nil, godsError end
     for _, key in ipairs({
-        "rewardType", "producerLifecycleKey", "resolvedStoreKey", "source", "spurnedSource",
+        "rewardType", "producerLifecycleKey", "resolvedStoreKey",
     }) do
         if record[key] ~= nil and not p.str(record[key], label .. "." .. key) then
             return p.fail(label .. " has invalid " .. key)

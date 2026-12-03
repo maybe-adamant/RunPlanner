@@ -43,7 +43,7 @@ import type {
 } from './report';
 import { answerHub, importPhantomExits, importSideRoomVisits } from './hub';
 import { answerTopology } from './topology';
-import { answerReward } from './rewards';
+import { answerReward, importTrialPick } from './rewards';
 import { answerLevelResolution, answerSteadyGrowth, answerTraitOffer } from './trait-offers';
 import { answerArcanaGrant } from './arcana';
 import {
@@ -720,6 +720,8 @@ export class RunImportWalk {
       importLockedDoors(this.context);
       // A bracket's rerolls rewrite its draws before the entered room's pickup is answered.
       importRerolls(this.context);
+      // The Trial's god is taken before its room's search plays anything after it.
+      importTrialPick(this.context);
       importSideRoomVisits(this.context);
       importPhantomExits(this.context);
       importKeepsakeRacks(this.context);

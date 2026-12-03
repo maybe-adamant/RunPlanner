@@ -21,7 +21,7 @@ const fenceOwners: Readonly<Record<string, string>> = {
   'run-record/': 'the record model and codec',
   // The walk's room views: each room's own facts and exit observation.
   'room-view.ts': 'builds each room view from the record',
-  // The documented pair, named earlier reads and named look-aheads.
+  // The documented pair and named earlier reads.
   'documented-reads.ts': 'owns every read past a room and its exit',
   // Occurrence identities bind the record's rooms to plan occurrences.
   'occurrences.ts': 'binds record rooms to occurrences: identities, not facts',
@@ -76,7 +76,6 @@ describe('the run import room fence', () => {
     ).toEqual({
       firstBoardDoors: ['rewards.ts'],
       room: ['import.ts'],
-      trialScreens: ['rewards.ts'],
       visits: ['import.ts'],
     });
   });

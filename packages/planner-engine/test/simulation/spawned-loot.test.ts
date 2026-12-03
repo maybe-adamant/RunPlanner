@@ -362,14 +362,15 @@ describe('spawned loot', () => {
     ]);
   });
 
-  it('spawns a Trial’s chosen boon on entry and its spurned boon at the fight’s end, unlocked', () => {
+  it('spawns both of a Trial’s gods on entry and the god not taken at the fight’s end, unlocked', () => {
     const { spawned } = loot(
       loadSurfaceNOHermesShrineDeliveryCheckpoint(),
       'O',
       'surface-o-devotion',
     );
+    // The other god's loot lies beside the taken one until the fight destroys it.
     expect(moments(spawned)).toEqual([
-      ['roomEntered', ['roomReward required #1']],
+      ['roomEntered', ['roomReward required #1', 'roomReward optional unplaced']],
       ['encounterEnd:Encounter', ['roomReward required #2', 'hermesShrineDelivery required #3']],
     ]);
     expect(unlocks(spawned)).toEqual([]);
@@ -390,13 +391,19 @@ describe('spawned loot', () => {
         ],
       ],
     ]);
-    // A Trial spawns each god's boon on its own.
+    // A Trial spawns each god's boon on its own: both on entry, the god not taken after combat.
     expect(
       momentRewards(
         loot(loadSurfaceNOHermesShrineDeliveryCheckpoint(), 'O', 'surface-o-devotion').spawned,
       ),
     ).toEqual([
-      ['roomEntered', [{ kind: 'pickup', gameName: 'AresUpgrade' }]],
+      [
+        'roomEntered',
+        [
+          { kind: 'pickup', gameName: 'AresUpgrade' },
+          { kind: 'pickup', gameName: 'HephaestusUpgrade' },
+        ],
+      ],
       [
         'encounterEnd:Encounter',
         [{ kind: 'pickup', gameName: 'HephaestusUpgrade' }, offer('MaxHealthDrop')],

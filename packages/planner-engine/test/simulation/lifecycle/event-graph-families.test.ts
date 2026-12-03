@@ -269,7 +269,7 @@ const pMulti = at('Surface', 'P', 'surface-p-2-1-p_combat02');
 const qPreboss = at('Surface', 'Q', 'surface-q-preboss');
 
 const openingGate = 'interactIncomingReward:roomRewardPickup:source';
-const devotionGate = 'interactIncomingReward:beforeCombat:chosenSource';
+const devotionGate = 'interactIncomingReward:beforeCombat:lootA';
 const roomReward = 'interactIncomingReward:roomRewardPickup:self';
 const shrineDelivery = 'interactAcquisitionEntry:hermesShrineDelivery';
 
@@ -312,11 +312,11 @@ describe('gated Opening and Devotion', () => {
       ],
     ],
   ] as const)(
-    'begins the Devotion encounter in %s at entry, takes the chosen boon, then starts Combat',
+    'begins the Devotion encounter in %s at entry, takes one god, then starts Combat',
     (_, entry, origin, afterDoors) => {
       const room = observe(corpusRun(entry), origin);
       const chosen = room.rank(devotionGate);
-      const spurned = room.rank('interactIncomingReward:afterCombat:spurnedSource');
+      const spurned = room.rank('interactIncomingReward:afterCombat:remainingGod');
 
       expect(room.graph).toEqual(
         expectedRoomEventGraph([{ phaseKey: 'Encounter', startedBy: devotionGate }]),
@@ -335,9 +335,10 @@ describe('gated Opening and Devotion', () => {
         ...afterDoors.map((row) => room.rank(row)),
       ]);
       expectInOrder(room.walk, ['roomEntered', chosen, 'encounterStarted(Encounter)', spurned]);
+      // Both gods spawn on entry; the one not taken is left unplaced and destroyed as Combat starts.
       expect(room.loot).toEqual([
-        `roomEntered: ${devotionGate} ${chosen}`,
-        `encounterEnd:Encounter: interactIncomingReward:afterCombat:spurnedSource ${spurned}`,
+        `roomEntered: ${devotionGate} ${chosen}, interactIncomingReward:beforeCombat:lootB unplaced`,
+        `encounterEnd:Encounter: interactIncomingReward:afterCombat:remainingGod ${spurned}`,
       ]);
     },
   );

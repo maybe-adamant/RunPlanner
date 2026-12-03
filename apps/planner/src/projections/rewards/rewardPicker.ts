@@ -18,7 +18,7 @@ import {
 import type { ProjectedRewardDomain, ProjectedRewardDomainOption } from './rewardDomainProjection';
 import { rewardDeclaration, summarizeRewardOffer } from './rewardOfferSummary';
 
-export type RewardPickerStep = 'type' | 'source' | 'chosen' | 'spurned';
+export type RewardPickerStep = 'type' | 'source' | 'firstGod' | 'secondGod';
 
 export interface RewardPickerProjectionService {
   readonly choiceLabel: (step: RewardPickerStep, offer?: ResolvedRewardOffer) => string;
@@ -104,37 +104,60 @@ function payloadOptions(
     };
   }
   const selectedPair = selected?.payload?.kind === 'DevotionPair' ? selected.payload : undefined;
-  if (step === 'spurned') {
+  // A pair is unordered and assessed as a set; each candidate is offered
+  // under either god, reoriented so the pair keeps the order picked.
+  const oriented = candidates.flatMap((candidate) => {
+    const payload = candidate.value.payload;
+    if (payload?.kind !== 'DevotionPair') return [];
+    const [left, right] = payload.gods;
+    const as = (first: string, second: string) => ({
+      first,
+      second,
+      candidate: Object.freeze({
+        evaluation: candidate.evaluation,
+        value: Object.freeze({
+          ...candidate.value,
+          payload: Object.freeze({ kind: 'DevotionPair' as const, gods: [first, second] as const }),
+        }),
+      }),
+    });
+    return [as(left, right), as(right, left)];
+  });
+  if (step === 'secondGod') {
     if (selectedPair === undefined) return { mode: 'exact', options: Object.freeze([]) };
+    const seen = new Set<string>();
     return {
       mode: 'exact',
       options: Object.freeze(
-        candidates.flatMap((candidate): readonly ProjectedRewardDomainOption[] =>
-          candidate.value.payload?.kind !== 'DevotionPair' ||
-          candidate.value.payload.chosenSource !== selectedPair.chosenSource
-            ? []
-            : [
-                Object.freeze({
-                  evaluation: candidate.evaluation,
-                  key: candidate.value.payload.spurnedSource,
-                  offer: candidate.value,
-                  offerEvaluation: candidate.evaluation,
-                  supportingOffer: candidate.value,
-                  witnesses: Object.freeze([candidate.value]),
-                }),
-              ],
-        ),
+        oriented.flatMap(({ first, second, candidate }): readonly ProjectedRewardDomainOption[] => {
+          if (first !== selectedPair.gods[0] || seen.has(second)) return [];
+          seen.add(second);
+          return [
+            Object.freeze({
+              evaluation: candidate.evaluation,
+              key: second,
+              offer: candidate.value,
+              offerEvaluation: candidate.evaluation,
+              supportingOffer: candidate.value,
+              witnesses: Object.freeze([candidate.value]),
+            }),
+          ];
+        }),
       ),
     };
   }
   const grouped = new Map<string, ProjectedRewardDomain['offers'][number][]>();
-  for (const candidate of candidates) {
-    if (candidate.value.payload?.kind !== 'DevotionPair') {
+  for (const { first, second, candidate } of oriented) {
+    const group = grouped.get(first) ?? [];
+    if (
+      group.some(
+        (entry) =>
+          entry.value.payload?.kind === 'DevotionPair' && entry.value.payload.gods[1] === second,
+      )
+    )
       continue;
-    }
-    const group = grouped.get(candidate.value.payload.chosenSource) ?? [];
     group.push(candidate);
-    grouped.set(candidate.value.payload.chosenSource, group);
+    grouped.set(first, group);
   }
   return {
     mode: 'aggregate',
@@ -146,7 +169,7 @@ function payloadOptions(
             (candidate) =>
               candidate.value.payload?.kind === 'DevotionPair' &&
               selectedPair !== undefined &&
-              candidate.value.payload.spurnedSource === selectedPair.spurnedSource,
+              candidate.value.payload.gods[1] === selectedPair.gods[1],
           ) ?? representative;
         return Object.freeze({
           evaluation: representative.evaluation,
@@ -174,9 +197,9 @@ function stepOptions(
       return { mode: 'aggregate', options: domain.types };
     case 'source':
       return payloadOptions(domain, selected, step);
-    case 'chosen':
+    case 'firstGod':
       return payloadOptions(domain, selected, step);
-    case 'spurned':
+    case 'secondGod':
       return payloadOptions(domain, selected, step);
   }
 }
@@ -189,11 +212,11 @@ function selectedKey(step: RewardPickerStep, offer?: ResolvedRewardOffer): strin
   if (step === 'source' && offer.payload?.kind === 'BoonSource') {
     return offer.payload.source;
   }
-  if (step === 'chosen' && offer.payload?.kind === 'DevotionPair') {
-    return offer.payload.chosenSource;
+  if (step === 'firstGod' && offer.payload?.kind === 'DevotionPair') {
+    return offer.payload.gods[0];
   }
-  if (step === 'spurned' && offer.payload?.kind === 'DevotionPair') {
-    return offer.payload.spurnedSource;
+  if (step === 'secondGod' && offer.payload?.kind === 'DevotionPair') {
+    return offer.payload.gods[1];
   }
   return undefined;
 }
@@ -211,16 +234,15 @@ function projectedOffer(
     return selected;
   }
   if (
-    step === 'chosen' &&
+    step === 'firstGod' &&
     selected?.payload?.kind === 'DevotionPair' &&
-    option.key !== selected.payload.spurnedSource
+    option.key !== selected.payload.gods[1]
   ) {
     return Object.freeze({
       rewardType: selected.rewardType,
       payload: Object.freeze({
         kind: 'DevotionPair' as const,
-        chosenSource: option.key,
-        spurnedSource: selected.payload.spurnedSource,
+        gods: [option.key, selected.payload.gods[1]] as const,
       }),
     });
   }
@@ -228,7 +250,7 @@ function projectedOffer(
 }
 
 /**
- * A Trial row or a chosen-god row stands for many god pairs, so the missing gods
+ * A Trial row or a first-god row stands for many god pairs, so the missing gods
  * of its one representative pair are not the reason; word the pair rule instead.
  */
 function aggregateDevotionReasons(
@@ -237,7 +259,7 @@ function aggregateDevotionReasons(
   mode: AssessmentMode,
   source: ProjectedRewardDomainOption,
 ): readonly CandidateExplanation[] | undefined {
-  if (mode !== 'aggregate' || (step !== 'type' && step !== 'chosen')) return undefined;
+  if (mode !== 'aggregate' || (step !== 'type' && step !== 'firstGod')) return undefined;
   const reasons = explainCandidateEvaluation(catalog, source.evaluation);
   if (!reasons.some((reason) => reason.exclusion?.kind === 'devotionSourceNotAcquired'))
     return undefined;
@@ -305,10 +327,10 @@ export function createRewardPickerProjection(
           return 'Reward type';
         case 'source':
           return offer !== undefined && hasEventualSource(catalog, offer) ? 'Eventual God' : 'God';
-        case 'chosen':
-          return 'Chosen God';
-        case 'spurned':
-          return 'Spurned God';
+        case 'firstGod':
+          return 'First God';
+        case 'secondGod':
+          return 'Second God';
       }
     },
     resolvesAtAcquisition: (offer) => hasEventualSource(catalog, offer),

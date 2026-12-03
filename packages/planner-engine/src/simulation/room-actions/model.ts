@@ -85,6 +85,8 @@ export interface RoomActionRow {
   readonly key: string;
   readonly owner: SemanticAddress;
   readonly participation: RoomActionParticipation;
+  /** Required pickups of which the room takes exactly one; none is placed on the owner's behalf. */
+  readonly choiceGroup?: string;
   /** Active mandatory work constrained to encounter progression or only room completion. */
   readonly requiredScope?: 'phase' | 'room';
   /** Where the row may stand, in the room's graph events. */

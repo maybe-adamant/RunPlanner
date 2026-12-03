@@ -80,12 +80,27 @@ export function anvilResult(value: unknown, label: string): ExecutionAnvilResult
   });
 }
 
+/** A reward's god: one `source`, or a Trial's `gods` pair of two distinct gods; never both. */
+export function rewardGods(
+  record: Readonly<Record<string, unknown>>,
+  label: string,
+): { readonly source?: string } | { readonly gods?: readonly [string, string] } {
+  if (record.source !== undefined && record.gods !== undefined)
+    fail(`${label} has both source and gods`);
+  if (record.source !== undefined) return { source: stringValue(record.source, `${label}.source`) };
+  if (record.gods === undefined) return {};
+  const gods = stringArray(record.gods, `${label}.gods`, 2);
+  if (gods.length !== 2 || gods[0] === gods[1])
+    fail(`${label}.gods must contain two distinct gods`);
+  return { gods: Object.freeze([gods[0]!, gods[1]!] as const) };
+}
+
 export function reward(value: unknown, label: string): ExecutionReward {
   const record = object(value, label);
   exact(
     record,
     ['rewardType', 'producerLifecycleKey'],
-    ['resolvedStoreKey', 'source', 'spurnedSource', 'acquisitionEnabled'],
+    ['resolvedStoreKey', 'source', 'gods', 'acquisitionEnabled'],
     label,
   );
   return Object.freeze({
@@ -94,12 +109,7 @@ export function reward(value: unknown, label: string): ExecutionReward {
     ...(record.resolvedStoreKey === undefined
       ? {}
       : { resolvedStoreKey: stringValue(record.resolvedStoreKey, `${label}.resolvedStoreKey`) }),
-    ...(record.source === undefined
-      ? {}
-      : { source: stringValue(record.source, `${label}.source`) }),
-    ...(record.spurnedSource === undefined
-      ? {}
-      : { spurnedSource: stringValue(record.spurnedSource, `${label}.spurnedSource`) }),
+    ...rewardGods(record, label),
     ...(record.acquisitionEnabled === undefined
       ? {}
       : {

@@ -26,7 +26,7 @@ const at102 = (current, revision = 1) => ({
 
 /**
  * Whole documents compared apart from the version stamp: encoding adds a revision a bare lift
- * omits, and a 103 lift is compared with its current (104) checkpoint.
+ * omits, and a 103 lift is compared with its current (105) checkpoint.
  */
 function assertSameDocument(actual, expected) {
   const unstamped = (document) => {
@@ -162,6 +162,7 @@ const hera = { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'HeraU
 describe('schema 102 to 103 migration', () => {
   let step;
   let nextStep;
+  let finalStep;
   let engine;
   before(async () => {
     ({ module: step } = await runnerImport(
@@ -172,6 +173,10 @@ describe('schema 102 to 103 migration', () => {
       join(root, 'apps/planner/src/persistence/project-103-to-104.js'),
       runner,
     ));
+    ({ module: finalStep } = await runnerImport(
+      join(root, 'apps/planner/src/persistence/project-104-to-105.js'),
+      runner,
+    ));
     ({ module: engine } = await runnerImport(
       fileURLToPath(new URL('./test-support/strict-decode.js', import.meta.url)),
       runner,
@@ -180,13 +185,15 @@ describe('schema 102 to 103 migration', () => {
   /** A lifted 103 plan holds no timed outcome here, so it reads as the current schema. */
   const decodeAsCurrent = (document) =>
     engine.parseProjectDocument(
-      JSON.stringify({ ...document, schemaVersion: 104 }),
+      JSON.stringify({ ...document, schemaVersion: 105 }),
       engine.catalog,
     );
-  // A 102 plan reaches the current schema past the 103 -> 104 step, which settles it.
+  // A 102 plan reaches the current schema past the 104 -> 105 step, which settles it.
   const migrate = (document) =>
-    nextStep.migrateProjectDocument(
-      step.migrateProjectDocument(document, { catalog: engine.catalog }),
+    finalStep.migrateProjectDocument(
+      nextStep.migrateProjectDocument(
+        step.migrateProjectDocument(document, { catalog: engine.catalog }),
+      ),
       { catalog: engine.catalog, saved: { schemaVersion: 102 } },
     );
   /** The plan with the G opening's second door locked, pressed and its fight composed. */
@@ -302,7 +309,7 @@ describe('schema 102 to 103 migration', () => {
     assert.ok(gOpening(current).includes(stalePickup));
     for (const revision of [0, 1]) {
       const migrated = migrate(at102(current, revision));
-      assert.equal(migrated.schemaVersion, 104);
+      assert.equal(migrated.schemaVersion, 105);
       assert.deepEqual(
         gOpening(migrated),
         gOpening(current).filter((action) => action !== stalePickup),
@@ -676,7 +683,7 @@ describe('schema 102 to 103 migration', () => {
 
   it('keeps the bare lift once 103 is no longer the current schema', () => {
     const legacy = at102(checkpoint('underworld-fg'));
-    // The 103 -> 104 step settles the plan now; this step only lifts it.
+    // The 104 -> 105 step settles the plan now; this step only lifts it.
     assert.deepEqual(
       step.migrateProjectDocument(legacy, { catalog: engine.catalog }),
       step.liftProjectDocument(legacy, engine.catalog),

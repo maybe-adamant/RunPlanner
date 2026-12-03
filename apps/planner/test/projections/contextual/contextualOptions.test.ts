@@ -460,7 +460,7 @@ describe('contextual option projection', () => {
       code: 'rewardSourceUnavailable',
       phase: 'rewardGeneration',
       origin: target,
-      evidence: { chosenSource: 'ApolloUpgrade', spurnedSource: 'AresUpgrade' },
+      evidence: { gods: ['ApolloUpgrade', 'AresUpgrade'] as const },
     });
     const boonSource = invalidReward({
       code: 'rewardSourceUnavailable',

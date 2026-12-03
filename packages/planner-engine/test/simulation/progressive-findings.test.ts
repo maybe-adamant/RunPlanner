@@ -219,8 +219,7 @@ describe('progressive finding ancestry and chronology', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ZeusUpgrade',
-          spurnedSource: 'PoseidonUpgrade',
+          gods: ['ZeusUpgrade', 'PoseidonUpgrade'] as const,
         },
       },
     });

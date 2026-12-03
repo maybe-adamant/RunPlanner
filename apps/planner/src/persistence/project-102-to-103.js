@@ -68,7 +68,7 @@ export function liftProjectDocument(value, catalog) {
 
 /**
  * The version lift alone. The upgrade settlement and the pre-99 timed-outcome
- * recovery that came with schema 103 run in the 103 -> 104 step, which reads
+ * recovery that came with schema 103 run in the 104 -> 105 step, which reads
  * the schema the plan was saved at.
  */
 export function migrateProjectDocument(value, { catalog }) {

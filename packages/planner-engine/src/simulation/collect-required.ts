@@ -133,7 +133,10 @@ export function requiredPlacementAt(
   for (const item of live.gaps[live.frontier]?.items ?? []) {
     const verbs: readonly LiveVerb[] =
       item.kind === 'pickup'
-        ? item.participation === 'required' && item.lockedUntil === undefined
+        ? item.participation === 'required' &&
+          item.lockedUntil === undefined &&
+          // The owner chooses which of a choice's pickups to take.
+          item.choiceGroup === undefined
           ? item.verbs
           : []
         : item.verbs.filter((verb) => verb.participation === 'required');

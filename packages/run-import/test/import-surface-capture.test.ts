@@ -5,6 +5,7 @@ import {
   createBiomeAddress,
   createHubSlotAddress,
   createRewardWheelOfferAddress,
+  occurrenceTrialPick,
   type OccurrenceId,
   type ProjectCommand,
   type ProjectDocument,
@@ -165,15 +166,23 @@ describe('run import of the Surface capture', () => {
     });
   });
 
-  it('takes the Trial god whose screen opened first as the chosen one', () => {
+  it("keeps the Trial door's pair in door order and takes the god whose screen opened first", () => {
     // The door lists Poseidon then Apollo; Apollo's screen opened before the fight.
     expect(reward(imported.project, 'O-r26').offer).toEqual({
       rewardType: 'Devotion',
-      payload: {
-        kind: 'DevotionPair',
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'PoseidonUpgrade',
-      },
+      payload: { kind: 'DevotionPair', gods: ['PoseidonUpgrade', 'ApolloUpgrade'] },
+    });
+    const biome = imported.project.route.biomes.find((entry) => entry.biomeKey === 'O')!;
+    expect(
+      occurrenceTrialPick(
+        catalog,
+        createBiomeAddress('Surface', 'O'),
+        biome.topology!,
+        occurrence(imported.project, 'O-r26'),
+      ),
+    ).toEqual({
+      chosen: { acquisitionRole: 'lootB', god: 'ApolloUpgrade' },
+      spurned: { acquisitionRole: 'remainingGod', god: 'PoseidonUpgrade' },
     });
   });
 
@@ -616,13 +625,17 @@ describe('run import of the Surface capture', () => {
       ),
     };
     const result = projectFromRunRecord(catalog, goldified);
+    // Poseidon's screen is now the room's first, so Poseidon is taken and Apollo remains.
     expect(reward(result.project, 'O-r26')).toMatchObject({
-      offer: { payload: { chosenSource: 'PoseidonUpgrade', spurnedSource: 'ApolloUpgrade' } },
+      offer: { payload: { gods: ['PoseidonUpgrade', 'ApolloUpgrade'] } },
       dispositionByAcquisitionRole: {
-        chosenSource: { kind: 'normal' },
-        spurnedSource: { kind: 'timePiece' },
+        lootA: { kind: 'normal' },
+        remainingGod: { kind: 'timePiece' },
       },
     });
+    expect(occurrence(result.project, 'O-r26').roomActions.order).toContainEqual(
+      expect.objectContaining({ kind: 'interactIncomingReward', acquisitionRole: 'lootA' }),
+    );
     expect(
       result.report.entries
         .filter((entry) => entry.record?.roomIndex === 26 && entry.area === 'conversion')

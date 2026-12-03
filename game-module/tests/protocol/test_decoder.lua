@@ -36,7 +36,7 @@ function TestProtocol.testPhantomExitIsStrictAndBounded()
         '{"placeholderRoomGameName":"N_Sub02","reward":{"rewardType":"MaxHealthDrop","storeKey":"SubRoomRewards"}}',
         '{"placeholderRoomGameName":"N_MiniBoss01","reward":{"rewardType":"Boon","storeKey":"RunProgress","source":"ZeusUpgrade"}}',
         '{"placeholderRoomGameName":"N_Combat01","reward":{"rewardType":"Devotion","storeKey":"HubRewards",'
-            .. '"source":"ZeusUpgrade","spurnedSource":"HeraUpgrade"}}',
+            .. '"gods":["ZeusUpgrade","HeraUpgrade"]}}',
     }) do
         lu.assertNotNil(overview.decode(value(phantom), "overview"), phantom)
     end
@@ -52,6 +52,12 @@ function TestProtocol.testPhantomExitIsStrictAndBounded()
             .. '"resolvedStoreKey":"SubRoomRewards"}}',
         '{"placeholderRoomGameName":"N_Combat01","reward":{"rewardType":"Devotion","storeKey":"HubRewards",'
             .. '"spurnedSource":"HeraUpgrade"}}',
+        '{"placeholderRoomGameName":"N_Combat01","reward":{"rewardType":"Devotion","storeKey":"HubRewards",'
+            .. '"gods":["ZeusUpgrade"]}}',
+        '{"placeholderRoomGameName":"N_Combat01","reward":{"rewardType":"Devotion","storeKey":"HubRewards",'
+            .. '"gods":["ZeusUpgrade","ZeusUpgrade"]}}',
+        '{"placeholderRoomGameName":"N_Combat01","reward":{"rewardType":"Devotion","storeKey":"HubRewards",'
+            .. '"source":"ZeusUpgrade","gods":["ZeusUpgrade","HeraUpgrade"]}}',
     }) do
         lu.assertNil(overview.decode(value(phantom), "overview"), phantom)
     end
@@ -1553,7 +1559,7 @@ function TestProtocol.testContractPedestalIsAStrictPrebossFeatureOutsideTheShop(
         plan.occurrences[1].roomGuide = tagged({ {
             key = "pedestal", transactionOwner = "pedestal", verb = verb or "collect",
             subject = { kind = "reward", rewardType = "StackUpgrade" },
-            qualifiers = verb == "goldify" and { pickupName = "StackUpgrade" } or {},
+            qualifiers = {},
         } }, "roomGuide", true)
         refreshFingerprint(plan)
         return plan
@@ -2665,8 +2671,8 @@ function TestProtocol.testScreenRerollRowsPrecedeTheirPick()
     end
 end
 
--- A goldify row, and only one, names the native pickup the Time Piece destroys.
-function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
+-- A goldify row names no pickup: the module reads its subject.
+function TestProtocol.testGoldifyRowsNameNoPickup()
     local function collectOf(plan)
         for _, occurrence in ipairs(plan.occurrences) do
             for _, row in ipairs(occurrence.roomGuide) do
@@ -2675,19 +2681,14 @@ function TestProtocol.testOnlyGoldifyRowsNameTheirPickup()
         end
     end
     local accepted, acceptedError = decodeEdited("fg", function(plan)
-        local row = collectOf(plan)
-        row.verb, row.qualifiers.pickupName = "goldify", "StackUpgrade"
+        collectOf(plan).verb = "goldify"
     end)
     lu.assertNotNil(accepted, acceptedError)
-    for _, case in ipairs({
-        { function(row) row.verb = "goldify" end, "must name its pickup exactly when it goldifies" },
-        { function(row) row.qualifiers.pickupName = "StackUpgrade" end, "must name its pickup exactly when it goldifies" },
-        { function(row) row.verb, row.qualifiers.pickupName = "goldify", 7 end, ".pickupName is invalid" },
-    }) do
-        local rejected, rejectedError = decodeEdited("fg", function(plan) case[1](collectOf(plan)) end)
-        lu.assertNil(rejected)
-        lu.assertStrContains(rejectedError, case[2])
-    end
+    local rejected, rejectedError = decodeEdited("fg", function(plan)
+        collectOf(plan).qualifiers.pickupName = "StackUpgrade"
+    end)
+    lu.assertNil(rejected)
+    lu.assertStrContains(rejectedError, "unknown field pickupName")
 end
 
 -- A Keepsake Rack row names its keepsake by key and short name.
@@ -3017,5 +3018,35 @@ function TestProtocol.testRerolledScreensAreStrictEarlierScreens()
     for _, screens in ipairs({ '[]', '[{"options":[{"key":"A"},{"key":"A"}]}]', '[{"options":[],"rejected":"option1"}]' }) do
         gold.rerolledScreens = assert(json.decode(screens))
         lu.assertNil(rewards.traitOffer(gold, "gold"), screens)
+    end
+end
+
+-- A Trial publishes its pair in stored order, the god the plan takes beside it,
+-- and its two entry pickups as one choice group.
+function TestProtocol.testTrialPairTakenGodAndEntryChoiceGroup()
+    local trial = "surface-o-devotion"
+    local decoded = assert(protocol.decode(decode("surface-nopq")))
+    local room = occurrenceOf(decoded, trial)
+    lu.assertEquals(room.overview.incomingReward.gods, { "AresUpgrade", "HephaestusUpgrade" })
+    lu.assertNil(room.overview.incomingReward.source)
+    lu.assertEquals(room.overview.takenGod, "AresUpgrade")
+    local grouped = {}
+    for _, row in ipairs(room.roomGuide) do
+        if row.choiceGroup ~= nil then grouped[#grouped + 1] = row.subject.source end
+    end
+    lu.assertEquals(grouped, { "AresUpgrade", "HephaestusUpgrade" })
+    for _, case in ipairs({
+        { function(plan) occurrenceOf(plan, trial).overview.takenGod = "ZeusUpgrade" end,
+            "takenGod must name one of its incoming reward's gods" },
+        { function(plan) occurrenceOf(plan, trial).overview.incomingReward.spurnedSource = "HephaestusUpgrade" end,
+            "has unknown field spurnedSource" },
+        { function(plan) occurrenceOf(plan, trial).roomGuide[2].choiceGroup = nil end,
+            "has a choice group of one row" },
+        { function(plan) occurrenceOf(plan, trial).roomGuide[1].qualifiers.devotionRole = "chosen" end,
+            "has unknown field devotionRole" },
+    }) do
+        local rejected, rejectedError = decodeEdited("surface-nopq", case[1])
+        lu.assertNil(rejected)
+        lu.assertStrContains(rejectedError, case[2])
     end
 end

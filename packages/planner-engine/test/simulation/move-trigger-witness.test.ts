@@ -30,7 +30,7 @@ interface TriggerCase {
   readonly occurrenceId: string;
   readonly phaseKey: string;
   readonly trigger: string;
-  /** The row moved and its new index. */
+  /** The placed row moved and its new index. */
   readonly moved: (triggerKey: string, rows: readonly string[]) => string;
   readonly toIndex: number;
 }
@@ -45,7 +45,7 @@ const cases: readonly TriggerCase[] = [
     trigger: roomActionKey({
       kind: 'interactIncomingReward',
       producerPoint: 'beforeCombat',
-      acquisitionRole: 'chosenSource',
+      acquisitionRole: 'lootA',
     }),
     moved: (_trigger, rows) => rows.at(-1)!,
     toIndex: 0,
@@ -161,7 +161,7 @@ describe('moving a row across a fight trigger', () => {
       const room = roomOf(start, id);
       const moved = testCase.moved(
         testCase.trigger,
-        room.roomActionRoster.rows.map((row) => row.key),
+        room.roomActionRoster.rows.filter((row) => row.rank !== null).map((row) => row.key),
       );
       const session = createAuthoringSession(entry.catalog, start);
       const outcome = session.apply({

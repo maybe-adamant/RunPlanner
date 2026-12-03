@@ -135,8 +135,17 @@ export function projectRoomLive(input: {
         : // A row named only in full drops its verb: the thing is named, its verbs listed apart.
           (row.labelParts ?? Object.freeze({ name: row.label.replace(/^Collect /, '') }));
     const spawned = spawnedByKey.get(roomActionKey(reference));
-    // The row's own reward keeps its boost, Trial side and shop item.
-    const reward = parts.reward ?? (spawned === undefined ? undefined : spawnedRewardFace(spawned));
+    // The row's own reward keeps its boost, spurned Trial side and shop item. A god on the ground
+    // is not chosen yet: the pick is its Collect row's.
+    const { devotionRole, ...unsided } = parts.reward ?? {};
+    const reward =
+      parts.reward === undefined
+        ? spawned === undefined
+          ? undefined
+          : spawnedRewardFace(spawned)
+        : devotionRole === 'chosen'
+          ? Object.freeze({ ...unsided, offer: parts.reward.offer, boosted: parts.reward.boosted })
+          : parts.reward;
     const face: WorkspaceLiveFace = Object.freeze({
       reference,
       ...(row?.sourceFamily === undefined ? {} : { sourceFamily: row.sourceFamily }),

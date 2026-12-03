@@ -251,13 +251,13 @@ describe('Olympian reward pressure', () => {
         }),
       }),
     });
-    const context = (chosenSource: string, spurnedSource: string) => ({
+    const context = (first: string, second: string) => ({
       catalog,
       reward: {
         origin,
         offer: {
           rewardType: 'Devotion' as const,
-          payload: { kind: 'DevotionPair' as const, chosenSource, spurnedSource },
+          payload: { kind: 'DevotionPair' as const, gods: [first, second] as const },
         },
         producerLifecycleKey: 'test',
         resolvedStoreKey: 'RunProgress',

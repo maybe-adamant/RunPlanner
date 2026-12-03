@@ -189,8 +189,8 @@ against its current state. Validation separates three products:
 An invalid reached offer keeps its trace, semantic owner and repair capability;
 it does not fold the selected trait. A valid offer folds only its selection and
 any explicitly selected carrier effects. Valid Gold records the reached offer
-but no trait acquisition. Devotion's chosen offer precedes combat and the
-spurned offer observes the resulting state afterward. Shop acquisitions settle
+but no trait acquisition. A Trial's taken god's offer precedes combat and the
+remaining god's offer observes the resulting state afterward. Shop acquisitions settle
 at their authored timeline positions.
 
 Picker candidates use individual assessment. A row may be selectable while
@@ -202,17 +202,18 @@ the user can repair siblings and cardinality without a circular lock.
 A trait offer is evaluated against the state at the position where the game
 builds its options, not the state when it is opened:
 
-| Offer                                                                                  | Options built at                                                                                                                               |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ordinary incoming reward, incl. Devotion's spurned reward                              | The producing phase's `encounterCompleted`, or the producer point when no encounter precedes it (Opening, Devotion's chosen pair, story rooms) |
-| Incoming reward of an encounter declared to create it before combat (the H minibosses) | That encounter's `encounterStarted`, before its start effects                                                                                  |
-| Ship-wheel reward                                                                      | Its own phase's `encounterCompleted`                                                                                                           |
-| Fields cage and optional rewards; World Shop items                                     | The room's `offerPointMaterialized`                                                                                                            |
-| Hermes Shrine delivery                                                                 | Falling due: at encounter end before chamber-count effects, or at room entry                                                                   |
-| Echo last reward; Sea Star duplicate                                                   | Its source screen's completion                                                                                                                 |
-| Echo Gold duplicate                                                                    | Gold's materialization, before the source screen                                                                                               |
-| Nemesis trade result; Artificer replacement; Travel Deal refill                        | The trade, the conversion, or the triggering purchase                                                                                          |
-| `afterUnwrap` roles (Mystery Box), field NPC and Story screens                         | Open time                                                                                                                                      |
+| Offer                                                                                  | Options built at                                                                                                       |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Ordinary incoming reward, incl. a Trial's remaining god                                | The producing phase's `encounterCompleted`, or the producer point when no encounter precedes it (Opening, story rooms) |
+| A Trial's two entry gods                                                               | Room entry, where both gods' loot spawns                                                                               |
+| Incoming reward of an encounter declared to create it before combat (the H minibosses) | That encounter's `encounterStarted`, before its start effects                                                          |
+| Ship-wheel reward                                                                      | Its own phase's `encounterCompleted`                                                                                   |
+| Fields cage and optional rewards; World Shop items                                     | The room's `offerPointMaterialized`                                                                                    |
+| Hermes Shrine delivery                                                                 | Falling due: at encounter end before chamber-count effects, or at room entry                                           |
+| Echo last reward; Sea Star duplicate                                                   | Its source screen's completion                                                                                         |
+| Echo Gold duplicate                                                                    | Gold's materialization, before the source screen                                                                       |
+| Nemesis trade result; Artificer replacement; Travel Deal refill                        | The trade, the conversion, or the triggering purchase                                                                  |
+| `afterUnwrap` roles (Mystery Box), field NPC and Story screens                         | Open time                                                                                                              |
 
 Three classes of event touch an unopened offer, each a property of the
 transition that owns the native contact:

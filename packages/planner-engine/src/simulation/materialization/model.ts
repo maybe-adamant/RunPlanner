@@ -88,6 +88,10 @@ export interface CanonicalResolvedIncomingReward extends CanonicalRerollableRewa
   readonly properties: import('../../authored-project/acquisition/pickup-properties').PickupProperties;
   readonly producerLifecycleKey: string;
   readonly offer: ResolvedRewardOffer;
+  /** The pair-member role the room's Timeline takes, which a pair's remainder role resolves by. */
+  readonly takenPairRole?: string;
+  /** The god that taken role resolves to. */
+  readonly takenPairGod?: string;
   readonly traitOffersByAcquisitionRole?: Readonly<Record<string, AuthoredTraitOffer | null>>;
   readonly levelResolutionsByAcquisitionRole?:
     Readonly<Record<string, AuthoredLevelResolution>> | undefined;

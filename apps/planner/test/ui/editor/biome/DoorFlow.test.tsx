@@ -14,6 +14,7 @@ import {
   type ProjectDocument,
 } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
+import { loadSurfaceNOHermesShrineDeliveryCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNOPQProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
 import {
@@ -424,6 +425,53 @@ describe('a door as one flow', () => {
     await pick(view, /^Boon/);
     await pickOther(view);
     await expectOneEdit(view, before);
+  });
+
+  it('takes a Trial door’s two gods in the order picked, the second paired with the first', async () => {
+    const project = loadSurfaceNOHermesShrineDeliveryCheckpoint();
+    const view = await roomTimeline(
+      project,
+      createOccurrenceAddress(oBiome, createOccurrenceId('surface-o-combat01')),
+    );
+    const doors = expandDoors();
+    const trial = within(doors)
+      .getAllByRole('article')
+      .find((door) => within(door).queryByRole('button', { name: /^Reward.*Trial/ }) !== null)!;
+    await view.user.click(within(trial).getByRole('button', { name: /^Reward/ }));
+    await waitFor(() => expect(stepOptions()).toContain('✓Trial'));
+    await pick(view, /^Trial/);
+    await waitFor(() => expect(stepLabel()).toContain('First God'));
+    expect(stepOptions()).toContain('✓Ares');
+    await pick(view, /^Hephaestus/);
+    // The second god pairs with Hephaestus, just picked, not with the standing Ares.
+    await waitFor(() => expect(stepLabel()).toContain('Second God'));
+    expect(stepOptions().map((name) => name.replace('✓', ''))).not.toContain('Hephaestus');
+    // A pair is a set, so the new pair takes a god other than Ares.
+    const second = await waitFor(() => {
+      const option = [
+        ...document.querySelectorAll<HTMLElement>(
+          '.contextual-picker-popover [role="option"]:not([aria-disabled="true"])',
+        ),
+      ].find(
+        (candidate) =>
+          candidate.querySelector('.contextual-picker-item-label')?.textContent !== 'Ares',
+      );
+      expect(option).toBeTruthy();
+      return option!;
+    });
+    const name = second.querySelector('.contextual-picker-item-label')!.textContent!;
+    await view.user.click(second);
+    await waitFor(() => {
+      const devotion = history(view)
+        .present.route.biomes.find((biome) => biome.biomeKey === 'O')!
+        .topology!.occurrences.find(
+          (occurrence) => occurrence.occurrenceId === 'surface-o-devotion',
+        )!.state;
+      expect('reward' in devotion ? devotion.reward?.offer : undefined).toEqual({
+        rewardType: 'Devotion',
+        payload: { kind: 'DevotionPair', gods: ['HephaestusUpgrade', `${name}Upgrade`] },
+      });
+    });
   });
 
   it('lets settlement clear a reward the new room no longer holds', async () => {

@@ -186,13 +186,13 @@ function TestTimelineBindings.testTrialAcquisitionsShareSourceButBindDistinctNat
         owner = "chosen", sourceOwner = "incoming", kind = "acquisition",
         producerLifecycleKey = "RoomReward", reward = { rewardType = "Devotion" },
         window = { kind = "standard", phase = "beforeCombat" },
-        roles = { { role = "chosenSource", gameName = "ZeusUpgrade" } },
+        roles = { { role = "lootA", gameName = "ZeusUpgrade" } },
     }
     local spurned = {
         owner = "spurned", sourceOwner = "incoming", kind = "acquisition",
         producerLifecycleKey = "RoomReward", reward = { rewardType = "Devotion" },
         window = { kind = "standard", phase = "afterCombat" },
-        roles = { { role = "spurnedSource", gameName = "HeraUpgrade" } },
+        roles = { { role = "remainingGod", gameName = "HeraUpgrade" } },
     }
     local item = {
         overview = { incomingReward = chosen.reward },
@@ -222,7 +222,7 @@ function TestTimelineBindings.testTrialAcquisitionsShareSourceButBindDistinctNat
         return callbacks.CreateLoot(nil, {}, function() return native end, {})
     end, {}, {})
     lu.assertEquals(bound.row.transaction, spurned)
-    lu.assertEquals(bound.row.detail.role, "spurnedSource")
+    lu.assertEquals(bound.row.detail.role, "remainingGod")
     lu.assertIs(bound.native, native)
     lu.assertEquals(resolved(index, { kind = "producer", producerLifecycleKey = "RoomReward",
         rewardType = "Devotion", gameName = "ZeusUpgrade" }).transaction, chosen)

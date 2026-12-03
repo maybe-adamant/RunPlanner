@@ -532,6 +532,8 @@ function pickupName(context: RunImportContext, item: LivePickup): string | undef
 
 /** Whether another record reading takes the pickup, or it cannot be taken yet. */
 function keptPickup(item: LivePickup): boolean {
+  // A Trial's pick is read from the room's first screen, not searched.
+  if (item.choiceGroup !== undefined) return true;
   if (item.lockedUntil !== undefined) return true;
   if (item.participation === 'required') return false;
   return (

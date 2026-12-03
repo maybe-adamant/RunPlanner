@@ -140,8 +140,7 @@ describe('project simulation composition', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'ZeusUpgrade',
+          gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
         },
       },
     });

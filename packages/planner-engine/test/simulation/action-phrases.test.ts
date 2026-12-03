@@ -121,7 +121,7 @@ describe('room action phrases', () => {
     }
   });
 
-  it('names the reward, its slot, side and quality where the plan takes it', () => {
+  it('names the reward, its slot and quality where the plan takes it', () => {
     expect(phrasedRows('surface-q-shop-correlation')).toContainEqual({
       gameName: 'Q_PreBoss01',
       kind: 'interactShopOffer',
@@ -148,7 +148,7 @@ describe('room action phrases', () => {
       phrase: {
         verb: 'collect',
         subject: reward('Devotion', 'AresUpgrade'),
-        qualifiers: { devotionRole: 'chosen' },
+        qualifiers: {},
       },
     });
     expect(surface).toContainEqual({
@@ -157,7 +157,7 @@ describe('room action phrases', () => {
       phrase: {
         verb: 'collect',
         subject: reward('Devotion', 'HephaestusUpgrade'),
-        qualifiers: { devotionRole: 'spurned' },
+        qualifiers: {},
       },
     });
     const boss = phrasedRows('run-modifiers');
@@ -295,7 +295,7 @@ describe('room action phrases', () => {
     expect(pickup(project)).toEqual({
       verb: 'goldify',
       subject: reward('RoomRewardConsolationPrize'),
-      qualifiers: { pickupName: 'RoomRewardConsolationPrize' },
+      qualifiers: {},
     });
   });
 

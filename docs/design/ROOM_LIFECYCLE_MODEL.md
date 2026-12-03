@@ -526,6 +526,8 @@ placed waits behind it, since that phase's combat never starts first, so k
 is refused, even as the row's canonical restore. Every other row after k takes no part: a later row the
 edit invalidates carries its own issue when the walk reaches it. A prefix that
 is already invalid stops the walk before k, so k is refused unless the edit repairs that prefix. A
+gate that any one of several pickups opens (a Trial's two gods) is open once
+any of them is placed, so before the pick each god stands in the same window. A
 move is judged as an insertion at its target, and a group placed together is
 judged through its last row, each row by its own prefix. The judgement is
 structural; it never reads affordability or other simulated state, which
@@ -908,8 +910,10 @@ also delivers on entry. Loot spawned before it
 can be taken is locked until an unlock frees it: a Fields cage's reward at its
 cage encounter's end, and an H miniboss's caged reward at that encounter's
 end. The query lists each unlock with the items it frees. Devotion locks
-nothing: the chosen boon is taken on entry, both entry loots are then
-destroyed, and the spurned god's reward spawns afresh at the combat's end.
+nothing: both gods' loot spawns on entry, each spending a keepsake that
+forces its god; taking one starts the fight, which destroys the other, and
+the god not taken spawns afresh at the combat's end. The destroyed loot names
+the row taking its sibling, and is live and drawn no longer after it.
 Loot whose existence or identity an encounter outcome decides spawns at that
 outcome, after its choice and never under the action that leads to it: a
 Nemesis trade's result exists only once accepted and a contest's follows its
@@ -1198,7 +1202,10 @@ Each pickup and object stands on a **map spot**: a world position on the
 unflipped map, marked exact or arranged. The spot is exact where the game
 fixes it:
 
-- a declared reward point or the chosen Arachne cocoon;
+- a declared reward point or the chosen Arachne cocoon, and a gate pickup
+  the encounter gives at a declared offset from it (each of a Trial's two
+  gods, arranged where the room declares no reward point; the offset is in
+  world space, so a flipped room mirrors it on the unflipped map);
 - a Fields cage or optional slot, with each cage standing on its caged reward;
 - a World Shop item on its original slot, so a bought slot stays empty and
   Travel Deal restocks on it;
@@ -1318,13 +1325,22 @@ commitRoom
 exitRoom
 ```
 
-The chosen-source decision and acquisition occur before combat, followed
-immediately by the encounter start; the spurned source is created only after
-combat. Both precede outgoing generation. The game exposes no unrelated room
-feature, door, or free room action between the required first choice and
-combat activation, so the player-facing Encounter boundary groups that
-closed mandatory sequence without moving the two roles: chosen remains before
-combat and spurned after Encounter ended. Devotion's spacing projection is an
+Both gods' loot spawns on entry. The two entry pickups (`lootA`, `lootB`)
+are one required choice: the room takes the god whose pickup its Timeline
+places first, and that pickup's use starts the encounter, so only its role
+advances at the point before combat. Until one is placed both are required
+and the walk stops at them; nothing places either on the owner's behalf. Once
+one is placed the other is optional and due before the fight its sibling
+starts: placed after it, it is past its deadline, an ordinary placement
+finding. Removing the taken row unpicks the room, so taking the other god is
+that removal and its placement; a screen held for the god that remained then
+carries its giver-changed finding. The god not taken (`remainingGod`) spawns afresh only after combat, and names no
+god until the Timeline takes one.
+All precede outgoing generation. The game exposes no unrelated room feature,
+door, or free room action between the first choice and combat activation, so
+the player-facing Encounter boundary groups that closed mandatory sequence
+without moving the roles. Which god is chosen and which spurned is an engine
+query over the Timeline, not stored. Devotion's spacing projection is an
 offer-time event that occurred when the predecessor generated this room.
 
 ### Narcissus Story Room
@@ -1385,8 +1401,8 @@ commitRoom
 exitRoom
 ```
 
-Devotion, when supported by a producer, still emits its chosen and spurned
-roles at their declared points. The required Soul Pylon spawns at entry and
+Devotion, when supported by a producer, still emits its taken god and the god
+that remains at their declared points. The required Soul Pylon spawns at entry and
 completes after combat but before reward pickup, local side-room generation, or
 exit. Ephyra side rooms use the standard combat-then-reward order without
 outgoing generation; the persistent Hub uses entry, one stable-board

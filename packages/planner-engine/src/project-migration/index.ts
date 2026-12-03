@@ -14,6 +14,7 @@ export { forcePlacedToolPointsByPreviousRuns } from './previous-run-tool-flags';
 export { dropAutomaticRewardRows } from './automatic-reward-rows';
 export { dropUnduplicableSeaStarDuplicates } from './unduplicable-sea-star-duplicates';
 export { addHeraclesBountySites } from './heracles-bounty-sites';
+export { liftDevotionPairs } from './devotion-pairs';
 export { settleProjectFills, settleProjectUpgrade } from '../simulation/edit-settlement';
 export {
   recoverLegacyTimedOutcomes,

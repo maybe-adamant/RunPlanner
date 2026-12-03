@@ -19,6 +19,7 @@ import * as step100To101 from './project-100-to-101.js';
 import * as step101To102 from './project-101-to-102.js';
 import * as step102To103 from './project-102-to-103.js';
 import * as step103To104 from './project-103-to-104.js';
+import * as step104To105 from './project-104-to-105.js';
 
 export const PROJECT_TRANSITION_STEPS = Object.freeze([
   step86To87,
@@ -39,4 +40,5 @@ export const PROJECT_TRANSITION_STEPS = Object.freeze([
   step101To102,
   step102To103,
   step103To104,
+  step104To105,
 ]);

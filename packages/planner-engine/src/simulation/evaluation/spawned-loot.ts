@@ -31,7 +31,8 @@ import {
   TRAVEL_DEAL_REFILL_ENTRY_KEY,
 } from '../../authored-project/shop';
 import type { Catalog } from '../../catalog-schema';
-import { resolveAcquisitionRole } from '../../reward-kernel';
+import { resolveAcquisitionRole, roleStaticAcquisition } from '../../reward-kernel';
+import { takenPairRole } from '../../authored-project/room-actions/pair-pick';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import {
@@ -118,6 +119,11 @@ export interface SpawnedLootItem {
   readonly placement: SpawnedLootPlacement;
   /** The key of the unlock that frees it, for loot that spawns before it can be taken. */
   readonly lockedUntil?: string;
+  /**
+   * The ranked row whose use destroys it: a Trial's god not taken, gone as the
+   * god its room takes starts the fight (EncounterLogic.lua:1698-1716).
+   */
+  readonly destroyedBy?: RoomActionReference;
   /**
    * An unplaced pickup whose collection settles an outcome on its own picker
    * once placed: the Pom level its reward resolves (a Supply Chain Pom
@@ -294,7 +300,7 @@ export function rewardOutcome(
     (declaration?.acquisitionRoles.values ?? []).some(
       (each) =>
         (role === undefined || each.key === role) &&
-        each.resolution.kind !== 'payloadSource' &&
+        (each.resolution.kind === 'self' || each.resolution.kind === 'fixed') &&
         resolveAcquisitionRole(catalog.rewards, reward.offer, each.key, 'roomRewardPickup')
           .acquisition.gameName === 'SpellDrop',
     )
@@ -314,12 +320,7 @@ export function rewardOutcome(
       (reward.offer.payload === undefined || !(each.resolution.field in reward.offer.payload))
     )
       continue;
-    const { gameName } = resolveAcquisitionRole(
-      catalog.rewards,
-      reward.offer,
-      each.key,
-      'roomRewardPickup',
-    ).acquisition;
+    const { gameName } = roleStaticAcquisition(catalog.rewards, reward.offer, each.key);
     const acquisition = catalog.rewards.acquisitions.byKey[gameName];
     if (acquisition?.pickupEffect?.kind === 'anvilOfFates') return 'anvilResult';
     if (acquisition?.pathPointGrant !== undefined) return 'hexActivation';
@@ -380,6 +381,21 @@ function derivedOffer(capability: {
   return rewardType === undefined ? undefined : Object.freeze({ rewardType });
 }
 
+/** The authored Timeline of the room an incoming reward belongs to. */
+function occurrenceOrder(
+  assembly: ProjectEvaluationAssembly,
+  owner: Extract<SemanticAddress, { readonly kind: 'incomingReward' }>,
+): readonly RoomActionReference[] {
+  const route = assembly.project.route;
+  if (route.routeKey !== owner.routeKey) return [];
+  return (
+    route.biomes
+      .find((plan) => plan.biomeKey === owner.biomeKey)
+      ?.topology?.occurrences.find((occurrence) => occurrence.occurrenceId === owner.occurrenceId)
+      ?.roomActions.order ?? []
+  );
+}
+
 const REWARD_OWNER_KINDS: ReadonlySet<string> = new Set([
   'incomingReward',
   'localReward',
@@ -427,6 +443,24 @@ function spawnedReward(
       role.resolution.field
     ];
     if (typeof gameName === 'string') return Object.freeze({ kind: 'pickup' as const, gameName });
+  }
+  // A Trial's god: its own, or for the god that remains, the one its room does not take.
+  if (role?.resolution.kind === 'pairMember' || role?.resolution.kind === 'pairRemainder') {
+    const taken =
+      rewardOwner.kind === 'incomingReward'
+        ? takenPairRole(catalog, offer, occurrenceOrder(assembly, rewardOwner))
+        : undefined;
+    if (role.resolution.kind === 'pairMember' || taken !== undefined)
+      return Object.freeze({
+        kind: 'pickup' as const,
+        gameName: resolveAcquisitionRole(
+          catalog.rewards,
+          offer,
+          role.key,
+          'roomRewardPickup',
+          taken,
+        ).acquisition.gameName,
+      });
   }
   return Object.freeze({ kind: 'offer' as const, offer });
 }
@@ -574,6 +608,18 @@ export function spawnedLootForProjectEvaluationAssembly(
     ).find((entry) => entry.address.entryKey === reference.entryKey);
     return capability === undefined ? undefined : derivedOffer(capability);
   };
+  /** The ranked pickup of a row's choice placed first, when it is another row: the one taken. */
+  const takenSibling = (row: RoomActionRow): RoomActionReference | undefined => {
+    if (row.choiceGroup === undefined) return undefined;
+    const taken = liveRows
+      .filter((candidate) => candidate.choiceGroup === row.choiceGroup && candidate.rank !== null)
+      .reduce<RoomActionRow | undefined>(
+        (first, candidate) =>
+          first === undefined || candidate.rank! < first.rank! ? candidate : first,
+        undefined,
+      );
+    return taken === undefined || taken.key === row.key ? undefined : taken.reference;
+  };
   const fromRow = (
     row: RoomActionRow,
     source: SpawnedLootSource,
@@ -598,12 +644,14 @@ export function spawnedLootForProjectEvaluationAssembly(
             row.reference,
             rowOffer(room, row.reference) ?? rowDerivedOffer(row.reference),
           );
+    const destroyedBy = takenSibling(row);
     return frozen({
       owner: row.owner,
       ...(reward === undefined ? {} : { reward }),
       reference: row.reference,
       source: frozen(source),
       participation: row.participation,
+      ...(destroyedBy === undefined ? {} : { destroyedBy }),
       placement:
         row.rank !== null
           ? frozen({ kind: 'placed' as const, action, rank: row.rank })

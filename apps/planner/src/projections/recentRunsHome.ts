@@ -446,7 +446,7 @@ function rewardOfferLabel(catalog: Catalog, offer: ResolvedRewardOffer): string 
   if (offer.payload === undefined) return type;
   return offer.payload.kind === 'BoonSource'
     ? `${type} · ${rewardLabel(catalog, offer.payload.source)}`
-    : `${type} · ${rewardLabel(catalog, offer.payload.chosenSource)} / ${rewardLabel(catalog, offer.payload.spurnedSource)}`;
+    : `${type} · ${rewardLabel(catalog, offer.payload.gods[0])} / ${rewardLabel(catalog, offer.payload.gods[1])}`;
 }
 
 /** The value an applied command chose, by its catalog name, when it names one. */

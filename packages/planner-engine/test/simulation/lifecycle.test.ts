@@ -1168,8 +1168,7 @@ describe('single-room lifecycle execution', () => {
             rewardType: 'Devotion',
             payload: {
               kind: 'DevotionPair',
-              chosenSource: 'ApolloUpgrade',
-              spurnedSource: 'ZeusUpgrade',
+              gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
             },
           },
         },
@@ -1177,23 +1176,19 @@ describe('single-room lifecycle execution', () => {
     );
     const roles = fragment.events.filter((event) => event.kind === 'producerRoleAdvanced');
 
+    // With no gate taking one god, the point before combat advances both entry roles.
     expect(roles).toEqual([
-      expect.objectContaining({
-        role: 'chosenSource',
-        lifecyclePoint: 'beforeCombat',
-      }),
-      expect.objectContaining({
-        role: 'spurnedSource',
-        lifecyclePoint: 'afterCombat',
-      }),
+      expect.objectContaining({ role: 'lootA', lifecyclePoint: 'beforeCombat' }),
+      expect.objectContaining({ role: 'lootB', lifecyclePoint: 'beforeCombat' }),
+      expect.objectContaining({ role: 'remainingGod', lifecyclePoint: 'afterCombat' }),
     ]);
-    expect(fragment.events.indexOf(roles[0]!)).toBeLessThan(
+    expect(fragment.events.indexOf(roles[1]!)).toBeLessThan(
       fragment.events.findIndex((event) => event.kind === 'encounterStarted'),
     );
-    expect(fragment.events.indexOf(roles[1]!)).toBeGreaterThan(
+    expect(fragment.events.indexOf(roles[2]!)).toBeGreaterThan(
       fragment.events.findIndex((event) => event.kind === 'encounterCompleted'),
     );
-    expect(fragment.events.indexOf(roles[1]!)).toBeLessThan(
+    expect(fragment.events.indexOf(roles[2]!)).toBeLessThan(
       fragment.events.findIndex((event) => event.kind === 'outgoingGenerationCheckpoint'),
     );
   });

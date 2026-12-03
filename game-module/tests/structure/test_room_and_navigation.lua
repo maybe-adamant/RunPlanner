@@ -233,6 +233,37 @@ function TestRoomNavigationStructure.testDoorsProveOrderTargetsRewardsAndTermina
     lu.assertTrue(doors.prove(item, native))
 end
 
+-- A Trial door's room carries its pair in stored order as the game's LootAName
+-- and LootBName; its proof accepts the pair in either order.
+function TestRoomNavigationStructure.testTrialDoorSteersItsPairInStoredOrderAndProvesItAsASet()
+    local reward = { rewardType = "Devotion", producerLifecycleKey = "RoomReward", gods = { "ZeusUpgrade", "HeraUpgrade" } }
+    local plan = {
+        selectedOccurrenceIds = { "source", "trial" },
+        occurrencesById = {
+            source = { id = "source", doors = { kind = "batch", owner = "batch", targets = {
+                { exitKey = "exit1", index = 1, room = { id = "trial", biomeKey = "O", gameName = "O_Devotion01" },
+                    zagreusContractPresent = false, reward = reward },
+            } } },
+            trial = { id = "trial", gameName = "O_Devotion01", overview = { encounterPhases = {}, requiredObjects = {} } },
+        },
+    }
+    local room = assert(doors.plannedRoom(plan, 2, { RoomData = {} }))
+    lu.assertEquals(room.Encounter.LootAName, "ZeusUpgrade")
+    lu.assertEquals(room.Encounter.LootBName, "HeraUpgrade")
+    lu.assertNil(room.ForceLootName)
+    local source = plan.occurrencesById.source
+    local function native(a, b)
+        return { { Room = { GenusName = "O_Devotion01", ChosenRewardType = "Devotion",
+            Encounter = { LootAName = a, LootBName = b } } } }
+    end
+    lu.assertTrue(doors.prove(source, native("ZeusUpgrade", "HeraUpgrade"), plan.occurrencesById))
+    lu.assertTrue(doors.prove(source, native("HeraUpgrade", "ZeusUpgrade"), plan.occurrencesById))
+    local proved, mismatch = doors.prove(source, native("HeraUpgrade", "AresUpgrade"), plan.occurrencesById)
+    lu.assertNil(proved)
+    lu.assertEquals(mismatch, { kind = "rewardSource", index = 1, expected = { "ZeusUpgrade", "HeraUpgrade" },
+        observed = { "HeraUpgrade", "AresUpgrade" } })
+end
+
 function TestRoomNavigationStructure.testNavigationProvesTheCompleteAdditionalDoorSet()
     local item = occurrence()
     local expected = item.overview.additional[1]

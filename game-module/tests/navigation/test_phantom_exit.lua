@@ -268,6 +268,28 @@ function TestPhantomExit.testConformanceChecksTheRecordedRoomAndReward()
     lu.assertEquals(wrongSource.expected, "ZeusUpgrade")
 end
 
+-- A Trial's pair is unordered: the return door offers the planned two gods in either order.
+function TestPhantomExit.testReturnDoorTrialComparesItsPairAsASet()
+    local phantom = {
+        placeholderRoomGameName = "N_Combat01",
+        reward = { rewardType = "Devotion", storeKey = "HubRewards", gods = { "ZeusUpgrade", "HeraUpgrade" } },
+    }
+    local occurrence = { gameName = "N_MiniBoss01", overview = { phantomExit = phantom } }
+    local returnDoor = { ObjectId = 9, Name = "EphyraExitDoorReturn", Room = { Name = "N_Hub" } }
+    local function prove(offered)
+        local nativeRoom = { Name = "N_MiniBoss01", ExitDoorRooms = { [9] = "N_Combat01" }, OfferedRewards = { [9] = offered } }
+        local scope = assert(ephyra.scope({}, occurrence, nativeRoom, { RoomData = {} }))
+        return ephyra.prove(scope, { returnDoor })
+    end
+    lu.assertTrue(prove({ Type = "Devotion", LootAName = "ZeusUpgrade", LootBName = "HeraUpgrade" }))
+    lu.assertTrue(prove({ Type = "Devotion", LootAName = "HeraUpgrade", LootBName = "ZeusUpgrade" }))
+    local _, wrong = prove({ Type = "Devotion", LootAName = "HeraUpgrade", LootBName = "AresUpgrade" })
+    lu.assertEquals(wrong, {
+        kind = "ephyraReturnDoorRewardSource", doorId = 9,
+        expected = { "ZeusUpgrade", "HeraUpgrade" }, observed = { "HeraUpgrade", "AresUpgrade" },
+    })
+end
+
 function TestPhantomExit.testDesynchronizedUnlockLeavesTheReturnDoorNative()
     local main = {
         id = "mini", gameName = "N_MiniBoss01", biomeKey = "N",
@@ -294,6 +316,26 @@ function TestPhantomExit.testDesynchronizedUnlockLeavesTheReturnDoorNative()
 
     lu.assertNil(returnDoor.ChooseRoomArgs)
     lu.assertEquals(chosen.Name, "N_Wrong")
+end
+
+
+-- A Trial room's native setup draws its own pair; steering replaces it with the
+-- planned pair in stored order and leaves ForceLootName native.
+function TestPhantomExit.testTrialSetupSteersThePairInStoredOrder()
+    local main = { id = "mini", gameName = "N_MiniBoss01", biomeKey = "N", doors = { kind = "terminal" } }
+    local trial = {
+        id = "trial", gameName = "N_Combat01", biomeKey = "N",
+        overview = { incomingReward = { rewardType = "Devotion", producerLifecycleKey = "RoomReward",
+            gods = { "ZeusUpgrade", "HeraUpgrade" } } },
+    }
+    local plan = { selectedOccurrenceIds = { "mini", "trial" }, occurrencesById = { mini = main, trial = trial } }
+    local callbacks = attached(plan, "mini", "N_MiniBoss01")
+    local nativeRoom = { Name = "N_Combat01", __runPlannerExecutionRoomId = "trial" }
+    callbacks.SetupRoomReward(nil, {}, function(_, room)
+        room.Encounter = { LootAName = "AresUpgrade", LootBName = "ApolloUpgrade" }
+    end, {}, nativeRoom, {}, {})
+    lu.assertEquals(nativeRoom.Encounter, { LootAName = "ZeusUpgrade", LootBName = "HeraUpgrade" })
+    lu.assertNil(nativeRoom.ForceLootName)
 end
 
 return TestPhantomExit

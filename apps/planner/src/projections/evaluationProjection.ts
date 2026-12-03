@@ -226,6 +226,9 @@ export const findingCopy = {
   traitOfferMissing: {
     title: 'Choose a trait offer',
   },
+  traitOfferGiverChanged: {
+    title: 'This offer is from the other god',
+  },
   rerolledScreenMissing: {
     title: 'Choose what this reroll showed',
   },

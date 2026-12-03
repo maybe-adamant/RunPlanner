@@ -2,6 +2,7 @@ import { roomOpensRewardWheels, roomRunsCages } from '../../../encounters/model'
 import {
   settleRewardSpawn,
   spawnDueHermesDeliveries,
+  spawnIncomingRewardAtEntry,
 } from '../offer-lifecycle/spawned-trait-offers';
 import { hermesShrineWithoutObject } from '../../../../authored-project/room-layout';
 import { routePurgingPool, routeRoomShop } from '../../../../authored-project/route-profile';
@@ -100,7 +101,8 @@ export interface RoomEntryEffects {
 
 /**
  * The entry effects on the reached state that no Overview product decides:
- * map reset, the Fields cages' spawn, a forced Chaos spark and the delivery flush.
+ * map reset, the Fields cages' spawn, a Trial's two gods' spawn, a forced Chaos spark and the
+ * delivery flush.
  */
 export function applyRoomEntryEffects(
   catalog: Catalog,
@@ -146,6 +148,11 @@ export function applyRoomEntryEffects(
       });
     }
   }
+  // A reward taken before combat (a Trial's two gods) spawns on entry.
+  if (room !== undefined)
+    next = mapReached(next, (branch) =>
+      spawnIncomingRewardAtEntry(catalog, room, branch, event.sequence),
+    );
   if (room !== undefined) {
     const declaration = catalog.rooms.byKey[room.gameName];
     const chaosDeclaration = declaration?.additionalExits.find(

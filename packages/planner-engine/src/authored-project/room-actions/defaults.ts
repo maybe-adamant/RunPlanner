@@ -119,7 +119,11 @@ function sortedCohort(
   return frozen(result);
 }
 
-/** Add the exact required cohort at deterministic lifecycle defaults, retaining authored order. */
+/**
+ * Add the exact required cohort at deterministic lifecycle defaults, retaining
+ * authored order. Pickups of one choice (a Trial's two gods) are the owner's
+ * to pick: a cohort holding more than one of them places none of them.
+ */
 export function scheduleRequiredRoomActions(options: {
   readonly catalog: Catalog;
   readonly domain: RoomActionDomain;
@@ -134,11 +138,18 @@ export function scheduleRequiredRoomActions(options: {
   const contributionOrdinal = new Map(
     activeActions.map((action, index) => [roomActionKey(action.reference), index]),
   );
-  const cohort = activeActions.filter(
+  const requested = activeActions.filter(
     (action) =>
       (action.participation === 'required' || options.participation === 'any') &&
       options.requiredKeys.has(roomActionKey(action.reference)) &&
       !authoredKeys.has(roomActionKey(action.reference)),
+  );
+  const choices = new Map<string, number>();
+  for (const action of requested)
+    if (action.choiceGroup !== undefined)
+      choices.set(action.choiceGroup, (choices.get(action.choiceGroup) ?? 0) + 1);
+  const cohort = requested.filter(
+    (action) => action.choiceGroup === undefined || choices.get(action.choiceGroup) === 1,
   );
   if (cohort.length === 0) return options.order;
   const result = [...options.order];

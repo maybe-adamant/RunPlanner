@@ -192,7 +192,7 @@ describe('draftProject', () => {
       const spec: DraftSpec = { ...underworld.spec, resourceRoomChance: 40 };
       const atBoss = (project: ProjectDocument) =>
         project.route.resourcePlacements.Pickaxe?.occurrenceId.endsWith(':boss') === true;
-      const drafted = installed(withFlags({ forcedToolPoints: { F: ['Pickaxe'] } }), spec, 16);
+      const drafted = installed(withFlags({ forcedToolPoints: { F: ['Pickaxe'] } }), spec, 49);
       expect(atBoss(drafted)).toBe(true);
       expect(simulateProjectAssembly(catalog, drafted).evaluation.findings).toEqual([]);
       const unflagged = applyProjectCommand(drafted, catalog, {
@@ -203,7 +203,7 @@ describe('draftProject', () => {
       expect(
         simulateProjectAssembly(catalog, unflagged).evaluation.findings.map(({ code }) => code),
       ).toEqual(['resourcePlacementUnavailable']);
-      const plain = installed(planned('Underworld', 1), spec, 16);
+      const plain = installed(planned('Underworld', 1), spec, 49);
       expect(plain.route.resourcePlacements.Pickaxe).toBeNull();
       expect(simulateProjectAssembly(catalog, plain).evaluation.findings).toEqual([]);
     });

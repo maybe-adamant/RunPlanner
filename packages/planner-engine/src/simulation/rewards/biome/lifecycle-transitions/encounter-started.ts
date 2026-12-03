@@ -16,7 +16,10 @@ import type { RewardBranchState } from '../../branch-primitives';
 import { ownerRegion } from '../../../finding-regions';
 import type { FigLeafPhaseCandidateSupport } from '../../model';
 import type { LifecycleFinding } from './types';
-import { spawnIncomingRewardAtEncounterStart } from '../offer-lifecycle/spawned-trait-offers';
+import {
+  discardUntakenPairLoot,
+  spawnIncomingRewardAtEncounterStart,
+} from '../offer-lifecycle/spawned-trait-offers';
 
 export interface EncounterStartedTransition {
   readonly branch: RewardBranchState | undefined;
@@ -35,16 +38,21 @@ export function applyEncounterStartedTransition(
   room: CanonicalAuthoredRoom | undefined,
   branch: RewardBranchState | undefined,
 ): EncounterStartedTransition {
-  // The reward is spawned before this encounter's own start effect (Fig Leaf).
+  // The reward is spawned before this encounter's own start effect (Fig Leaf); a
+  // Trial's god not taken is destroyed as its fight starts.
   let next =
     room === undefined || branch === undefined
       ? branch
-      : spawnIncomingRewardAtEncounterStart(
+      : discardUntakenPairLoot(
           catalog,
           room,
-          event.encounterKey,
-          branch,
-          event.sequence,
+          spawnIncomingRewardAtEncounterStart(
+            catalog,
+            room,
+            event.encounterKey,
+            branch,
+            event.sequence,
+          ),
         );
   const findings: LifecycleFinding[] = [];
   const figLeafCandidates: {

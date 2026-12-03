@@ -12,12 +12,12 @@ export function pickerRowIcon(
   const payload = offer.payload;
   if (payload === undefined || step === 'type') return rewardIcon(offer.rewardType);
   if (payload.kind === 'BoonSource') return rewardIcon(payload.source);
-  return rewardIcon(step === 'spurned' ? payload.spurnedSource : payload.chosenSource);
+  return rewardIcon(step === 'secondGod' ? payload.gods[1] : payload.gods[0]);
 }
 
 /**
  * What picking a value at a reward picker's step does: commits the offer, or continues with a
- * Boon's god or a Trial's chosen then spurned god. `shopItem` resolves a Shop item at acquisition.
+ * Boon's god or a Trial's two gods in the order picked. `shopItem` resolves a Shop item at acquisition.
  */
 export function rewardPickerNext(
   step: RewardPickerStep,
@@ -31,11 +31,11 @@ export function rewardPickerNext(
       if (shopItem?.resolvesAtAcquisition(value) === true)
         return { kind: 'commit', offer: Object.freeze({ rewardType: value.rewardType }) };
       if (value.payload === undefined) return { kind: 'commit', offer: value };
-      return { kind: 'advance', step: value.payload.kind === 'BoonSource' ? 'source' : 'chosen' };
+      return { kind: 'advance', step: value.payload.kind === 'BoonSource' ? 'source' : 'firstGod' };
     case 'source':
-    case 'spurned':
+    case 'secondGod':
       return { kind: 'commit', offer: value };
-    case 'chosen':
-      return { kind: 'advance', step: 'spurned' };
+    case 'firstGod':
+      return { kind: 'advance', step: 'secondGod' };
   }
 }

@@ -4727,8 +4727,9 @@
         "surface/oShipWheelPickupBeforeDeferredEndEffects"
       ],
       "rows": {
-        "interactIncomingReward:beforeCombat:chosenSource": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:spurnedSource | remove",
-        "interactIncomingReward:afterCombat:spurnedSource": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | remove"
+        "interactIncomingReward:beforeCombat:lootA": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:remainingGod | remove",
+        "interactIncomingReward:afterCombat:remainingGod": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | remove",
+        "interactIncomingReward:beforeCombat:lootB": "#- optional | insert - | insert blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | insert blocked 1,2: window after interactIncomingReward:beforeCombat:lootA"
       }
     },
     {
@@ -4738,9 +4739,10 @@
         "checkpoint/surface-no-hermes-shrine-delivery"
       ],
       "rows": {
-        "interactIncomingReward:beforeCombat:chosenSource": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:spurnedSource | move blocked 2: window after interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft] | remove",
-        "interactIncomingReward:afterCombat:spurnedSource": "#2 required | scope room | move 2 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | remove",
-        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft]": "#3 required | scope room | move 1 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | unplace"
+        "interactIncomingReward:beforeCombat:lootA": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:remainingGod | move blocked 2: window after interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft] | remove",
+        "interactIncomingReward:afterCombat:remainingGod": "#2 required | scope room | move 2 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | remove",
+        "interactAcquisitionEntry:hermesShrineDelivery:hermesShrineDelivery:[Surface,O,surface-o-combat07,initial:secondLeft]": "#3 required | scope room | move 1 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | unplace",
+        "interactIncomingReward:beforeCombat:lootB": "#- optional | insert - | insert blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | insert blocked 1,2,3: window after interactIncomingReward:beforeCombat:lootA"
       }
     }
   ],
@@ -6435,11 +6437,12 @@
     {
       "entries": ["checkpoint/underworld-f-trait-order-checks"],
       "rows": {
-        "interactIncomingReward:beforeCombat:chosenSource": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:spurnedSource | move blocked 2: window after purchaseStygianWellOffer:initial:secondRight | move blocked 3: window after purchaseStygianWellOffer:travelDealRefill | move blocked 4: window after purchaseStygianWellOffer:initial:secondLeft | remove",
-        "interactIncomingReward:afterCombat:spurnedSource": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | move blocked 2: window after purchaseStygianWellOffer:initial:secondRight | move blocked 3: window after purchaseStygianWellOffer:travelDealRefill | move blocked 4: window after purchaseStygianWellOffer:initial:secondLeft | remove",
-        "purchaseStygianWellOffer:initial:secondRight": "#3 optional | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | move blocked 1: requiredFirst interactIncomingReward:afterCombat:spurnedSource | move blocked 3,4: purchaseStygianWellOffer:travelDealRefill afterAction purchaseStygianWellOffer:initial:secondRight",
-        "purchaseStygianWellOffer:travelDealRefill": "#4 optional | move 4 | move blocked 0: afterAction purchaseStygianWellOffer:initial:secondRight, requiredFirst interactIncomingReward:beforeCombat:chosenSource | move blocked 1: afterAction purchaseStygianWellOffer:initial:secondRight, requiredFirst interactIncomingReward:afterCombat:spurnedSource | move blocked 2: afterAction purchaseStygianWellOffer:initial:secondRight",
-        "purchaseStygianWellOffer:initial:secondLeft": "#5 optional | move 2,3 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | move blocked 1: requiredFirst interactIncomingReward:afterCombat:spurnedSource"
+        "interactIncomingReward:beforeCombat:lootA": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:remainingGod | move blocked 2: window after purchaseStygianWellOffer:initial:secondRight | move blocked 3: window after purchaseStygianWellOffer:travelDealRefill | move blocked 4: window after purchaseStygianWellOffer:initial:secondLeft | remove",
+        "interactIncomingReward:afterCombat:remainingGod": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | move blocked 2: window after purchaseStygianWellOffer:initial:secondRight | move blocked 3: window after purchaseStygianWellOffer:travelDealRefill | move blocked 4: window after purchaseStygianWellOffer:initial:secondLeft | remove",
+        "purchaseStygianWellOffer:initial:secondRight": "#3 optional | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | move blocked 1: requiredFirst interactIncomingReward:afterCombat:remainingGod | move blocked 3,4: purchaseStygianWellOffer:travelDealRefill afterAction purchaseStygianWellOffer:initial:secondRight",
+        "purchaseStygianWellOffer:travelDealRefill": "#4 optional | move 4 | move blocked 0: afterAction purchaseStygianWellOffer:initial:secondRight, requiredFirst interactIncomingReward:beforeCombat:lootA | move blocked 1: afterAction purchaseStygianWellOffer:initial:secondRight, requiredFirst interactIncomingReward:afterCombat:remainingGod | move blocked 2: afterAction purchaseStygianWellOffer:initial:secondRight",
+        "purchaseStygianWellOffer:initial:secondLeft": "#5 optional | move 2,3 | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | move blocked 1: requiredFirst interactIncomingReward:afterCombat:remainingGod",
+        "interactIncomingReward:beforeCombat:lootB": "#- optional | insert - | insert blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | insert blocked 1,2,3,4,5: window after interactIncomingReward:beforeCombat:lootA"
       }
     }
   ],
@@ -6651,8 +6654,9 @@
     {
       "entries": ["checkpoint/surface-p-steady-growth-shrine-frontier"],
       "rows": {
-        "interactIncomingReward:beforeCombat:chosenSource": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:spurnedSource | remove",
-        "interactIncomingReward:afterCombat:spurnedSource": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:chosenSource | remove"
+        "interactIncomingReward:beforeCombat:lootA": "#1 required | scope phase | move - | move blocked 1: window after interactIncomingReward:afterCombat:remainingGod | remove",
+        "interactIncomingReward:afterCombat:remainingGod": "#2 required | scope room | move - | move blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | remove",
+        "interactIncomingReward:beforeCombat:lootB": "#- optional | insert - | insert blocked 0: requiredFirst interactIncomingReward:beforeCombat:lootA | insert blocked 1,2: window after interactIncomingReward:beforeCombat:lootA"
       }
     }
   ],

@@ -21,7 +21,7 @@ interface WorkspaceRewardControlBase {
     readonly rewardType: string;
   };
   /** Direct payload authoring for a declaration-fixed type whose payload remains unresolved. */
-  readonly authoringStartStep?: Exclude<RewardPickerStep, 'type' | 'spurned'>;
+  readonly authoringStartStep?: Exclude<RewardPickerStep, 'type' | 'secondGod'>;
   /** Transient factual type seed for that unresolved payload; never persisted independently. */
   readonly authoringSeed?: ResolvedRewardOffer;
   readonly marker: WorkspaceMarker;

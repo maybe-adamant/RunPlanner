@@ -658,10 +658,4 @@ describe('the persisted Artificer of a Sea Star copy or a Hermes delivery', () =
       /its pickup cannot take Artificer/,
     );
   });
-
-  it('still loads a plan saved at the revision before', () => {
-    const project = shipRoomSeaStarShrineProject();
-    const saved = { ...JSON.parse(encodeProjectDocument(project)), schemaRevision: 1 };
-    expect(parseProjectDocument(JSON.stringify(saved), catalog)).toEqual(project);
-  });
 });

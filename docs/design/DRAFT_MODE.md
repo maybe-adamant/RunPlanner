@@ -179,6 +179,10 @@ room as the route declares it, route overlays included.
   later biome keeps the wanted weight, and a god room that comes up early still
   takes the trait. Hub board doors are authored at the due weight, since their
   visits come later.
+- **Trials of the Gods.** A Trial's room takes either of its two gods, so its
+  door weighs as the god steering weighs more; in the room the draft takes
+  that god's entry pickup, a draw breaking a tie, and authors its screen as
+  for any boon.
 - **One god boon door per exit.** Once another door of the exit holds a god
   boon (a boon reward, Mystery boon or Devotion trial), such rewards on this
   door are strongly damped, since every shown door draws from the bag whether

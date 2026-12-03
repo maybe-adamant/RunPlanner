@@ -356,6 +356,8 @@ export interface LivePickup {
   readonly source: SpawnedLootSource;
   readonly reward?: SpawnedLootReward;
   readonly participation: RoomActionParticipation;
+  /** One of required pickups the room takes exactly one of: the owner picks which. */
+  readonly choiceGroup?: string;
   /**
    * Its collect row is ranked: the plan takes it at that row, after which it
    * is no longer live. An optional pickup without one is left in the room
@@ -2294,6 +2296,11 @@ function buildLiveRoom(
     const { item } = spawn;
     if (gap < spawn.gap) return undefined;
     if (item.placement.kind === 'placed' && item.placement.rank - 1 < gap) return undefined;
+    // Loot the game destroys as a row settles lies there no longer after it.
+    const destroyedAt =
+      item.destroyedBy === undefined ? undefined : rowByKey.get(roomActionKey(item.destroyedBy));
+    if (destroyedAt !== undefined && destroyedAt.rank !== null && destroyedAt.rank - 1 < gap)
+      return undefined;
     const key = roomActionKey(item.reference);
     const row = rowByKey.get(key);
     const verbs: LiveVerb[] = [];
@@ -2354,6 +2361,7 @@ function buildLiveRoom(
       source: item.source,
       ...(item.reward === undefined ? {} : { reward: item.reward }),
       participation: item.participation,
+      ...(row?.choiceGroup === undefined ? {} : { choiceGroup: row.choiceGroup }),
       ...(item.placement.kind === 'placed' ? { placed: true as const } : {}),
       ...(deadline === undefined ? {} : { deadline }),
       ...(lastIndex === undefined ? {} : { lastIndex }),

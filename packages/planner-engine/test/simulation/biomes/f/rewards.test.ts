@@ -869,8 +869,7 @@ function devotionProject(): ProjectDocument {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'ApolloUpgrade',
-          spurnedSource: 'PoseidonUpgrade',
+          gods: ['ApolloUpgrade', 'PoseidonUpgrade'] as const,
         },
       },
     },
@@ -913,7 +912,7 @@ function devotionProject(): ProjectDocument {
   });
   project = applyProjectCommand(project, catalog, {
     kind: 'ReplaceTraitOffer',
-    trait: createTraitOfferAddress(createIncomingRewardAddress(biome, devotion), 'chosenSource'),
+    trait: createTraitOfferAddress(createIncomingRewardAddress(biome, devotion), 'lootA'),
     value: {
       kind: 'traits',
       giverKey: 'Apollo',
@@ -927,7 +926,7 @@ function devotionProject(): ProjectDocument {
   });
   project = applyProjectCommand(project, catalog, {
     kind: 'ReplaceTraitOffer',
-    trait: createTraitOfferAddress(createIncomingRewardAddress(biome, devotion), 'spurnedSource'),
+    trait: createTraitOfferAddress(createIncomingRewardAddress(biome, devotion), 'remainingGod'),
     value: {
       kind: 'traits',
       giverKey: 'Poseidon',
@@ -1512,24 +1511,24 @@ describe('F reward-history simulation', () => {
     expect(acquisitions).toEqual([
       expect.objectContaining({
         acquisition: expect.objectContaining({
-          role: 'chosenSource',
+          role: 'lootA',
           lifecyclePoint: 'beforeCombat',
           acquisition: { kind: 'loot', gameName: 'ApolloUpgrade' },
         }),
         settlement: expect.objectContaining({
           site: expect.objectContaining({ pointKey: 'beforeCombat' }),
-          entry: expect.objectContaining({ entryKey: 'chosenSource' }),
+          entry: expect.objectContaining({ entryKey: 'lootA' }),
         }),
       }),
       expect.objectContaining({
         acquisition: expect.objectContaining({
-          role: 'spurnedSource',
+          role: 'remainingGod',
           lifecyclePoint: 'afterCombat',
           acquisition: { kind: 'loot', gameName: 'PoseidonUpgrade' },
         }),
         settlement: expect.objectContaining({
           site: expect.objectContaining({ pointKey: 'afterCombat' }),
-          entry: expect.objectContaining({ entryKey: 'spurnedSource' }),
+          entry: expect.objectContaining({ entryKey: 'remainingGod' }),
         }),
       }),
     ]);
@@ -1537,8 +1536,8 @@ describe('F reward-history simulation', () => {
     const traitTraces = result.selectedTraitOffers.filter(
       (trace) => semanticAddressKey(trace.address.owner) === semanticAddressKey(origin),
     );
-    const chosen = traitTraces.find((trace) => trace.acquisitionRole === 'chosenSource');
-    const spurned = traitTraces.find((trace) => trace.acquisitionRole === 'spurnedSource');
+    const chosen = traitTraces.find((trace) => trace.acquisitionRole === 'lootA');
+    const spurned = traitTraces.find((trace) => trace.acquisitionRole === 'remainingGod');
     if (chosen === undefined || spurned === undefined) {
       throw new Error('Devotion fixture lost its trait-role traces');
     }
@@ -1554,12 +1553,12 @@ describe('F reward-history simulation', () => {
     });
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceAcquisitionDisposition',
-      acquisition: createAcquisitionRoleAddress(origin, 'chosenSource'),
+      acquisition: createAcquisitionRoleAddress(origin, 'lootA'),
       value: { kind: 'timePiece' },
     });
     project = applyProjectCommand(project, catalog, {
       kind: 'ReplaceAcquisitionDisposition',
-      acquisition: createAcquisitionRoleAddress(origin, 'spurnedSource'),
+      acquisition: createAcquisitionRoleAddress(origin, 'remainingGod'),
       value: { kind: 'timePiece' },
     });
     const result = evaluate(project).rewards;

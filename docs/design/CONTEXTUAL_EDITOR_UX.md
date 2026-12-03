@@ -346,8 +346,9 @@ Opening the control starts one transient interaction:
 
 1. selecting a payload-free reward commits immediately;
 2. selecting Boon advances within the same popover to one God picker;
-3. selecting Devotion advances to the chosen-God picker and then the
-   spurned-God picker;
+3. selecting Devotion advances to a first-God picker and then a second-God
+   picker paired with the god just picked; the door keeps the two gods in the
+   order picked, and neither is chosen or spurned there;
 4. the complete `ResolvedRewardOffer` is committed only when every required
    payload value exists;
 5. cancelling leaves the authored reward unchanged.
@@ -367,6 +368,15 @@ For Devotion, first-source presentation is derived from complete pairs:
 The final replacement is one semantic command and one undo entry. Editing only
 an existing payload may open directly at the relevant source step while still
 committing one complete replacement.
+
+Inside the Trial room the pick is the engine's: collecting either entry
+pickup takes that god, and each row names its own god. Changing the pick is
+the ordinary delete of the taken Collect row, after which both gods are
+offered again; a screen kept for the god that remained then carries its
+finding. A pick's marks never reach back in time: the entry pickups' spawn
+carries none, the taken god's Collect row carries the whole heart, and the god
+that remains carries the broken heart from its after-combat spawn onward,
+wherever it shows. Before a pick nothing is marked.
 
 The closed control occupies one row; its popover may use more space without
 expanding every room card.

@@ -256,8 +256,7 @@ describe('stale room actions in edit settlement', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair',
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
+        gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
       },
     } as const;
     /** The reward pickups the live product offers to place in the room, in item order. */
@@ -347,8 +346,8 @@ describe('stale room actions in edit settlement', () => {
       // Devotion's placed pickups go with it when a Boon replaces it.
       let placed = toDevotion.assembly.project;
       for (const [index, [producerPoint, acquisitionRole]] of [
-        ['beforeCombat', 'chosenSource'],
-        ['afterCombat', 'spurnedSource'],
+        ['beforeCombat', 'lootA'],
+        ['afterCombat', 'remainingGod'],
       ].entries()) {
         const reference = {
           kind: 'interactIncomingReward',
@@ -367,8 +366,8 @@ describe('stale room actions in edit settlement', () => {
         });
       }
       expect(order(placed, boonRoom)).toEqual([
-        pickup('beforeCombat', 'chosenSource'),
-        pickup('afterCombat', 'spurnedSource'),
+        pickup('beforeCombat', 'lootA'),
+        pickup('afterCombat', 'remainingGod'),
       ]);
       const toBoon = settle(placed, {
         kind: 'ReplaceIncomingReward',

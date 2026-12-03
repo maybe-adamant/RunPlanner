@@ -1,6 +1,6 @@
 import type { Catalog } from '../../catalog-schema';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
-import { pickupEffectForOffer, resolveAcquisitionRole } from '../../reward-kernel/history';
+import { pickupEffectForOffer, roleStaticAcquisition } from '../../reward-kernel/history';
 
 /**
  * Every authored reward owns an explicit disposition for every declared
@@ -49,12 +49,7 @@ export function hexActivationRoles(
   return Object.freeze(
     declaration.acquisitionRoles.values
       .filter((role) => {
-        const gameName = resolveAcquisitionRole(
-          catalog.rewards,
-          offer,
-          role.key,
-          'roomRewardPickup',
-        ).acquisition.gameName;
+        const gameName = roleStaticAcquisition(catalog.rewards, offer, role.key).gameName;
         return (
           gameName === 'SpellDrop' ||
           catalog.rewards.acquisitions.byKey[gameName]?.pathPointGrant !== undefined

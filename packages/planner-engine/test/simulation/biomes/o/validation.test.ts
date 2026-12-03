@@ -930,8 +930,7 @@ describe('selected O validation', () => {
         rewardType: 'Devotion',
         payload: {
           kind: 'DevotionPair',
-          chosenSource: 'AresUpgrade',
-          spurnedSource: 'HephaestusUpgrade',
+          gods: ['AresUpgrade', 'HephaestusUpgrade'] as const,
         },
       },
     });
@@ -1074,8 +1073,8 @@ describe('selected O validation', () => {
     const selected = baseO.rewards.selectedTraitOffers.filter(
       (trace) => semanticAddressKey(trace.address.owner) === semanticAddressKey(owner),
     );
-    const chosen = selected.find((trace) => trace.acquisitionRole === 'chosenSource');
-    const spurned = selected.find((trace) => trace.acquisitionRole === 'spurnedSource');
+    const chosen = selected.find((trace) => trace.acquisitionRole === 'lootA');
+    const spurned = selected.find((trace) => trace.acquisitionRole === 'remainingGod');
     if (chosen === undefined || spurned === undefined || chosen.offer.kind !== 'traits') {
       throw new Error('Devotion capability fixture lost its legal trait roles');
     }
@@ -1083,8 +1082,8 @@ describe('selected O validation', () => {
     if (first === undefined || second === undefined || third === undefined) {
       throw new Error('Devotion chosen offer lost its complete options');
     }
-    const chosenAddress = createTraitOfferAddress(owner, 'chosenSource');
-    const spurnedAddress = createTraitOfferAddress(owner, 'spurnedSource');
+    const chosenAddress = createTraitOfferAddress(owner, 'lootA');
+    const spurnedAddress = createTraitOfferAddress(owner, 'remainingGod');
     const project = applyProjectCommand(base, catalog, {
       kind: 'ReplaceTraitOffer',
       trait: chosenAddress,

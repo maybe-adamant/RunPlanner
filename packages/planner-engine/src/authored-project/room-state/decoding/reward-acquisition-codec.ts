@@ -34,7 +34,7 @@ import {
 import {
   traitScreenFallsBackToGold,
   traitOfferSupportsShortScreen,
-  traitGiverForAcquisitionRole,
+  possibleTraitGiversForAcquisitionRole,
   normalizeAuthoredChaosTraitOffer,
   createUnresolvedLevelResolutions,
   TRAIT_OPTION_KEYS,
@@ -82,28 +82,27 @@ export function decodePayload(
     }
     return Object.freeze({ kind: 'BoonSource', source });
   }
-  expectExactKeys(payload, ['kind', 'chosenSource', 'spurnedSource'], path);
+  expectExactKeys(payload, ['kind', 'gods'], path);
   if (expectString(payload.kind, `${path}.kind`) !== 'DevotionPair') {
     failProjectDocument(`${path}.kind`, 'expected DevotionPair');
   }
-  const chosenSource = expectString(payload.chosenSource, `${path}.chosenSource`);
-  const spurnedSource = expectString(payload.spurnedSource, `${path}.spurnedSource`);
-  if (chosenSource === spurnedSource) {
-    failProjectDocument(path, 'chosenSource and spurnedSource must be distinct');
+  const gods = expectArray(payload.gods, `${path}.gods`);
+  if (gods.length !== 2) failProjectDocument(`${path}.gods`, 'must name two gods');
+  const first = expectString(gods[0], `${path}.gods[0]`);
+  const second = expectString(gods[1], `${path}.gods[1]`);
+  if (first === second) {
+    failProjectDocument(`${path}.gods`, 'must name two distinct gods');
   }
   const valueDomain = catalog.rewards.payloadDomains.byKey[domain.valueDomain];
   if (valueDomain?.kind !== 'oneOf') {
     failProjectDocument(path, `invalid value domain ${domain.valueDomain}`);
   }
-  for (const [field, source] of [
-    ['chosenSource', chosenSource],
-    ['spurnedSource', spurnedSource],
-  ] as const) {
+  for (const [index, source] of [first, second].entries()) {
     if (!valueDomain.values.includes(source)) {
-      failProjectDocument(`${path}.${field}`, `${source} is not in ${valueDomain.key}`);
+      failProjectDocument(`${path}.gods[${index}]`, `${source} is not in ${valueDomain.key}`);
     }
   }
-  return Object.freeze({ kind: 'DevotionPair', chosenSource, spurnedSource });
+  return Object.freeze({ kind: 'DevotionPair', gods: Object.freeze([first, second] as const) });
 }
 
 export function decodeResolvedRewardOffer(
@@ -125,16 +124,17 @@ export function decodeResolvedRewardOffer(
   });
 }
 
+/** Each trait-bearing role and the providers its screen may hold (either pair god for a remainder). */
 function expectedTraitRoles(
   catalog: Catalog,
   offer: ResolvedRewardOffer,
-): Readonly<Record<string, string>> {
+): Readonly<Record<string, readonly string[]>> {
   const declaration = catalog.rewards.rewardTypes.byKey[offer.rewardType];
   if (declaration === undefined) return {};
-  const result: Record<string, string> = {};
+  const result: Record<string, readonly string[]> = {};
   for (const role of declaration.acquisitionRoles.values) {
-    const giverKey = traitGiverForAcquisitionRole(catalog, offer, role.key);
-    if (giverKey !== undefined) result[role.key] = giverKey;
+    const givers = possibleTraitGiversForAcquisitionRole(catalog, offer, role.key);
+    if (givers.length > 0) result[role.key] = givers;
   }
   return result;
 }
@@ -150,15 +150,16 @@ function decodeTraitOffers(
   const raw = expectRecord(value, path);
   expectExactKeys(raw, Object.keys(expected), path);
   const result: Record<string, AuthoredTraitOffer | null> = {};
-  for (const [roleKey, giverKey] of Object.entries(expected)) {
+  for (const [roleKey, givers] of Object.entries(expected)) {
     const rolePath = `${path}.${roleKey}`;
     if (raw[roleKey] === null) {
       result[roleKey] = null;
       continue;
     }
     const record = expectRecord(raw[roleKey], rolePath);
-    if (expectString(record.giverKey, `${rolePath}.giverKey`) !== giverKey)
-      failProjectDocument(`${rolePath}.giverKey`, `expected ${giverKey}`);
+    const giverKey = expectString(record.giverKey, `${rolePath}.giverKey`);
+    if (!givers.includes(giverKey))
+      failProjectDocument(`${rolePath}.giverKey`, `expected ${givers.join(' or ')}`);
     const giver = catalog.traitGivers.byKey[giverKey];
     if (giver === undefined) failProjectDocument(rolePath, `unknown giver ${giverKey}`);
     const kind = expectString(record.kind, `${rolePath}.kind`);

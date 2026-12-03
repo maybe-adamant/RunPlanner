@@ -109,6 +109,15 @@ steers its stock and expects no object. A Chaos gate always publishes its stored
 Zagreus Contract exit has none. Publication refuses an object or gate left
 without one, which only a room carrying a finding can reach.
 
+A reward names its god as `source`. A Trial names its pair as `gods`, in its
+stored order, which the module writes as the game's `LootAName` and
+`LootBName`; where the game draws the pair itself, such as an Ephyra return
+door, the module compares it as a set. The Trial room's Overview carries
+`takenGod`, the god of its pair the plan takes on entry, read from its
+Timeline, and absent while the plan takes none. The module never forces the
+pick: the god the plan leaves keeps its native screen, and once the game
+records the god taken, a different one is the run's mismatch.
+
 Fields door targets carry cage rewards even when unpicked. Cage,
 optional-reward and Nemesis points are entered-room facts published only for
 selected Fields occurrences, each slot's stored point: drawn on first reach,
@@ -243,14 +252,19 @@ none. The plan carries no art: the module keeps its own
 qualifiers carry every other detail the planner
 knows: the inventory slot, a Well or Pool roll, a switch's outcome, a made
 pickup's origin, its place in the room (a cage, an optional reward, a wheel or
-wheel offer, a door, a door's cage, a Hub slot), the Trial side, Boosted
+wheel offer, a door, a door's cage, a Hub slot), Boosted
 quality, a Mystery Boon's hidden god, the Phial trait, the keepsake (each by
 its key alone), an
 action's result (a reroll's draw, the Artificer's or a Twist's result) and a
-door choice's `rewards`. Every goldify row, and only a goldify row, names as
-`pickupName` the native pickup the walk saw the Time Piece destroy; the row
-joins that pickup's `goldify` acquisition, which the module completes when the
-Time Piece destroys the pickup.
+door choice's `rewards`. A goldify row names its subject like any other row;
+it joins that pickup's `goldify` acquisition, which the module completes when
+the Time Piece destroys the pickup.
+
+A Trial shows its two entry pickups, each naming its own god, in the pair's
+stored order where the Timeline places the one it takes; they share one
+`choiceGroup`, which marks rows the player takes one of. The god the plan
+leaves joins no transaction. The after-combat pickup is a row of its own,
+naming the god that remains.
 
 The Artificer is two rows, transform the original with its result and then
 collect the result. A trait, Chaos or Pom level screen rerolled k times has k
@@ -265,7 +279,7 @@ delivery origin. Every room that takes a door ends its guide with that
 choice, keyed `chooseExit` and told with go, when the door shows a reward or
 preview art. Its
 `rewards` are the subjects the door's preview draws: its room reward, a
-Trial's chosen then spurned god, a forced drop or a Fields door's cages; none
+Trial's two gods in their stored order, a forced drop or a Fields door's cages; none
 where the preview shows a Story mark without a reward, an arrow, a Clockwork
 countdown, or nothing in game. A door the game draws nothing on (Q_Intro's
 single door, a hidden or stand-in door, an Enshrouded door with nothing drawn)
@@ -324,8 +338,9 @@ product tells a first entry from a return; the module never infers it from
 room names.
 
 A row clears once the game's state shows its action done, read from the
-outcome it leaves and never from the order of contacts: a row with a
-transaction owner when that transaction completes; a Shrine purchase or rush on
+outcome it leaves and never from the order of contacts: every row of a
+choice group once the game records the Trial's god taken, whichever it is;
+a row with a transaction owner when that transaction completes; a Shrine purchase or rush on
 the Shrine's native progress; a door, cage, wheel-offer or Hub board reroll
 when pressed; a Well or Pool reroll on the room's spent rerolls; a screen
 reroll once its screen has been rerolled `roll - 1` times; the required
@@ -559,8 +574,8 @@ screens):
   fences.
 - **Native order.** An after-combat reward spawns before its encounter's end
   effects, which re-roll spawned loot, so its edge to Steady Growth or the
-  Transcendent Embryo is not published; nor is Devotion's spurned boon after the
-  chosen one that starts its trial.
+  Transcendent Embryo is not published; nor is a Trial's remaining god after the
+  entry pickup that starts its trial.
 - **Classification.** A published edge joins two transactions of the room. An
   endpoint without one is a room action the game performs or skips natively, an
   untransacted fence, the unranked Travel Deal refill Well purchase, or an owner
@@ -643,6 +658,7 @@ The conformance surface is bounded to:
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Room entered                  | occurrence/room identity, published Overview content, the planned reroll pool, and any obligation due at `roomEntered`                                                                    |
 | Semantic Timeline transaction | the exact published transaction bound to the native action when it is an explicit obligation; acquisition handles instead express steering and local DAG readiness                        |
+| Trial pick                    | the god the game records as taken on entry is the published `takenGod`                                                                                                                    |
 | Exits ready                   | complete exit count, physical types, target room identities, reward identities, and obligations due at outgoing generation                                                                |
 | Room exit                     | obligations due at `exitUsable` and `roomExit`, the full tracked trait set, and the planner-published named conformance facts that changed in this occurrence, Hex node identity included |
 | Hub departure                 | the full tracked trait set published in `hub.departures` for that completed-visit count, on every departure                                                                               |

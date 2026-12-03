@@ -1099,16 +1099,6 @@ describe('workspace inspector destinations', () => {
     }
   });
 
-  it('publishes distinct Chosen God and Spurned God role labels for Devotion traits', () => {
-    const workspace = project(loadSurfaceNOPQProject());
-    const labels = new Set(
-      [...workspace.interactions.traitOffers.values()].map(
-        (interaction) => interaction.acquisitionRoleLabel,
-      ),
-    );
-    expect([...labels]).toEqual(expect.arrayContaining(['Chosen God', 'Spurned God']));
-  });
-
   it('binds exact frontier and ordinary nested focus, a coarse fallback to the default rail stop and biome settings to the entry room', () => {
     const empty = project(emptyProject('Underworld', 1));
     const emptyF = biome(empty, 'F');

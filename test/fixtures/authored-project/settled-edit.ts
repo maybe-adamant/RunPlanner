@@ -78,6 +78,32 @@ function occurrenceOfAddress(
 }
 
 /**
+ * Places the first required pickup of a choice live at the walk's frontier in
+ * the room (a Trial's first god), as its live verb places it; undefined when
+ * none is live.
+ */
+function takeTestChoice(
+  assembly: ReturnType<typeof evaluate>,
+  room: OccurrenceAddress,
+): ReturnType<typeof evaluate> | undefined {
+  const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, room, 'placements');
+  if (live === undefined) return undefined;
+  for (const item of live.gaps[live.frontier]?.items ?? []) {
+    if (item.kind !== 'pickup' || item.choiceGroup === undefined) continue;
+    if (item.participation !== 'required') continue;
+    const command = item.verbs.find(
+      (verb) => verb.standing !== true && verb.commands?.[0] !== undefined,
+    )?.commands?.[0];
+    if (command === undefined) continue;
+    const settled = settleProjectEdit({ catalog, before: assembly, command, evaluate });
+    if (settled.fault !== undefined)
+      throw new Error(`taking a test choice faulted at ${settled.fault.key}`);
+    return settled.assembly;
+  }
+  return undefined;
+}
+
+/**
  * Collects every required item the plan leaves on the ground, as an owner
  * playing forward would: while the plan has a room's required placement
  * finding, Collect all required runs in the first such room that still
@@ -102,7 +128,14 @@ export function collectTestRequiredItems(project: ProjectDocument): ProjectDocum
     if (collected.fault !== undefined)
       throw new Error(`Collect all required faulted at ${collected.fault.key}`);
     if (collected.commands.length === 0) {
-      settled.add(semanticAddressKey(room));
+      // Collection leaves a choice to its owner (a Trial's god): the test takes the first.
+      const chosen = takeTestChoice(collected.assembly, room);
+      if (chosen === undefined) {
+        settled.add(semanticAddressKey(room));
+        continue;
+      }
+      settled.clear();
+      assembly = chosen;
       continue;
     }
     settled.clear();

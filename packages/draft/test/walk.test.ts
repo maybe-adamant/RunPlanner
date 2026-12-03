@@ -12,6 +12,7 @@ import {
   createRoomFeatureAddress,
   createShopOfferAddress,
   createRouteAddress,
+  occurrenceTrialPick,
   type AuthoredTraitOfferTraits,
   type ProjectCommand,
   type ProjectDocument,
@@ -33,6 +34,7 @@ import { draftReport } from '../src/report';
 import { draftNpcHosts, draftNpcWindowOpen } from '../src/npc-windows';
 import { startDraftWalk } from './support/draft-walk';
 import { draftBasket } from './support/draft-basket';
+import { underworld } from './support/generator-specs';
 import {
   loadUnderworldFGHICheckpoint,
   loadUnderworldWorldShopTravelDealCheckpoint,
@@ -319,7 +321,7 @@ describe('draft Tartarus Goal steering', () => {
       rackKeepsakeKeys: [null, null, null],
     };
     // A seed whose Tartarus offers the Preboss beside a combat door and takes the combat.
-    const result = draftProject(catalog, practice, spec, 8);
+    const result = draftProject(catalog, practice, spec, 10);
     if (result.kind !== 'drafted') throw new Error(`draft ${result.kind}`);
     const biome = result.project.route.biomes.find((b) => b.biomeKey === 'I')!;
     const roomOf = (occurrenceId: string) =>
@@ -894,7 +896,7 @@ describe('draft trait drops', () => {
       rackKeepsakeKeys: [null, null, null],
       resourceRoomChance: 0,
     };
-    const walk = startDraftWalk(base, spec, 3);
+    const walk = startDraftWalk(base, spec, 5);
     expect(walk.runBiome(0, 600), walk.failure).toBe(true);
     const occurrences = walk.project.route.biomes[0]!.topology!.occurrences;
     const pickedUp = occurrences.flatMap((occurrence) => {
@@ -913,7 +915,7 @@ describe('draft trait drops', () => {
     // Each boon is the room's reward; its drops follow it in spawn order.
     expect(pickedUp).toEqual([
       [
-        'F_Combat07',
+        'F_Combat11',
         'interactIncomingReward',
         'smallGold',
         'tinyGold1',
@@ -922,7 +924,7 @@ describe('draft trait drops', () => {
         'minorHeal2',
         'bones',
       ],
-      ['F_Combat14', 'interactIncomingReward', 'quickBuckGold'],
+      ['F_Combat15', 'interactIncomingReward', 'quickBuckGold'],
     ]);
     const biome = createBiomeAddress('Underworld', 'F');
     const leftBehind = occurrences.flatMap(
@@ -938,6 +940,38 @@ describe('draft trait drops', () => {
         (pickup) => pickup.source.kind === 'generated' && pickup.source.family.kind === 'trait',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('a Trial of the Gods', () => {
+  it('takes the god whose basket trait is queued, though the pair names it second', () => {
+    const spec: DraftSpec = {
+      ...underworld.spec,
+      basketByGiver: draftBasket(['ZeusWeaponBoon', 'ZeusSpecialBoon', 'ZeusCastBoon']),
+    };
+    const walk = startDraftWalk(underworld.base, spec, 4);
+    expect(walk.runBiome(0, 600), walk.failure).toBe(true);
+    const topology = walk.project.route.biomes[0]!.topology!;
+    const trial = topology.occurrences.find(
+      (occurrence) =>
+        'reward' in occurrence.state && occurrence.state.reward?.offer.rewardType === 'Devotion',
+    )!;
+    const reward = 'reward' in trial.state ? trial.state.reward! : undefined;
+    expect(reward?.offer.payload).toEqual({
+      kind: 'DevotionPair',
+      gods: ['ApolloUpgrade', 'ZeusUpgrade'],
+    });
+    expect(
+      occurrenceTrialPick(catalog, createBiomeAddress('Underworld', 'F'), topology, trial)?.chosen,
+    ).toEqual({ acquisitionRole: 'lootB', god: 'ZeusUpgrade' });
+    // The taken god's screen is authored; the destroyed loot's stays unopened.
+    const givers = Object.fromEntries(
+      Object.entries(reward!.traitOffersByAcquisitionRole).map(([role, offer]) => [
+        role,
+        offer?.giverKey ?? null,
+      ]),
+    );
+    expect(givers).toEqual({ lootA: null, lootB: 'Zeus', remainingGod: 'Apollo' });
   });
 });
 

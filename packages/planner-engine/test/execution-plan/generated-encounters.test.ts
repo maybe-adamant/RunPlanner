@@ -280,8 +280,7 @@ describe('generated customization publication', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         },
       },

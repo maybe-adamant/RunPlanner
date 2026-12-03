@@ -1,3 +1,4 @@
+import { pairMemberRoles, takenPairRole } from './pair-pick';
 import {
   isCombatBearingEncounterPhaseKind,
   type Catalog,
@@ -116,6 +117,12 @@ export interface RoomActionContribution {
   readonly dependencies: readonly RoomActionDependency[];
   /** What created an acquisition-entry pickup; absent for every other action. */
   readonly sourceFamily?: AcquisitionEntrySourceFamily;
+  /**
+   * Required pickups of which the room takes exactly one (a Trial's two
+   * gods): none is placed on the owner's behalf, and once one is placed the
+   * others are optional.
+   */
+  readonly choiceGroup?: string;
 }
 
 export interface RoomActionDomain {
@@ -134,6 +141,38 @@ export interface RoomActionDomain {
 
 function frozen<T>(value: T): T {
   return Object.freeze(value);
+}
+
+/** The choice group of a pair reward's member pickups. */
+export const PAIR_CHOICE_GROUP = 'pairMember';
+
+/**
+ * A pair reward's member pickups form one choice: each is required while
+ * none is placed; once the Timeline takes one, the others are optional, their
+ * deadline still the fight their taken sibling starts.
+ */
+function pairChoiceContributions(
+  catalog: Catalog,
+  offer: import('../../reward-kernel/model').ResolvedRewardOffer | undefined,
+  order: readonly RoomActionReference[],
+  actions: readonly RoomActionContribution[],
+): RoomActionContribution[] {
+  const members = pairMemberRoles(catalog, offer);
+  if (members.length === 0) return [...actions];
+  const taken = takenPairRole(catalog, offer, order);
+  return actions.map((action) =>
+    action.reference.kind === 'interactIncomingReward' &&
+    members.includes(action.reference.acquisitionRole)
+      ? frozen({
+          ...action,
+          choiceGroup: PAIR_CHOICE_GROUP,
+          participation:
+            taken === undefined || taken === action.reference.acquisitionRole
+              ? action.participation
+              : ('optional' as const),
+        })
+      : action,
+  );
 }
 
 function actionOwner(
@@ -1038,14 +1077,20 @@ export function assembleRoomActionDomain(options: {
       ...(options.entryActive === undefined ? {} : { entryActive: options.entryActive }),
     },
   );
-  const rewardType = roomIncomingRewardOffer(options.biome, options.topology, options.occurrence, {
-    ...(options.incomingRewardOffer === undefined
-      ? {}
-      : { incomingRewardOffer: options.incomingRewardOffer }),
-    ...(options.incomingRewardState === undefined
-      ? {}
-      : { incomingRewardState: options.incomingRewardState }),
-  })?.rewardType;
+  const incomingOffer = roomIncomingRewardOffer(
+    options.biome,
+    options.topology,
+    options.occurrence,
+    {
+      ...(options.incomingRewardOffer === undefined
+        ? {}
+        : { incomingRewardOffer: options.incomingRewardOffer }),
+      ...(options.incomingRewardState === undefined
+        ? {}
+        : { incomingRewardState: options.incomingRewardState }),
+    },
+  );
+  const rewardType = incomingOffer?.rewardType;
   const eventGraph = assembleRoomEventGraph({
     catalog: options.catalog,
     declaration,
@@ -1071,6 +1116,12 @@ export function assembleRoomActionDomain(options: {
       reference,
       options.incomingRewardState ?? undefined,
     ),
+  );
+  actions = pairChoiceContributions(
+    options.catalog,
+    incomingOffer,
+    options.occurrence.roomActions.order,
+    actions,
   );
   const sourceRewards = new Map(
     authoredAcquisitionSources(

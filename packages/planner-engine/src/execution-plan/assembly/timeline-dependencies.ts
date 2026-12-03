@@ -180,13 +180,13 @@ function nativelyOrdered(
   ) {
     return rows.get(semanticAddressKey(owner))?.contact.kind === 'afterCombat';
   }
-  // Devotion's spurned boon resolves after the trial that the chosen pick starts.
+  // A reward's pickup taken before combat starts the fight its later pickups follow:
+  // a Trial's remaining god resolves after the trial its taken god starts.
   return (
     owner.kind === 'acquisitionRole' &&
     afterOwner.kind === 'acquisitionRole' &&
-    owner.acquisitionRole === 'spurnedSource' &&
-    afterOwner.acquisitionRole === 'chosenSource' &&
-    semanticAddressKey(owner.owner) === semanticAddressKey(afterOwner.owner)
+    semanticAddressKey(owner.owner) === semanticAddressKey(afterOwner.owner) &&
+    rows.get(semanticAddressKey(afterOwner))?.contact.kind === 'beforeCombat'
   );
 }
 

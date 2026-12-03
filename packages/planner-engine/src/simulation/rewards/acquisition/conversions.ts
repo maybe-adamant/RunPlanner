@@ -8,7 +8,7 @@ import type { Catalog } from '../../../catalog-schema';
 import {
   applyOfferProjection,
   consumeCountedOffer,
-  resolveAcquisitionRole,
+  roleStaticAcquisition,
   type ConcreteAcquisitionEvent,
 } from '../../../reward-kernel';
 import { consumeArtificerUse } from '../../arcana-fear';
@@ -75,14 +75,15 @@ export function assessSeaStarDuplication(
   resolution: AcquisitionSettlementRole,
   resolvedAcquisition?: ConcreteAcquisitionEvent,
 ): AcquisitionConversionAssessment {
-  const resolved =
-    resolvedAcquisition ??
-    resolveAcquisitionRole(
+  // Only the role's static pickup facts are read; a Trial's remaining god shares its pair's.
+  const resolved = resolvedAcquisition ?? {
+    acquisition: roleStaticAcquisition(
       catalog.rewards,
       source.offer,
       resolution.role,
-      resolution.lifecyclePoint,
-    );
+      source.takenPairRole,
+    ),
+  };
   const role = pickupRoleStatic(
     catalog,
     source.properties,
@@ -124,9 +125,9 @@ export function assessTimePieceConversion(
   lifecyclePoint: ProducerLifecyclePointKey,
   resolvedAcquisition?: ConcreteAcquisitionEvent,
 ): AcquisitionConversionAssessment {
-  const acquisition =
-    resolvedAcquisition ??
-    resolveAcquisitionRole(catalog.rewards, source.offer, role, lifecyclePoint);
+  const acquisition = resolvedAcquisition ?? {
+    acquisition: roleStaticAcquisition(catalog.rewards, source.offer, role, source.takenPairRole),
+  };
   const roleStatic = pickupRoleStatic(
     catalog,
     source.properties,
@@ -159,12 +160,14 @@ export function assessArtificerConversion(
   source: AcquisitionSource,
   resolution: AcquisitionSettlementRole,
 ): AcquisitionConversionAssessment {
-  const acquisition = resolveAcquisitionRole(
-    catalog.rewards,
-    source.offer,
-    resolution.role,
-    resolution.lifecyclePoint,
-  );
+  const acquisition = {
+    acquisition: roleStaticAcquisition(
+      catalog.rewards,
+      source.offer,
+      resolution.role,
+      source.takenPairRole,
+    ),
+  };
   const role = pickupRoleStatic(
     catalog,
     source.properties,

@@ -165,13 +165,12 @@ function seaStarSupplyChainProject(): ProjectDocument {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair',
-        chosenSource: 'AresUpgrade',
-        spurnedSource: 'PoseidonUpgrade',
+        gods: ['AresUpgrade', 'PoseidonUpgrade'] as const,
       },
     },
   });
   project = repairReached(project);
-  const spurned = createTraitOfferAddress(devotion, 'spurnedSource');
+  const spurned = createTraitOfferAddress(devotion, 'remainingGod');
   const draft = createPreparedProjectCandidateSession(
     catalog,
     simulateProjectAssembly(catalog, project),

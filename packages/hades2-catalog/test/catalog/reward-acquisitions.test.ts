@@ -605,20 +605,16 @@ describe('reward compiler acquisition, reward-type, and store normalizers', () =
         offerProjection: 'devotionSpacing',
         acquisitionRoles: [
           {
-            key: 'chosenSource',
-            resolution: {
-              kind: 'payloadSource',
-              acquisitionKind: 'loot',
-              field: 'chosenSource',
-            },
+            key: 'lootA',
+            resolution: { kind: 'pairMember', acquisitionKind: 'loot', index: 0 },
           },
           {
-            key: 'spurnedSource',
-            resolution: {
-              kind: 'payloadSource',
-              acquisitionKind: 'loot',
-              field: 'spurnedSource',
-            },
+            key: 'lootB',
+            resolution: { kind: 'pairMember', acquisitionKind: 'loot', index: 1 },
+          },
+          {
+            key: 'remainingGod',
+            resolution: { kind: 'pairRemainder', acquisitionKind: 'loot', of: ['lootA', 'lootB'] },
           },
         ],
       },

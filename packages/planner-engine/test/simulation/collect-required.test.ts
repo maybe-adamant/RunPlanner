@@ -124,7 +124,11 @@ function withoutRows(
   );
 }
 
-/** The keys of the rows the walk reached in the room, read from the live product. */
+/**
+ * The keys of the rows the walk reached in the room, read from the live
+ * product; required ones leave out a choice's pickup (a Trial's god taken),
+ * which the owner picks and collection never places.
+ */
 function rowsOf(
   assembly: ProjectEvaluationAssembly,
   room: OccurrenceAddress,
@@ -135,7 +139,12 @@ function rowsOf(
   for (const gap of live?.gaps ?? [])
     for (const item of gap.items)
       for (const verb of item.verbs)
-        if (verb.standing === true && (!requiredOnly || verb.participation === 'required'))
+        if (
+          verb.standing === true &&
+          (!requiredOnly ||
+            (verb.participation === 'required' &&
+              (item.kind !== 'pickup' || item.choiceGroup === undefined)))
+        )
           keys.add(roomActionKey(verb.reference!));
   return keys;
 }

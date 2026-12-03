@@ -34,10 +34,11 @@ import { migrateProjectDocument as migrate100To101 } from '@planner/persistence/
 import { migrateProjectDocument as migrate101To102 } from '@planner/persistence/project-101-to-102.js';
 import { liftProjectDocument as lift102To103 } from '@planner/persistence/project-102-to-103.js';
 import { liftProjectDocument as lift103To104 } from '@planner/persistence/project-103-to-104.js';
+import { liftProjectDocument as lift104To105 } from '@planner/persistence/project-104-to-105.js';
 
-/** The schema 102 plan past both later lifts, as the current codec reads it. */
+/** The schema 102 plan past the later lifts, as the current codec reads it. */
 const migrate102To103 = (document: unknown): unknown =>
-  lift103To104(lift102To103(document)).document;
+  lift104To105(lift103To104(lift102To103(document))).document;
 
 type Encoded = {
   schemaVersion: number;

@@ -196,8 +196,7 @@ describe('O canonical materialization and lifecycle', () => {
             rewardType: 'Devotion',
             payload: {
               kind: 'DevotionPair',
-              chosenSource: 'ApolloUpgrade',
-              spurnedSource: 'ZeusUpgrade',
+              gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
             },
           },
           producerLifecycleKey: wheel.producerLifecycleKey,

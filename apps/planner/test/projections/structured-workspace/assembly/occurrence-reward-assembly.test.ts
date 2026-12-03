@@ -686,8 +686,7 @@ describe('structured workspace reward assembly', () => {
       rewardType: 'Devotion',
       payload: {
         kind: 'DevotionPair',
-        chosenSource: 'AresUpgrade',
-        spurnedSource: 'HephaestusUpgrade',
+        gods: ['AresUpgrade', 'HephaestusUpgrade'] as const,
       },
     });
     expect(devotion.roomLocal.control).toMatchObject({

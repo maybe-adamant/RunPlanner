@@ -987,11 +987,12 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
       return presented(catalog, 'reward', finding);
     case 'traitOfferMissing':
       return { kind: 'trait', message: 'Choose the generated trait offer.' };
+    case 'traitOfferGiverChanged':
+      return { kind: 'trait', message: "Choose this god's trait offer." };
     case 'rerolledScreenMissing':
       return presented(catalog, 'reward', finding);
     case 'rewardSourceUnavailable':
-      return typeof finding.evidence.chosenSource === 'string' &&
-        typeof finding.evidence.spurnedSource === 'string'
+      return Array.isArray(finding.evidence.gods)
         ? { kind: 'devotionPair', message: 'This Devotion pair is not supported here.' }
         : { kind: 'boonSource', message: 'This God cannot be offered at this point.' };
     case 'shopOfferUnavailable':

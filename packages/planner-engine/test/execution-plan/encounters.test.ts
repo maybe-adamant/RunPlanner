@@ -622,8 +622,7 @@ describe('resolved execution encounters', () => {
           rewardType: 'Devotion',
           payload: {
             kind: 'DevotionPair',
-            chosenSource: 'ApolloUpgrade',
-            spurnedSource: 'ZeusUpgrade',
+            gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
           },
         },
       });

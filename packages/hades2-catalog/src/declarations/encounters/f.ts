@@ -12,6 +12,7 @@ import type { RawEncounterDefinitionDeclaration, RawEncounterSetDeclaration } fr
 import {
   arachneCombatCocoonCount,
   arachneCombatCocoonRewardPoint,
+  devotionGate,
   arachneIncomingRewardExclusions,
   artemisEncounterKeys,
   introductionGate,
@@ -127,7 +128,7 @@ export const fEncounterDefinitions = [
   {
     key: 'OpeningGeneratedF',
     // Combat starts once its room reward is used (SpawnRoomReward WaitUntilPickup, BeginOpeningEncounter, EncounterData.lua:504-508).
-    script: { gate: { kind: 'useItemRole', role: 'self' } },
+    script: { gate: { kind: 'useItemRole', roles: ['self'] } },
     moneyStore: generatedMoneyStore,
     customization: [generatedEncounterChoices.OpeningGeneratedF],
     label: 'Opening combat',
@@ -189,8 +190,7 @@ export const fEncounterDefinitions = [
   },
   {
     key: 'DevotionTestF',
-    // StartDevotionTest starts combat after the god is chosen (EncounterData_Devotion.lua:52; EncounterLogic.lua:1729).
-    script: { gate: { kind: 'useItemRole', role: 'chosenSource' } },
+    script: { gate: devotionGate },
     moneyStore: devotionMoneyStore,
     customization: [generatedEncounterChoices.DevotionTestF],
     label: 'Devotion combat',

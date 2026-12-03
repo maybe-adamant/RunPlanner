@@ -203,6 +203,14 @@ export function openPendingTraitOffer(
   return withRoom(state, room, rest);
 }
 
+/** Removes a loot the game destroys unopened, such as a Trial's god not taken. */
+export function discardPendingTraitOffer(
+  state: SimulationState,
+  address: SemanticAddress,
+): SimulationState {
+  return openPendingTraitOffer(state, address);
+}
+
 /** Every loot left in a room disappears with it. */
 export function closePendingTraitOfferRoom(state: SimulationState, room: string): SimulationState {
   return state.pendingTraitOffers[room] === undefined ? state : withRoom(state, room, undefined);

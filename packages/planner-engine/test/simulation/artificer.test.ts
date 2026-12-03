@@ -979,8 +979,7 @@ describe('The Artificer', () => {
       rewardType: 'Devotion' as const,
       payload: {
         kind: 'DevotionPair' as const,
-        chosenSource: 'ApolloUpgrade',
-        spurnedSource: 'ZeusUpgrade',
+        gods: ['ApolloUpgrade', 'ZeusUpgrade'] as const,
       },
     };
     const reward = createUnresolvedAcquisitionRewardState(
@@ -1033,6 +1032,11 @@ describe('The Artificer', () => {
         pointKey: 'roomRewardPickup',
         entryKey: 'source',
         historySequence: 1,
+        // The taken god before combat, then the god that remains.
+        roleBindings: [
+          { role: 'lootA', lifecyclePoint: 'beforeCombat' },
+          { role: 'remainingGod', lifecyclePoint: 'afterCombat' },
+        ],
         source: {
           origin: entry,
           offer,
@@ -1040,8 +1044,11 @@ describe('The Artificer', () => {
           properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
           roomRewardForfeitEligible: true,
+          // The room takes Apollo, so Zeus is the god that remains.
+          takenPairRole: 'lootA',
           traitOffersByAcquisitionRole: {
-            chosenSource: {
+            lootB: null,
+            lootA: {
               kind: 'traits',
               giverKey: 'Apollo',
               options: [
@@ -1051,7 +1058,7 @@ describe('The Artificer', () => {
               ],
               selectedOptionKey: 'option1',
             },
-            spurnedSource: {
+            remainingGod: {
               kind: 'traits',
               giverKey: 'Zeus',
               options: [

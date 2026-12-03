@@ -20,7 +20,7 @@ function trialDomain() {
       const payload = value.payload;
       const sources =
         payload?.kind === 'DevotionPair'
-          ? [payload.chosenSource, payload.spurnedSource].filter((key) => key !== 'ZeusUpgrade')
+          ? [payload.gods[0], payload.gods[1]].filter((key) => key !== 'ZeusUpgrade')
           : [];
       const evaluation: ProjectCandidateEvaluation = {
         kind: 'incomingReward',
@@ -60,13 +60,13 @@ describe('reward picker projection', () => {
   it('names the chosen god only when that god is the one missing', () => {
     const selected = {
       rewardType: 'Devotion',
-      payload: { kind: 'DevotionPair', chosenSource: 'ZeusUpgrade', spurnedSource: 'HeraUpgrade' },
+      payload: { kind: 'DevotionPair', gods: ['ZeusUpgrade', 'HeraUpgrade'] as const },
     } as const;
-    const chosen = pickers.project(trialDomain(), 'chosen', selected);
+    const chosen = pickers.project(trialDomain(), 'firstGod', selected);
     expect(reasonsFor(chosen, 'Apollo')).toEqual(['Requires a boon from Apollo earlier this run.']);
     expect(reasonsFor(chosen, 'Zeus')).toEqual(['Requires a boon from a second god this run.']);
     // A specific pair names its own missing god.
-    expect(reasonsFor(pickers.project(trialDomain(), 'spurned', selected), 'Hera')).toEqual([
+    expect(reasonsFor(pickers.project(trialDomain(), 'secondGod', selected), 'Hera')).toEqual([
       'Requires a boon from Hera earlier this run.',
     ]);
   });

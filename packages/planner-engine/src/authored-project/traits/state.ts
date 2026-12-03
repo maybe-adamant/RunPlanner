@@ -6,6 +6,7 @@ import {
   createNormalDispositionByAcquisitionRole,
   createUnresolvedAnvilResults,
 } from '../acquisition/reward-state';
+import { possibleRoleAcquisitions, resolveAcquisitionRole } from '../../reward-kernel/history';
 import { levelResolutionEffectFor } from '../../reward-kernel/level-effects';
 import { traitMaxHealthRollProblem } from './max-health-roll';
 import type { LevelResolutionEffectSource } from '../../reward-kernel/level-effects';
@@ -626,27 +627,65 @@ export function traitGiverUsesOfferContext(
   );
 }
 
-/** Resolves the catalog-owned provider for one reward acquisition role. */
+/**
+ * Resolves the catalog-owned provider for one reward acquisition role. A
+ * pair's remainder role resolves only with `takenRole`, the pair-member role
+ * its room took.
+ */
 export function traitGiverForAcquisitionRole(
   catalog: Catalog,
   offer: ResolvedRewardOffer,
   acquisitionRole: string,
+  takenRole?: string,
 ): string | undefined {
   const declaration = catalog.rewards.rewardTypes.byKey[offer.rewardType];
-  const role = declaration?.acquisitionRoles.values.find(
-    (candidate) => candidate.key === acquisitionRole,
-  );
+  const role = declaration?.acquisitionRoles.byKey[acquisitionRole];
   if (declaration === undefined || role === undefined) return undefined;
   if (role.traitGiverKey !== undefined) return catalog.traitGivers.byKey[role.traitGiverKey]?.key;
-  let source: string | undefined;
-  if (role.resolution.kind === 'self') source = declaration.gameName;
-  else if (role.resolution.kind === 'fixed') source = role.resolution.acquisition.gameName;
-  else {
-    const value = offer.payload?.[role.resolution.field as keyof NonNullable<typeof offer.payload>];
-    if (typeof value === 'string') source = value;
+  if (role.resolution.kind === 'pairRemainder' && takenRole === undefined) return undefined;
+  let source: string;
+  try {
+    source = resolveAcquisitionRole(
+      catalog.rewards,
+      offer,
+      acquisitionRole,
+      'roomRewardPickup',
+      takenRole,
+    ).acquisition.gameName;
+  } catch {
+    return undefined;
   }
-  const key = source === undefined ? undefined : catalog.traitGiverByAcquisitionGameName[source];
+  return giverOfSource(catalog, source);
+}
+
+function giverOfSource(catalog: Catalog, source: string): string | undefined {
+  const key = catalog.traitGiverByAcquisitionGameName[source];
   return key === undefined ? undefined : catalog.traitGivers.byKey[key]?.key;
+}
+
+/**
+ * Every provider a role's screen can come from whatever its room takes: its
+ * one provider, or, for a pair's remainder role, either pair god's.
+ */
+export function possibleTraitGiversForAcquisitionRole(
+  catalog: Catalog,
+  offer: ResolvedRewardOffer,
+  acquisitionRole: string,
+): readonly string[] {
+  const role =
+    catalog.rewards.rewardTypes.byKey[offer.rewardType]?.acquisitionRoles.byKey[acquisitionRole];
+  if (role?.resolution.kind !== 'pairRemainder') {
+    const giver = traitGiverForAcquisitionRole(catalog, offer, acquisitionRole);
+    return giver === undefined ? [] : [giver];
+  }
+  return [
+    ...new Set(
+      possibleRoleAcquisitions(catalog.rewards, offer, acquisitionRole).flatMap(({ gameName }) => {
+        const giver = giverOfSource(catalog, gameName);
+        return giver === undefined ? [] : [giver];
+      }),
+    ),
+  ];
 }
 
 /**
@@ -663,7 +702,7 @@ export function createUnresolvedTraitOffers(
   return Object.freeze(
     Object.fromEntries(
       declaration.acquisitionRoles.values.flatMap((role) =>
-        traitGiverForAcquisitionRole(catalog, offer, role.key) === undefined
+        possibleTraitGiversForAcquisitionRole(catalog, offer, role.key).length === 0
           ? []
           : [[role.key, null] as const],
       ),

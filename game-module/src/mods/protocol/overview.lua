@@ -144,7 +144,7 @@ local function shop(value, label)
         local row, rowError = p.exact(
             valueRow,
             { "offerKey", "profileSlotIndex", "optionKey", "rewardType" },
-            { "transactionOwner", "source", "spurnedSource" },
+            { "transactionOwner", "source", "gods" },
             label .. ".offers[" .. index .. "]"
         )
         if not row then return nil, rowError end
@@ -165,11 +165,8 @@ local function shop(value, label)
             return p.fail(label .. " has invalid shop offer transaction owner")
         end
         if row.transactionOwner ~= nil then seenTransactionOwners[row.transactionOwner] = true end
-        for _, key in ipairs({ "source", "spurnedSource" }) do
-            if row[key] ~= nil and not p.str(row[key], label .. ".offers." .. key) then
-                return p.fail(label .. " has invalid shop offer")
-            end
-        end
+        local _, godsError = rewards.gods(row, label .. ".offers[" .. index .. "]")
+        if godsError then return nil, godsError end
     end
     return record
 end
@@ -194,17 +191,16 @@ local function phantomExit(value, label)
     end
     if record.reward == nil then return record end
     local reward, rewardError = p.exact(
-        record.reward, { "rewardType", "storeKey" }, { "source", "spurnedSource" }, label .. ".reward"
+        record.reward, { "rewardType", "storeKey" }, { "source", "gods" }, label .. ".reward"
     )
     if not reward then return nil, rewardError end
-    for _, key in ipairs({ "rewardType", "storeKey", "source", "spurnedSource" }) do
-        if reward[key] ~= nil and not p.str(reward[key], label .. ".reward." .. key) then
+    for _, key in ipairs({ "rewardType", "storeKey" }) do
+        if not p.str(reward[key], label .. ".reward." .. key) then
             return p.fail(label .. ".reward has invalid " .. key)
         end
     end
-    if reward.spurnedSource ~= nil and reward.source == nil then
-        return p.fail(label .. ".reward.spurnedSource requires source")
-    end
+    local _, godsError = rewards.gods(reward, label .. ".reward")
+    if godsError then return nil, godsError end
     return record
 end
 
@@ -741,7 +737,7 @@ function overview.decode(value, label)
         value,
         { "encounterPhases", "requiredObjects" },
         {
-            "incomingReward", "requiredReward", "unmodeledEncounterKeys",
+            "incomingReward", "takenGod", "requiredReward", "unmodeledEncounterKeys",
             "rewardWheels",
             "shop", "infernalContractPedestal", "phantomExit", "hermesShrine", "stygianWell",
             "purgingPool", "keepsakeRack", "challengeSwitch", "lockedExits",
@@ -793,6 +789,14 @@ function overview.decode(value, label)
     if record.incomingReward ~= nil then
         local _, rewardError = rewards.reward(record.incomingReward, label .. ".incomingReward")
         if rewardError then return nil, rewardError end
+    end
+    -- The taken god is one of the room's own Trial pair.
+    if record.takenGod ~= nil then
+        local gods = record.incomingReward and record.incomingReward.gods or {}
+        if not p.str(record.takenGod, label .. ".takenGod")
+            or (gods[1] ~= record.takenGod and gods[2] ~= record.takenGod) then
+            return p.fail(label .. ".takenGod must name one of its incoming reward's gods")
+        end
     end
     if record.requiredReward ~= nil then
         local _, dropError = overview.requiredRewardDrop(record.requiredReward, label .. ".requiredReward")

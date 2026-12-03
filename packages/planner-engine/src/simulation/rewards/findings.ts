@@ -94,9 +94,7 @@ export function offerEvidence(offer: ResolvedRewardOffer): FindingEvidence {
   return {
     rewardType: offer.rewardType,
     ...(payload?.kind === 'BoonSource' ? { source: payload.source } : {}),
-    ...(payload?.kind === 'DevotionPair'
-      ? { chosenSource: payload.chosenSource, spurnedSource: payload.spurnedSource }
-      : {}),
+    ...(payload?.kind === 'DevotionPair' ? { gods: [...payload.gods] } : {}),
   };
 }
 
