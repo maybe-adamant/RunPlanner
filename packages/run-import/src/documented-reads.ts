@@ -1,7 +1,7 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { RecordOccurrences } from './occurrences';
 import type { RecordView, RoomView } from './room-view';
-import type { RunRecordDoor, RunRecordSpell, RunRecordTraitScreen } from './run-record/model';
+import type { RunRecordDoor, RunRecordSpell } from './run-record/model';
 
 /**
  * An answerer read a record room outside its turn's room fence: an importer
@@ -19,10 +19,9 @@ export class RoomFenceViolation extends Error {
 
 /**
  * The record rooms a turn reads. A room is solved from its own facts and its
- * exit observation; beyond them a turn reads only the documented pairs, the
- * named earlier reads and the named look-aheads below, each for the need its
- * comment states. The room fence architecture test admits record access only
- * here and in the walk.
+ * exit observation; beyond them a turn reads only the documented pairs and
+ * the named earlier reads below, each for the need its comment states. The
+ * room fence architecture test admits record access only here and in the walk.
  */
 export class DocumentedReads {
   constructor(
@@ -120,18 +119,5 @@ export class DocumentedReads {
       .boardVisits(biomeKey)
       .filter((board) => board <= this.turn())
       .map((board) => this.view.room(board));
-  }
-
-  // Named look-aheads: provisional, pending the owner's decision. Each answers
-  // a question the engine asks before the later room is reached.
-
-  /**
-   * A Trial's trait screens, read when its door's reward is answered. The
-   * door's reward names which god is chosen, and the engine asks it at the
-   * source's door batch; the record shows the choice only as the Trial room's
-   * first screen.
-   */
-  trialScreens(enteredIndex: number): readonly RunRecordTraitScreen[] {
-    return this.view.room(enteredIndex).room.traitScreens;
   }
 }

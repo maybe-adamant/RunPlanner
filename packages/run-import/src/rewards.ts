@@ -1,15 +1,23 @@
 import {
   createBiomeAddress,
   createIncomingRewardAddress,
+  createOccurrenceAddress,
+  pairMemberRoles,
+  takenPairRole,
+  traitGiverForAcquisitionRole,
   type IncomingRewardAddress,
   type OccurrenceId,
   type ProjectCommand,
   type SemanticAddress,
 } from '@run-planner/engine/authored-project';
 import { offerGod, type ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
-import type { SemanticFinding } from '@run-planner/engine/simulation';
+import {
+  liveRoomForProjectEvaluationAssembly,
+  type SemanticFinding,
+} from '@run-planner/engine/simulation';
 import type { RunImportContext } from './import';
 import type { RunRecordDoor } from './run-record/model';
+import { placeLiveRoomAction } from './actions';
 import { authoredOccurrence } from './occurrences';
 import { placeBatchDoors, takenDoor } from './topology';
 import { recordedOffer } from './vocabulary';
@@ -37,27 +45,22 @@ const supported = (evaluation: { readonly kind: string }): boolean => {
 export function recordedRoomOffer(
   context: RunImportContext,
   occurrenceId: string,
-):
-  | { readonly offer: ResolvedRewardOffer; readonly roomIndex: number; readonly exact: boolean }
-  | undefined {
+): ResolvedRewardOffer | undefined {
   const index = context.occurrences.firstVisit(occurrenceId);
   if (index !== undefined) {
     const hubDoor = hubSlotDoor(context, occurrenceId, index);
-    if (hubDoor !== undefined) {
-      const offer = recordedOffer(context.catalog, hubDoor.reward);
-      return offer === undefined ? undefined : devotionByPick(context, offer, index);
-    }
+    if (hubDoor !== undefined) return recordedOffer(context.catalog, hubDoor.reward);
     // A room entered without collecting keeps the offer its door showed.
     const reward =
       index === context.turn() + 1
         ? context.turnRoom().exit?.reward
         : context.roomOf(index).room.reward;
-    const offer =
+    return (
       recordedOffer(context.catalog, reward) ??
       (index === 0
         ? undefined
-        : recordedOffer(context.catalog, takenDoor(context, index - 1)?.reward));
-    return offer === undefined ? undefined : devotionByPick(context, offer, index);
+        : recordedOffer(context.catalog, takenDoor(context, index - 1)?.reward))
+    );
   }
   const offered =
     context.occurrences.offeredDoor(occurrenceId) ?? sideRoomDoor(context, occurrenceId);
@@ -65,10 +68,7 @@ export function recordedRoomOffer(
   const door = context
     .roomOf(offered.roomIndex)
     .room.doors.find((candidate) => candidate.door === offered.door);
-  const offer = recordedOffer(context.catalog, door?.reward);
-  return offer === undefined
-    ? undefined
-    : devotionByPick(context, offer, undefined, offered.roomIndex);
+  return recordedOffer(context.catalog, door?.reward);
 }
 
 /**
@@ -120,41 +120,6 @@ function sideRoomDoor(
     }
   }
   return undefined;
-}
-
-/**
- * A Trial's door lists its two gods as LootA/LootB, not by choice; the god
- * whose screen opens first is chosen before the fight, the other spurned
- * (`StartDevotionTest`, EncounterLogic.lua:1695-1707). A Trial never entered
- * shows no screen, so its order is not saved.
- */
-function devotionByPick(
-  context: RunImportContext,
-  offer: ResolvedRewardOffer,
-  enteredIndex: number | undefined,
-  sourceIndex = (enteredIndex ?? 1) - 1,
-): { readonly offer: ResolvedRewardOffer; readonly roomIndex: number; readonly exact: boolean } {
-  const roomIndex = enteredIndex ?? sourceIndex;
-  if (offer.payload?.kind !== 'DevotionPair') return { offer, roomIndex, exact: true };
-  const [chosenSource, spurnedSource] = offer.payload.gods;
-  const first =
-    enteredIndex === undefined
-      ? undefined
-      : context.documented
-          .trialScreens(enteredIndex)
-          .find((screen) => screen.giver === chosenSource || screen.giver === spurnedSource)?.giver;
-  if (first === undefined) return { offer, roomIndex, exact: false };
-  return {
-    offer:
-      first === spurnedSource
-        ? {
-            ...offer,
-            payload: { kind: 'DevotionPair', gods: [spurnedSource, chosenSource] },
-          }
-        : offer,
-    roomIndex,
-    exact: true,
-  };
 }
 
 function rewardOf(context: RunImportContext, biomeKey: string, occurrenceId: string) {
@@ -211,15 +176,15 @@ function authorNewGodsFirst(
   for (const peer of peers) {
     if (rewardOf(context, origin.biomeKey, peer) !== null) continue;
     const recorded = recordedRoomOffer(context, peer);
-    const recordedGod = recorded === undefined ? undefined : offerGod(recorded.offer);
-    if (!recorded?.exact || recordedGod === undefined || gods.has(recordedGod)) continue;
+    const recordedGod = recorded === undefined ? undefined : offerGod(recorded);
+    if (recorded === undefined || recordedGod === undefined || gods.has(recordedGod)) continue;
     const reward = createIncomingRewardAddress(biome, peer);
     const evaluation = context
       .candidates()
-      .evaluate({ kind: 'incomingReward', reward, value: recorded.offer });
+      .evaluate({ kind: 'incomingReward', reward, value: recorded });
     if (
       supported(evaluation) &&
-      context.apply({ kind: 'ReplaceIncomingReward', reward, value: recorded.offer })
+      context.apply({ kind: 'ReplaceIncomingReward', reward, value: recorded })
     )
       gods.add(recordedGod);
   }
@@ -258,9 +223,8 @@ export function answerReward(context: RunImportContext, reason: SemanticFinding)
     return false;
   }
   if (origin.kind === 'incomingReward') {
-    const recorded = recordedRoomOffer(context, origin.occurrenceId);
-    if (recorded === undefined) return false;
-    const value = recorded.offer;
+    const value = recordedRoomOffer(context, origin.occurrenceId);
+    if (value === undefined) return false;
     // A later door's room may force the batch's store, so every door is placed first.
     placeBatchDoors(context, origin.occurrenceId);
     authorNewGodsFirst(context, origin, value);
@@ -268,20 +232,67 @@ export function answerReward(context: RunImportContext, reason: SemanticFinding)
       .candidates()
       .evaluate({ kind: 'incomingReward', reward: origin, value });
     const command: ProjectCommand = { kind: 'ReplaceIncomingReward', reward: origin, value };
-    if (supported(evaluation) && context.apply(command)) {
-      // Which of a never-entered Trial's gods would be chosen is not saved.
-      if (!recorded.exact)
-        context.note({
-          area: 'reward',
-          reason: 'assumption',
-          address: origin,
-          applied: command,
-          record: { roomIndex: recorded.roomIndex, visit: 0 },
-        });
-      return true;
-    }
+    if (supported(evaluation) && context.apply(command)) return true;
     context.refuse();
     return false;
   }
   return false;
+}
+
+/**
+ * A Trial's pick, read in its room's own turn: the god whose screen the room
+ * opens first is taken before the fight (`StartDevotionTest`,
+ * EncounterLogic.lua:1695-1707), so its entry pickup is collected by the
+ * engine's own verb. A record without that screen leaves the pick open.
+ */
+export function importTrialPick(context: RunImportContext): void {
+  const roomIndex = context.turn();
+  const occurrenceId = context.occurrences.occurrenceOf(roomIndex);
+  const biomeKey = context.occurrences.biomeOfRoom[roomIndex];
+  if (
+    biomeKey === undefined ||
+    context.occurrences.firstVisit(occurrenceId) !== roomIndex ||
+    !context.entered(occurrenceId)
+  )
+    return;
+  const occurrence = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
+  const reward =
+    occurrence !== undefined && 'reward' in occurrence.state ? occurrence.state.reward : null;
+  if (occurrence === undefined || reward === null) return;
+  const members = pairMemberRoles(context.catalog, reward.offer);
+  if (
+    members.length === 0 ||
+    takenPairRole(context.catalog, reward.offer, occurrence.roomActions.order) !== undefined
+  )
+    return;
+  const giverOf = (role: string) =>
+    traitGiverForAcquisitionRole(context.catalog, reward.offer, role);
+  const taken = context
+    .turnRoom()
+    .room.traitScreens.map(
+      (screen) => context.catalog.traitGiverByAcquisitionGameName[screen.giver],
+    )
+    .flatMap((giver) =>
+      members.filter((role) => giver !== undefined && giverOf(role) === giver),
+    )[0];
+  if (taken === undefined) return;
+  const live = liveRoomForProjectEvaluationAssembly(
+    context.catalog,
+    context.assembly(),
+    createOccurrenceAddress(
+      createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+      occurrenceId as OccurrenceId,
+    ),
+    'placements',
+  );
+  const pickup = live?.gaps
+    .flatMap((gap) => gap.items)
+    .find(
+      (item) =>
+        item.kind === 'pickup' &&
+        item.reference.kind === 'interactIncomingReward' &&
+        item.reference.acquisitionRole === taken,
+    );
+  if (pickup?.kind === 'pickup')
+    placeLiveRoomAction(context, biomeKey, occurrenceId, pickup.reference);
 }
