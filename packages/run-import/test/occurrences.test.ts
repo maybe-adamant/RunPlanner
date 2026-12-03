@@ -56,19 +56,62 @@ describe('record occurrences of an Ephyra Hub', () => {
     expect(occurrences.boardVisits('N')).toEqual([2, 6]);
   });
 
-  it("reads only through a board stay's exit at its turn, and the main room's stay at the main room's", () => {
+  it("reads only a board stay's own room at its turn, and the main room's stay at the main room's", () => {
     const occurrences = new RecordOccurrences(catalog, record);
     occurrences.bindEngineOccurrences(renamed());
     let turn = 2;
     const reads = new DocumentedReads(catalog, new RecordView(record), occurrences, () => turn);
     const visits = (occurrenceId: string) => reads.visits(occurrenceId).map((view) => view.index);
-    expect(visits('N-main')).toEqual([3]);
+    // The board reads its exit's name and reward from its own exit view, never the main room.
+    expect(visits('N-main')).toEqual([]);
     expect(visits('N-side')).toEqual([]);
+    expect(() => reads.room(3)).toThrow(RoomFenceViolation);
     expect(() => reads.room(4)).toThrow(RoomFenceViolation);
     turn = 3;
     expect(visits('N-main')).toEqual([3, 5]);
     expect(visits('N-side')).toEqual([4]);
     expect(() => reads.room(6)).toThrow(RoomFenceViolation);
+    // The side room reads only its own room.
+    turn = 4;
+    expect(visits('N-main')).toEqual([]);
+    expect(visits('N-side')).toEqual([4]);
+    expect(() => reads.room(3)).toThrow(RoomFenceViolation);
+    expect(() => reads.room(5)).toThrow(RoomFenceViolation);
+  });
+
+  it('reads a stay the record ends in through its last room', () => {
+    // Cut at the side room: its main room's return (r5) is the record's last room.
+    const cut = throughRoom(fixture('surface-1067'), 4);
+    expect(cut.rooms.length).toBe(6);
+    let turn = 3;
+    const reads = new DocumentedReads(
+      catalog,
+      new RecordView(cut),
+      new RecordOccurrences(catalog, cut),
+      () => turn,
+    );
+    expect([4, 5].map((index) => reads.room(index).index)).toEqual([4, 5]);
+    turn = 4;
+    expect(() => reads.room(5)).toThrow(RoomFenceViolation);
+  });
+
+  it('reads nothing past the last board stay, which sends to no main room', () => {
+    const full = fixture('surface-1067');
+    expect(full.rooms.slice(18, 21).map((room) => room.name)).toEqual([
+      'N_Hub',
+      'N_PreBoss01',
+      'N_Boss02',
+    ]);
+    let turn = 18;
+    const reads = new DocumentedReads(
+      catalog,
+      new RecordView(full),
+      new RecordOccurrences(catalog, full),
+      () => turn,
+    );
+    expect(() => reads.room(19)).toThrow(RoomFenceViolation);
+    turn = 19;
+    expect(() => reads.room(20)).toThrow(RoomFenceViolation);
   });
 });
 

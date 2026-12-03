@@ -8,6 +8,7 @@ import {
   authoredHexColumns,
   authoredHexNodeEditOptions,
   createDefaultAuthoredHexTree,
+  hexTreeNodeTalents,
   type AuthoredHexTreeEdit,
 } from '../../src/authored-project/traits/hex-tree';
 
@@ -316,5 +317,24 @@ describe('Common column deals', () => {
     });
     expect(authoredHexColumnDeal(catalog, SPELL, broken, 2, [])).toBeDefined();
     expect(authoredHexColumnDeal(catalog, SPELL, broken, 3, [])).toBeUndefined();
+  });
+});
+
+describe('run-state node talents', () => {
+  const potion = createDefaultAuthoredHexTree(catalog, 'SpellPotionTrait');
+  const talents = (godSentAdded: boolean) =>
+    hexTreeNodeTalents(catalog, { spellTraitKey: 'SpellPotionTrait', tree: potion, godSentAdded });
+
+  it('names the authored nodes, and the God Sent nodes only once God Sent has added them', () => {
+    expect(talents(false)).toEqual(potion.nodes);
+    expect(talents(true)).toEqual({
+      ...potion.nodes,
+      '5:3': 'PotionPoseidonTalent',
+      '6:1': 'OlympianSpellCountTalent',
+    });
+  });
+
+  it('has no talents before a tree is installed', () => {
+    expect(hexTreeNodeTalents(catalog, {})).toBeUndefined();
   });
 });

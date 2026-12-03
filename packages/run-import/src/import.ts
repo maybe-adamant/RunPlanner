@@ -135,7 +135,7 @@ export interface RunImportContext {
   readonly runFacts: RunFacts;
   /**
    * The facts of a record room the turn reads whole: its own room, or one of
-   * the documented pairs (`DocumentedReads`); any other room throws.
+   * the documented pair (`DocumentedReads`); any other room throws.
    */
   readonly roomOf: (roomIndex: number) => RoomView;
   /** The facts of the record room whose turn it is. */
@@ -146,7 +146,7 @@ export interface RunImportContext {
    * rooms' returns, are among them: its room search composes all of them.
    */
   readonly visitRooms: (occurrenceId: string) => readonly RoomView[];
-  /** The named reads past the turn's own room, its exit and the documented pairs. */
+  /** The named reads past the turn's own room, its exit and the documented pair. */
   readonly documented: DocumentedReads;
   readonly occurrences: RecordOccurrences;
   readonly assembly: () => ProjectEvaluationAssembly;
@@ -1087,12 +1087,53 @@ export class RunImportWalk {
    * walk is bounded by the plan's distinct questions.
    */
   run(): RunImportStop | undefined {
+    let stepStart = this.mark();
+    try {
+      return this.walkTurns(() => {
+        stepStart = this.mark();
+      });
+    } catch (error) {
+      if (!(error instanceof RoomFenceViolation)) throw error;
+      stepStart();
+      return this.fenceStop();
+    }
+  }
+
+  /** Restores, when called, the plan and the walk's own state as they are now. */
+  private mark(): () => void {
+    const before = this.assembly;
+    const restore = this.savepoint();
+    return () => {
+      this.authoring.restore(before);
+      restore();
+    };
+  }
+
+  /**
+   * The stop for a turn step that would read a room past the turn's room
+   * fence: an importer gap, reported at the turn's question and room.
+   */
+  private fenceStop(): RunImportStop {
+    const reason = this.assembly.evaluation.issue?.reasons[0];
+    const visit = this.occurrences
+      .visitsOf(this.occurrences.occurrenceOf(this.turnRoom))
+      .indexOf(this.turnRoom);
+    const record = { roomIndex: this.turnRoom, visit: Math.max(visit, 0) };
+    const area = reason === undefined ? 'other' : areaOfFinding(reason);
+    const address = reason === undefined ? {} : { address: reason.origin };
+    this.entries.push({ area, reason: 'unsupportedArea', ...address, record });
+    return { area, code: reason?.code ?? 'roomFence', ...address, record };
+  }
+
+  private walkTurns(stepStarts: () => void): RunImportStop | undefined {
     const answered = new Set<string>();
     const refused = new Set<string>();
     const choiceCounts = new Map<string, number>();
     const last = this.view.run.roomCount - 1;
     this.turnRoom = 0;
     for (;;) {
+      // A step that would read a room past the turn's fence is undone to here.
+      stepStarts();
       this.sweep();
       this.composeTurn();
       this.sweep();

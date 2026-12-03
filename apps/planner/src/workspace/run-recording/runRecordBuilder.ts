@@ -4,6 +4,7 @@ import {
   type RunRecord,
   type RunRecordCage,
   type RunRecordConversions,
+  type RunRecordDoor,
   type RunRecordEncounter,
   type RunRecordFields,
   type RunRecordLoadout,
@@ -516,30 +517,14 @@ function buildRoom(
   const reward = revisit && !collectedReward ? undefined : roomReward;
 
   const untakenCages = untakenDoorCageRewards(room, settled);
-  const doors = settled.exitDoors.flatMap((door) => {
-    if (whole(door.door) === undefined) return [];
-    const offer = settled.offeredRewards[String(door.door)];
-    return [
-      {
-        door: door.door,
-        room: door.room,
-        ...optional(
-          'cageRewards',
-          untakenCages?.door === door.door ? untakenCages.rewards : undefined,
-        ),
-        ...optional(
-          'reward',
-          offer === undefined
-            ? undefined
-            : {
-                type: offer.type,
-                ...optional('lootName', offer.lootName),
-                ...optional('lootNames', offer.lootNames),
-              },
-        ),
-      },
-    ];
-  });
+  const doors = offeredDoors(settled).map(({ reward, ...target }) => ({
+    ...target,
+    ...optional(
+      'cageRewards',
+      untakenCages?.door === target.door ? untakenCages.rewards : undefined,
+    ),
+    ...optional('reward', reward),
+  }));
   const predetermined = (
     settled.predeterminedDoors.length > 0 ? settled.predeterminedDoors : entered.predeterminedDoors
   ).filter((door) => whole(door.door) !== undefined);
@@ -703,6 +688,30 @@ function heldTraits(save: SaveCheckpoint): Map<string, RunRecordHeldTrait> {
   return traits;
 }
 
+/** A room's exit doors by native door id, each with the reward it offers. */
+function offeredDoors(room: SavedRoom): RunRecordDoor[] {
+  return room.exitDoors.flatMap((door) => {
+    if (whole(door.door) === undefined) return [];
+    const offer = room.offeredRewards[String(door.door)];
+    return [
+      {
+        door: door.door,
+        room: door.room,
+        ...optional(
+          'reward',
+          offer === undefined
+            ? undefined
+            : {
+                type: offer.type,
+                ...optional('lootName', offer.lootName),
+                ...optional('lootNames', offer.lootNames),
+              },
+        ),
+      },
+    ];
+  });
+}
+
 /**
  * The run state of a room's entry save. Traits and stores repeat only where
  * they differ from the previous room's entry save, so the first room holds
@@ -726,7 +735,13 @@ function roomEntry(save: SaveCheckpoint, previous: SaveCheckpoint | undefined): 
     .filter(([, talent]) => talent.invested)
     .map(([node]) => node)
     .sort();
+  // Returning to the N Hub restores its board room, door offers included (RoomLogic.lua:841).
+  const entryDoors =
+    save.currentRoom.name === 'N_Hub' && Object.keys(save.currentRoom.offeredRewards).length > 0
+      ? offeredDoors(save.currentRoom)
+      : [];
   return {
+    ...optional('doors', entryDoors.length > 0 ? entryDoors : undefined),
     ...optional('traits', nonEmpty(traits)),
     ...optional('lostTraits', lostTraits.length > 0 ? lostTraits : undefined),
     ...optional('keepsake', hero?.slotted.Keepsake),

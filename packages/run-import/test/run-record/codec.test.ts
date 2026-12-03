@@ -148,6 +148,7 @@ describe('run record codec', () => {
   it("keeps each room's entry save on every room or none", () => {
     const withEntries = minimal();
     room(withEntries, 0).entry = {
+      doors: [{ door: 101, room: 'N_Combat02', reward: { type: 'RoomMoneyDrop' } }],
       traits: {
         ZeusWeaponBoon: { rarity: 'Rare', level: 2 },
         ChaosDashCurse: { remainingUses: 3 },
@@ -174,6 +175,7 @@ describe('run record codec', () => {
     };
     rejects(entry({ bannedTraits: ['ZeusSprintBoon', 'HeraManaBoon'] }), /sorted without repeats/);
     rejects(entry({ investedTalents: ['1-1'] }), /must be depth:slot/);
+    rejects(entry({ doors: [] }), /entry\.doors must not be empty/);
     rejects(entry({ metaConversionUses: 0 }), /metaConversionUses must be an integer >= 1/);
     rejects(entry({ numRerolls: 0 }), /numRerolls must be an integer >= 1/);
     rejects(entry({ fieldsMaxDoorsRolled: -1 }), /fieldsMaxDoorsRolled must be an integer >= 0/);

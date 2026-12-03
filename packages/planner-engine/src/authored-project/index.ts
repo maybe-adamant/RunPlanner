@@ -299,6 +299,7 @@ export {
   authoredHexColumns,
   authoredHexNodeEditOptions,
   createDefaultAuthoredHexTree,
+  hexTreeNodeTalents,
   type AuthoredHexColumn,
   type AuthoredHexColumnDeal,
   type AuthoredHexNodeEditGroup,

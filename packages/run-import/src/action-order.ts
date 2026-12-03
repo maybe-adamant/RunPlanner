@@ -15,7 +15,7 @@ import {
 import type { RunImportContext } from './import';
 import type { RoomView } from './room-view';
 import { deliveredCageReward, deliveredIncomingReward } from './occurrences';
-import { recordedSpellAt } from './features';
+import { spellTreeTalentsAt } from './features';
 import { fountainRarityRise } from './vocabulary';
 
 const OPTION_INDEX = { option1: 0, option2: 1, option3: 2 } as const;
@@ -366,7 +366,16 @@ function timedActions(
   const upgraded = visits.flatMap(({ room }) => room.traits.upgraded);
   const claimed = new Set<object>();
   const times = new Map<string, number>();
-  const spell = recordedSpellAt(context, visits[0]!.index);
+  // A talent screen's nodes name talents through the plan's Spell tree, read once and only when
+  // an action invests nodes.
+  let tree: { readonly talents: Readonly<Record<string, string>> | undefined } | undefined;
+  const talentOf = (node: string) =>
+    (tree ??= {
+      talents: spellTreeTalentsAt(context, {
+        biomeKey: biome.biomeKey,
+        occurrenceId: occurrence.occurrenceId,
+      }),
+    }).talents?.[node];
   // A fountain grants nothing itself; with the Phial it raises a boon's rarity. That rise is the
   // fountain's alone: a Pom of the same boon in the room never claims its stamp.
   const rise = visits
@@ -386,8 +395,7 @@ function timedActions(
       entries: readonly Entry[],
       name: string,
     ) => entries.find((entry) => entry.name === name && entry !== reserved && !claimed.has(entry));
-    // A talent screen's nodes name talents through the Spell tree the record saved.
-    const talents = (traits.activated ?? []).map((node) => spell?.talents[node]?.name);
+    const talents = (traits.activated ?? []).map(talentOf);
     // A trait raised in the window it was gained in is saved once, at the raise: its stamp is
     // the Pom's, not the pick's (level above 1), so the pick is untimed.
     const picked = (name: string) => {
