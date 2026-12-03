@@ -285,7 +285,35 @@ local CONFORMANCE = {
         return "planned " .. scalar(expected.meta) .. " of " .. scalar(expected.counted)
             .. " counted rooms on Meta rewards, found " .. scalar(observed.meta) .. " of " .. scalar(observed.counted)
     end,
-    runHistory = function() return "the run's boon, item and depth records differ from the plan" end,
+    runHistory = function(expected, observed)
+        if type(expected) ~= "table" or type(observed) ~= "table" then
+            return "the run's boon, item and depth records differ from the plan"
+        end
+        local parts = {}
+        for _, depth in ipairs({ { "biomeEncounterDepth", "biome encounters" }, { "routeEncounterDepth", "encounters" } }) do
+            if expected[depth[1]] ~= observed[depth[1]] then
+                parts[#parts + 1] = depth[2] .. " planned " .. scalar(expected[depth[1]])
+                    .. ", found " .. scalar(observed[depth[1]])
+            end
+        end
+        for _, record in ipairs({ { "lootTypeHistory", "LootTypeHistory" }, { "useRecord", "UseRecord" },
+            { "biomeUseRecord", "BiomeUseRecord" } }) do
+            local planned = type(expected[record[1]]) == "table" and expected[record[1]] or {}
+            local found = type(observed[record[1]]) == "table" and observed[record[1]] or {}
+            local keys = {}
+            for name in pairs(planned) do keys[#keys + 1] = name end
+            for name in pairs(found) do if planned[name] == nil then keys[#keys + 1] = name end end
+            table.sort(keys)
+            for _, name in ipairs(keys) do
+                if (planned[name] or 0) ~= (found[name] or 0) then
+                    parts[#parts + 1] = record[2] .. " " .. name .. " planned " .. scalar(planned[name] or 0)
+                        .. ", found " .. scalar(found[name] or 0)
+                end
+            end
+        end
+        if #parts == 0 then return "the run's boon, item and depth records differ from the plan" end
+        return "run records differ: " .. table.concat(parts, "; ")
+    end,
     fieldsMaxDoorsRolled = function(expected, observed)
         return plannedFound("", expected, observed) and ("planned " .. scalar(expected)
             .. " max Fields cage rolls, found " .. scalar(observed)) or nil

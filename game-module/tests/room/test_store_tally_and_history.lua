@@ -181,10 +181,13 @@ function TestStoreTallyAndHistory.testTheRunHistoryReadsThePublishedKeysAndEncou
     lu.assertNil(ok)
     lu.assertEquals(mismatch.checkpoint, "room-exit-conformance:runHistory")
     lu.assertEquals(mismatch.observed.useRecord.SpellDrop, 2)
-    lu.assertEquals(text.difference(mismatch), "the run's boon, item and depth records differ from the plan")
+    lu.assertEquals(text.difference(mismatch), "run records differ: UseRecord SpellDrop planned 1, found 2")
     run.UseRecord.SpellDrop = 1
     run.EncounterDepth = expected.routeEncounterDepth + 1
-    lu.assertNil((proof.prove(facts, read)))
+    local _, depthMismatch = proof.prove(facts, read)
+    lu.assertNotNil(depthMismatch)
+    lu.assertEquals(text.difference(depthMismatch), "run records differ: encounters planned "
+        .. expected.routeEncounterDepth .. ", found " .. (expected.routeEncounterDepth + 1))
 end
 
 return TestStoreTallyAndHistory
