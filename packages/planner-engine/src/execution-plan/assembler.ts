@@ -20,7 +20,7 @@ import { executionKeepsakeEquipResults } from './assembly/overview';
 import {
   completeExecutionBiomes,
   executionBatchesByRoom,
-  executionFixedTargetsByRoom,
+  executionFixedLinksByRoom,
   executionGeneratedPhases,
   executionRoomSnapshots,
   orderedExecutionRooms,
@@ -145,7 +145,7 @@ export function assembleExecutionProduct({
       hub.visits.map((visit) => [visit.target.room.occurrenceId, visit] as const),
     ),
   );
-  const fixedTargets = executionFixedTargetsByRoom(biomes);
+  const fixedLinks = executionFixedLinksByRoom(biomes);
   const nativeExclusions = nativeRollExclusions(executionGeneratedPhases(biomes));
   const resolvedPostbossIdsByBiome = new Map(
     biomes.flatMap((biome) => {
@@ -228,7 +228,7 @@ export function assembleExecutionProduct({
       room,
       snapshots,
       batches,
-      fixedTargets,
+      fixedLinks,
       crossBiomeTarget,
       crossBiomeSourceId,
       biome,

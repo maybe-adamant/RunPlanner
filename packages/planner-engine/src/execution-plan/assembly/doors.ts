@@ -3,6 +3,7 @@ import {
   forGeneration,
   type CanonicalAuthoredRoom,
   type CanonicalBatch,
+  type CanonicalFixedRoomLink,
 } from '../../simulation/materialization';
 import type { ExecutionDoorTarget, ExecutionDoors, ExecutionReward } from '../model';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
@@ -11,7 +12,7 @@ import { executionRewardFromOffer, zagreusContractPresent } from './overview';
 interface ExecutionDoorsInput {
   readonly room: CanonicalAuthoredRoom;
   readonly batches: ReadonlyMap<string, CanonicalBatch>;
-  readonly fixedTargets: ReadonlyMap<string, CanonicalAuthoredRoom>;
+  readonly fixedLinks: ReadonlyMap<string, CanonicalFixedRoomLink>;
   readonly crossBiomeTarget: CanonicalAuthoredRoom | undefined;
   readonly crossBiomeSourceId: string | undefined;
   readonly rewardForRoom: (room: CanonicalAuthoredRoom) => ExecutionReward | undefined;
@@ -36,7 +37,7 @@ function executionCageRewards(room: CanonicalAuthoredRoom): readonly ExecutionRe
 export function assembleExecutionDoors({
   room,
   batches,
-  fixedTargets,
+  fixedLinks,
   crossBiomeTarget,
   crossBiomeSourceId,
   rewardForRoom,
@@ -85,6 +86,9 @@ export function assembleExecutionDoors({
         kind: 'fixed',
         target: Object.freeze({ ...target }),
         zagreusContractPresent: targets[0]!.zagreusContractPresent,
+        ...(batch.resolvedSharedRewardStoreKey === undefined
+          ? {}
+          : { resolvedSharedRewardStoreKey: batch.resolvedSharedRewardStoreKey }),
       });
     }
     // Every exit the walk rolls a cage count for publishes it, whatever its targets.
@@ -100,8 +104,10 @@ export function assembleExecutionDoors({
         : { resolvedSharedRewardStoreKey: batch.resolvedSharedRewardStoreKey }),
     });
   }
-  const fixed =
-    fixedTargets.get(owner) ?? (owner === crossBiomeSourceId ? crossBiomeTarget : undefined);
+  const link = fixedLinks.get(owner);
+  const fixed = link?.target ?? (owner === crossBiomeSourceId ? crossBiomeTarget : undefined);
+  // A rolling boss door draws the store its source room started with (RoomLogic.lua:1179, 3880).
+  const storeKey = link?.bossDoorRewardStore?.storeKey;
   if (fixed !== undefined)
     return Object.freeze({
       owner,
@@ -112,6 +118,7 @@ export function assembleExecutionDoors({
         gameName: fixed.gameName,
       }),
       zagreusContractPresent: zagreusContractPresent(batches.get(semanticAddressKey(fixed.origin))),
+      ...(storeKey === undefined ? {} : { resolvedSharedRewardStoreKey: storeKey }),
     });
   return Object.freeze({ owner, kind: 'terminal' });
 }

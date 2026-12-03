@@ -76,7 +76,12 @@ export function doors(value: unknown, label: string): ExecutionDoors {
     });
   }
   if (record.kind === 'fixed') {
-    exact(record, ['kind', 'owner', 'target', 'zagreusContractPresent'], [], label);
+    exact(
+      record,
+      ['kind', 'owner', 'target', 'zagreusContractPresent'],
+      ['resolvedSharedRewardStoreKey'],
+      label,
+    );
     return Object.freeze({
       kind: 'fixed',
       owner: stringValue(record.owner, `${label}.owner`, MAX_OWNER_STRING),
@@ -85,6 +90,14 @@ export function doors(value: unknown, label: string): ExecutionDoors {
         record.zagreusContractPresent,
         `${label}.zagreusContractPresent`,
       ),
+      ...(record.resolvedSharedRewardStoreKey === undefined
+        ? {}
+        : {
+            resolvedSharedRewardStoreKey: stringValue(
+              record.resolvedSharedRewardStoreKey,
+              `${label}.resolvedSharedRewardStoreKey`,
+            ),
+          }),
     });
   }
   if (record.kind === 'terminal') {

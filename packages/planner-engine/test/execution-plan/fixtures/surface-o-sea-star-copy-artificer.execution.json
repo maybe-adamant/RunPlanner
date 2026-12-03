@@ -6159,7 +6159,8 @@
         "owner": "[\"occurrence\",\"Surface\",\"O\",\"surface-o-preboss\"]",
         "kind": "fixed",
         "target": { "id": "surface-o-preboss:boss", "biomeKey": "O", "gameName": "O_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -6522,5 +6523,5 @@
       }
     }
   ],
-  "planFingerprint": "c8fa8c49"
+  "planFingerprint": "3a67ebda"
 }

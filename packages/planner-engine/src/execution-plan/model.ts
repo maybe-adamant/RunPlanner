@@ -1314,6 +1314,8 @@ export type ExecutionDoors =
       };
       /** Whether the destination Overview publishes a Zagreus Contract additional exit. */
       readonly zagreusContractPresent: boolean;
+      /** The store the door's own roll must yield, where its source room rolls one. */
+      readonly resolvedSharedRewardStoreKey?: string;
     }
   | { readonly kind: 'terminal'; readonly owner: string };
 

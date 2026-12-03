@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 9,
+  "schemaVersion": 105,
+  "schemaRevision": 0,
   "projectId": "dream-o-skipped-ship",
   "routeKey": "Dream",
   "startingLoadout": {
@@ -1252,7 +1252,8 @@
         "owner": "[\"exitDecision\",\"Dream\",\"O\",{\"kind\":\"occurrence\",\"occurrenceId\":\"dream-o-contract\"}]",
         "kind": "fixed",
         "target": { "id": "dream-o-return-ship", "biomeKey": "O", "gameName": "O_Combat01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": {
         "facts": [{ "kind": "elementCounts" }, { "kind": "traitInventory" }]
@@ -1535,7 +1536,8 @@
         "owner": "[\"occurrence\",\"Dream\",\"O\",\"dream-o-preboss\"]",
         "kind": "fixed",
         "target": { "id": "dream-o-preboss:boss", "biomeKey": "O", "gameName": "O_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -1619,5 +1621,5 @@
       }
     }
   ],
-  "planFingerprint": "bb9f47a9"
+  "planFingerprint": "78a90950"
 }

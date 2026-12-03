@@ -390,10 +390,14 @@ local function doors(value, ids, label)
     end
     if record.kind == "fixed" then
         local fixed, fixedError = p.exact(
-            record, { "kind", "owner", "target", "zagreusContractPresent" }, {}, label
+            record, { "kind", "owner", "target", "zagreusContractPresent" }, { "resolvedSharedRewardStoreKey" }, label
         )
         if not fixed then return nil, fixedError end
         if not p.str(fixed.owner, label .. ".owner", p.MAX_OWNER_STRING) then return p.fail(label .. " invalid owner") end
+        if fixed.resolvedSharedRewardStoreKey ~= nil
+            and not p.str(fixed.resolvedSharedRewardStoreKey, label .. ".resolvedSharedRewardStoreKey") then
+            return p.fail(label .. " invalid resolvedSharedRewardStoreKey")
+        end
         local reference, referenceError = assertRoomReference(fixed.target, ids, label .. ".target")
         if not reference then return nil, referenceError end
         local expectedContract = false

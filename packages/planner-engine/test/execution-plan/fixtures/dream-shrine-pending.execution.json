@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 9,
+  "schemaVersion": 105,
+  "schemaRevision": 0,
   "projectId": "dream-single-q",
   "routeKey": "Dream",
   "startingLoadout": {
@@ -1477,7 +1477,8 @@
         "owner": "[\"occurrence\",\"Dream\",\"Q\",\"dream-q-preboss\"]",
         "kind": "fixed",
         "target": { "id": "dream-q-preboss:boss", "biomeKey": "Q", "gameName": "Q_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -1596,5 +1597,5 @@
       }
     }
   ],
-  "planFingerprint": "609f38b6"
+  "planFingerprint": "17141516"
 }

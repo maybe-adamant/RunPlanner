@@ -6643,7 +6643,8 @@
         "owner": "[\"occurrence\",\"Surface\",\"O\",\"surface-o-preboss\"]",
         "kind": "fixed",
         "target": { "id": "surface-o-preboss:boss", "biomeKey": "O", "gameName": "O_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -8525,7 +8526,8 @@
         "owner": "[\"occurrence\",\"Surface\",\"P\",\"surface-p-preboss-shop\"]",
         "kind": "fixed",
         "target": { "id": "surface-p-preboss-shop:boss", "biomeKey": "P", "gameName": "P_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "MetaProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -9814,7 +9816,8 @@
         "owner": "[\"occurrence\",\"Surface\",\"Q\",\"surface-q-preboss\"]",
         "kind": "fixed",
         "target": { "id": "surface-q-preboss:boss", "biomeKey": "Q", "gameName": "Q_Boss01" },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -10357,5 +10360,5 @@
       }
     }
   ],
-  "planFingerprint": "7a9517c1"
+  "planFingerprint": "c88cbf3b"
 }

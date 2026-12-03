@@ -1,8 +1,8 @@
 {
   "format": "run-planner-execution",
   "catalogVersion": "0.55.0-anvil-of-fates",
-  "schemaVersion": 104,
-  "schemaRevision": 9,
+  "schemaVersion": 105,
+  "schemaRevision": 0,
   "projectId": "golden-fg",
   "routeKey": "Underworld",
   "startingLoadout": {
@@ -4668,7 +4668,8 @@
           "biomeKey": "G",
           "gameName": "G_Boss01"
         },
-        "zagreusContractPresent": false
+        "zagreusContractPresent": false,
+        "resolvedSharedRewardStoreKey": "RunProgress"
       },
       "roomExitConformance": { "facts": [{ "kind": "elementCounts" }] },
       "diagnostics": {
@@ -4880,5 +4881,5 @@
       }
     }
   ],
-  "planFingerprint": "7a8d8b05"
+  "planFingerprint": "311ba278"
 }

@@ -474,6 +474,8 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
             if highlights then highlights.hub(runtime, state, realizedDoors, ephyraScope.hub) end
             return result
         end
+        -- A batch's shared store, and a fixed door's where its source room rolls one, is
+        -- the room-start roll this call reads (RoomLogic.lua:1179, 3880).
         if expected and expected.resolvedSharedRewardStoreKey then
             currentRun.NextRewardStoreName = expected.resolvedSharedRewardStoreKey
         end

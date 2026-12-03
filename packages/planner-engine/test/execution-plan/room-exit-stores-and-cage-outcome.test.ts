@@ -130,3 +130,30 @@ describe('Fields cage count outcome', () => {
     expect(takeover.doors).not.toHaveProperty('cageCountOutcome');
   });
 });
+
+describe('fixed door store', () => {
+  it('publishes the authored store of every rolling boss door and none where the door does not roll', () => {
+    const project = loadUnderworldFGHCheckpoint();
+    const plan = publish(project);
+    const authored = new Map(
+      project.route.biomes.flatMap((biome) =>
+        (biome.topology?.fixedRoomLinks ?? []).map(
+          (link) => [link.sourceOccurrenceId as string, link.rewardStoreKey] as const,
+        ),
+      ),
+    );
+    const fixed = plan.occurrences.filter(
+      (occurrence) => occurrence.doors.kind === 'fixed' && authored.has(occurrence.id),
+    );
+    const stores = fixed.map((occurrence) => [
+      occurrence.doors.kind === 'fixed' ? occurrence.doors.target.gameName : undefined,
+      occurrence.doors.kind === 'fixed' ? occurrence.doors.resolvedSharedRewardStoreKey : undefined,
+    ]);
+    // G's boss door rolls (RoomLogic.lua:3880); F's boss and H's pinned boss, and every
+    // Postboss link, carry none.
+    expect(stores).toContainEqual(['G_Boss01', authored.get('golden-g-preboss-shop')]);
+    expect(authored.get('golden-g-preboss-shop')).toBeDefined();
+    for (const [gameName, store] of stores)
+      if (gameName !== 'G_Boss01') expect(store, gameName).toBeUndefined();
+  });
+});

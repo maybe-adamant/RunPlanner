@@ -664,6 +664,12 @@ The conformance surface is bounded to:
 | Hub departure                 | the full tracked trait set published in `hub.departures` for that completed-visit count, on every departure                                                                               |
 | Reroll press                  | the press is a planned one for its target; a reroll beyond the published ones, of a door, wheel, cage or screen, is a mismatch                                                            |
 
+A door batch publishes the store its shared roll must yield, and a fixed door
+does too where its source room rolls one, as a G, O, P or Q boss door does; a
+pinned, count-excluded or Postboss door publishes none. The module writes that
+store as the source room's own roll before native door assignment reads it,
+and the exit proves the roll still holds it.
+
 The published `exitUsable` deadline is checked at actual room closure, before
 the timeline is discarded. It does not require a separate door-use callback:
 native `AttemptUseDoor` rejects locked attempts and reaches `LeaveRoom` for

@@ -1,6 +1,7 @@
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import type {
   CanonicalAuthoredRoom,
+  CanonicalFixedRoomLink,
   CanonicalBatch,
   CanonicalHubDecision,
 } from '../../simulation/materialization';
@@ -135,13 +136,13 @@ export function executionBatchesByRoom(
   return result;
 }
 
-export function executionFixedTargetsByRoom(
+export function executionFixedLinksByRoom(
   biomes: readonly PublishedBiomeEvaluation[],
-): ReadonlyMap<string, CanonicalAuthoredRoom> {
-  const result = new Map<string, CanonicalAuthoredRoom>();
+): ReadonlyMap<string, CanonicalFixedRoomLink> {
+  const result = new Map<string, CanonicalFixedRoomLink>();
   for (const evaluation of biomes) {
     for (const link of evaluation.snapshot.fixedRoomLinks) {
-      result.set(executionRoomOwnerKey(link.source), link.target);
+      result.set(executionRoomOwnerKey(link.source), link);
     }
   }
   return result;
