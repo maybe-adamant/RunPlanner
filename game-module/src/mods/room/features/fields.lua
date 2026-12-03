@@ -203,6 +203,12 @@ function fields.attach(module, session, getState, report, room)
     local active
     local activeNemesis
 
+    -- A scope steers only while its session stays synchronized; a mismatch
+    -- raised inside the native spawn stops it there.
+    local function steering(scope)
+        return scope ~= nil and scope.state ~= nil and scope.state.state == "synchronized" and scope or nil
+    end
+
     local function currentLayout(state, nativeRoom)
         if state == nil or state.state ~= "synchronized" then return nil end
         local current = room.current(state)
@@ -241,7 +247,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("RemoveRandomValue", "run-planner-fields-point-selection", function(_, runtime, base,
         values, ...)
-        local scope = active
+        local scope = steering(active)
         if scope == nil or type(values) ~= "table" or pool(scope, values) == nil then return base(values, ...) end
         local wanted
         if values == scope.cagePool then
@@ -261,7 +267,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("RandomChance", "run-planner-fields-optional-count", function(_, _runtime, base,
         chance, args, ...)
-        local scope = active
+        local scope = steering(active)
         local chanceIndex = scope and scope.chanceIndex + 1 or nil
         local expectedChance = chanceIndex and scope.chances[chanceIndex] or nil
         if expectedChance == nil or chance ~= expectedChance then return base(chance, args, ...) end
@@ -272,7 +278,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("IsRoomRewardEligible", "run-planner-fields-optional-reward", function(_, _runtime,
         base, run, nativeRoom, candidate, previouslyChosen, args)
-        local scope = active
+        local scope = steering(active)
         local expected = scope and scope.expectedReward
         if expected ~= nil and type(candidate) == "table" then
             return (candidate.Name or candidate.RewardType) == expected.reward.rewardType
@@ -282,7 +288,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("ChooseRoomReward", "run-planner-fields-optional-choice", function(_, runtime, base,
         run, nativeRoom, rewardStore, chosen, args)
-        local scope = active
+        local scope = steering(active)
         if scope == nil or rewardStore ~= scope.bonusRewardStore then
             return base(run, nativeRoom, rewardStore, chosen, args)
         end
@@ -309,7 +315,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("SpawnRoomReward", "run-planner-fields-optional-spawn", function(_, _, base,
         eventSource, args)
-        local scope = active
+        local scope = steering(active)
         local expected = scope and scope.pendingReward
         local forcedArgs = args
         if expected ~= nil and expected.reward.source ~= nil then
@@ -341,6 +347,7 @@ function fields.attach(module, session, getState, report, room)
             rewardIndex = 0,
             pendingReward = nil,
             bonusRewardStore = type(nativeRoom) == "table" and nativeRoom.BonusRewardStoreName or nil,
+            state = state,
         }
         local prior = active
         active = scope
@@ -364,12 +371,12 @@ function fields.attach(module, session, getState, report, room)
         -- A Fields room publishes a Nemesis point exactly when it plans the Nemesis.
         if layout == nil or layout.nemesisPointId == nil then return base(source, args) end
         local prior = activeNemesis
-        activeNemesis = { pointId = layout.nemesisPointId, used = false }
+        activeNemesis = { pointId = layout.nemesisPointId, used = false, state = state }
         local ok, result = pcall(base, source, args)
         local used = activeNemesis.used
         activeNemesis = prior
         if not ok then error(result, 0) end
-        if not used then
+        if not used and state.state == "synchronized" then
             session.diagnostic(state, "fields-nemesis-point", {
                 expected = layout.nemesisPointId, observed = nil,
             })
@@ -380,7 +387,7 @@ function fields.attach(module, session, getState, report, room)
 
     module.hooks.wrap("SelectSpawnPoint", "run-planner-fields-nemesis-point", function(_, _runtime, base,
         currentRoom, unit, source, args, depth)
-        local scope = activeNemesis
+        local scope = steering(activeNemesis)
         if scope == nil or scope.used then return base(currentRoom, unit, source, args, depth) end
         scope.used = true
         return scope.pointId

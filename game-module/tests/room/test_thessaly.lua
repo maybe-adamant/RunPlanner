@@ -636,6 +636,28 @@ local function drawWheel(store, between)
     return sides, mismatches, run.RewardStores.RunProgress
 end
 
+function TestThessaly.testAMismatchInsideTheWheelSetupStopsItsCountAndStore()
+    local module, callbacks = capture()
+    local active, phase = fixture(2, "offer1")
+    local state, encounter = { state = "synchronized" }, {}
+    local room = {
+        current = function() return active end,
+        encounterPhase = function(_, value) return value == encounter and phase or nil end,
+        window = function() return true end,
+    }
+    local shipCombat = thessaly.create()
+    shipCombat.attach(module, {}, function() return state end, function() end, room)
+    local twoOffers, store
+    callbacks.ShipsEncounterSetup(nil, {}, function()
+        -- Another contact inside the native setup raises a mismatch first.
+        state.state = "desynchronized"
+        twoOffers = callbacks.RandomChance(nil, {}, function() return false end, 0.5)
+        store = callbacks.ChooseNextRewardStore(nil, {}, function() return "MetaProgress" end, {})
+    end, encounter, {})
+    lu.assertFalse(twoOffers)
+    lu.assertEquals(store, "MetaProgress")
+end
+
 function TestThessaly.testAWheelDrawThatCannotYieldItsPlannedOfferIsAMismatch()
     -- ZeusUpgrade is not in the store: native refills and falls back.
     local sides, mismatches = drawWheel({ { Name = "MaxHealthDrop" } })

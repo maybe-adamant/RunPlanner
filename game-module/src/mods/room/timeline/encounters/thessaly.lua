@@ -83,15 +83,20 @@ function thessaly.create()
             return result
         end)
 
+        -- A mismatch inside the wheel's setup stops its steering there.
+        local function steering(scope)
+            return scope ~= nil and scope.state.state == "synchronized"
+        end
+
         module.hooks.wrap("RandomChance", "run-planner-ship-wheel-count", function(_, _, base, chance, args)
             local scope = wheelScope
-            if scope == nil or not scope.offerCountPending then return base(chance, args) end
+            if not steering(scope) or not scope.offerCountPending then return base(chance, args) end
             scope.offerCountPending = false
             return scope.wheel.offerCount == 2
         end)
 
         module.hooks.wrap("ChooseNextRewardStore", "run-planner-ship-wheel-store", function(_, _, base, ...)
-            if wheelScope ~= nil then return wheelScope.wheel.storeKey end
+            if steering(wheelScope) then return wheelScope.wheel.storeKey end
             return base(...)
         end)
 

@@ -370,6 +370,35 @@ function TestFieldsFeatures.testEveryPublishedSlotTakesItsPointAndOtherDrawsStay
     lu.assertNil(diagnostics["fields-point"])
 end
 
+function TestFieldsFeatures.testAMismatchInsideTheSpawnStopsItsSteering()
+    local callbacks, state = fixture({
+        cagePoints = { { slotKey = "cage1", pointId = 13 }, { slotKey = "cage2", pointId = 11 } },
+        optionalRewards = {
+            { slotKey = "optional1", pointId = 22, reward = { rewardType = "MaxHealthDrop", source = "PlannedGod" } },
+        },
+    })
+    local nativeRoom = { OptionalRewardChances = { 0.5 }, BonusRewardStoreName = "FieldsOptionalRewards" }
+    local cages, optional = { 11, 12, 13 }, { 21, 22, 23 }
+    local drawn, chance, reward, lootName = {}, nil, nil, nil
+    callbacks.SpawnRewardCages(nil, {}, function()
+        drawn[1] = callbacks.RemoveRandomValue(nil, {}, secondDraw, cages)
+        -- Another contact inside the native spawn raises a mismatch.
+        state.state = "desynchronized"
+        drawn[2] = callbacks.RemoveRandomValue(nil, {}, secondDraw, cages)
+        chance = callbacks.RandomChance(nil, {}, function() return false end, 0.5)
+        reward = callbacks.ChooseRoomReward(nil, {}, function() return "RoomMoneyDrop" end,
+            {}, nativeRoom, "FieldsOptionalRewards", {}, {})
+        callbacks.SpawnRoomReward(nil, {}, function(_, args) lootName = args.LootName end, {}, {})
+        drawn[3] = callbacks.RemoveRandomValue(nil, {}, secondDraw, optional)
+        return true
+    end, nativeRoom, {})
+    -- Only the first draw took its published point; the rest are native.
+    lu.assertEquals(drawn, { 13, 12, 22 })
+    lu.assertFalse(chance)
+    lu.assertEquals(reward, "RoomMoneyDrop")
+    lu.assertNil(lootName)
+end
+
 function TestFieldsFeatures.testANativeDrawPastThePublishedCagesStaysNative()
     local callbacks, _, _, diagnostics = fixture({
         cagePoints = { { slotKey = "cage1", pointId = 12 } },
