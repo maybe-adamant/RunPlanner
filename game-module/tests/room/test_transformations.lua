@@ -269,7 +269,7 @@ function TestTransformations.testArtificerScopesItsPublishedRewardThroughNavigat
     } }
     active.occurrence = occurrence
     local state = { state = "synchronized", plan = { occurrencesById = { room = occurrence } } }
-    local incomingRoom = { __runPlannerExecutionRoomId = occurrence.id }
+    local incomingRoom = { __runPlannerExecutionRoomId = occurrence.id, RewardStoreName = "MetaProgress" }
     local scope = transformations.attach(module, {}, function() return state end, function() end, room)
     navigation.attach(module, {}, function() return state end, function() end, {}, room, scope)
 
@@ -293,7 +293,8 @@ function TestTransformations.testArtificerScopesItsPublishedRewardThroughNavigat
             { { RewardType = "Devotion" }, { RewardType = "SpellDrop" } },
             { IgnoreForcedReward = true })
     lu.assertEquals(selectedStore, "RunProgress")
-    lu.assertEquals(selectedRoom.RewardStoreName, "RunProgress")
+    -- The redraw happens inside the room; its door's store, counted by the Run/Meta ratio, stays.
+    lu.assertEquals(selectedRoom.RewardStoreName, "MetaProgress")
     lu.assertEquals(selectedRoom.ForceLootName, "ApolloUpgrade")
     lu.assertNil(scope.consumeRewardSelection({}, {}, "RunProgress",
         { { RewardType = "Devotion" }, { RewardType = "SpellDrop" } },

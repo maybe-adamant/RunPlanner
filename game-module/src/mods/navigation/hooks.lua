@@ -310,6 +310,9 @@ function hooks.attach(module, session, getState, report, routeSession, room, tra
         if rewards.isLogicalRoomAcquisition(expected) then
             return base(run, nativeRoom, rewardStore, chosen, args)
         end
+        -- A transformation redraws inside the current room; that room keeps the store its
+        -- door gave it, which the native Run/Meta ratio counts.
+        if pending ~= nil then return steeredDraw(expected, expected.resolvedStoreKey or rewardStore) end
         return drawExpected(expected)
     end)
 
