@@ -59,6 +59,7 @@
 
 - Buried Treasure and King Tide show their own icons.
 - A planned run no longer stops on a false reward check after a Bones or Ash door refill, and snap no longer sets the wrong upcoming rewards.
+- A planned run's boss door now gets the reward odds the plan chose, and the run stops following the plan when its reward odds or its boon and item history drift from the plan.
 - Planned runs now steer every Fields cage roll, including from rooms that lead out of the Fields, and a roll that differs from the plan is a deviation in the room it was made.
 - A Travel Deal restock from the Well or a Hermes Shrine keeps to its own width on the Timeline and the strip under a room's map.
 - Doors waiting on an earlier choice show an empty room chip instead of a sentence.

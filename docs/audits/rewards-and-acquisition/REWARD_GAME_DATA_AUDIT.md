@@ -231,6 +231,12 @@ side of the ratio: the whole hub is count-excluded by the flags below. A biome
 whose stores are entirely biome-local therefore still moves the controller for
 every later biome on its route, by diluting `C` toward zero.
 
+A forced-reward room, such as an I Clockwork Goal room, draws nothing but still
+counts, on the store its door assigned: the door sets `RewardStoreName` before
+`ChooseRoomReward` returns the forced reward (`RoomLogic.lua:3951–3957`,
+`RewardLogic.lua:86–88`), and the count reads only those two fields
+(`RewardLogic.lua:505–509`).
+
 The function returns `nil` before anything is counted, which makes
 `chance = T` exactly at the run's first resolved door.
 
