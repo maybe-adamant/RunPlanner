@@ -117,7 +117,7 @@ below was re-checked.
   - `acquisition-point-reached.ts:208-224,668`;
   - `coordinator.ts`: `devotionNoDuo` defaults at `:361,392,496`, Echo at
     `:1086`, the Echo nested context at `:1652` and the encounter at `:1803`.
-- **Pending records.** `state/pending-trait-offers.ts` holds
+- **Pending records** (before slice 2). `state/pending-trait-offers.ts` holds
   `{context, stale, rebuilt}` per unopened loot. Shop items are not
   registered.
 - **Chokepoints.** `openReachedOffer` (`coordinator.ts:283`) and
@@ -225,6 +225,36 @@ findings and exclusions, never the unauthored screen's rarity domain, and the
 corpus has no such probe in an override room. A settlement witness in
 `trait-offers.test.ts` pins it.
 
+**Slice 2 notes.**
+
+- **Record.** The pending record holds the build kind (spawn, close rebuild,
+  open rebuild) in place of the stale and rebuilt flags, the spawn build's
+  arguments (`BlockRarities`) until a rebuild drops them, and the marks. A
+  countdown or flush delivery's mark is written right after its spawn, and
+  only later builds read it. `traitOfferKeepsSpawnBuild` is deleted; the
+  delivery build reads no state.
+- **Declared deviation: the delivered box.** A box's god has no record (it is
+  built as it is unwrapped), so it takes the box's mark as an offer source
+  fact set by the delivery
+  ([A#mystery-box](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#mystery-box)).
+- **Rerolls.** No record kind: a rerolled screen keeps the opened build's
+  chances, as today. One residual is not modelled: a forced-Common reroll of a
+  Trial god drops `BlockRarities`' present Duo zero
+  ([A#rarity-order-and-fill-passes](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes)),
+  which matters only to a last-resort Duo under Ordinary with Denial off.
+- **Equivalence.** The record shape rebaselined 60 simulation digests (shape
+  only, checked by normalizing the old record); plans and candidates were
+  byte-identical. The behaviour commit was byte-identical: no corpus Trial
+  holds an eligible exempt Duo, and a screen's build source is not a public
+  product.
+- **Witnesses.** C1, C2: `trait-offer-freshness.test.ts` (a Trial god's spawn
+  arguments). C3 and the exempt Duo after a rebuild:
+  `initial-composition.test.ts`. C4, C5: `miniboss-room-rarity.test.ts` and
+  the Shrine rush witness in `hermes-shrine-inventory.test.ts`, with the rush
+  mark in the ship witness. C6: the Hammer close in golden H combat09. C7: a
+  three-cage Fields room. C8: a ship room's wheel loot and a lying delivery.
+  C9: Ordinary's last use.
+
 The batch ends with one `npm run check`.
 
 ### Tracker
@@ -232,7 +262,7 @@ The batch ends with one `npm run check`.
 | #   | Status               |
 | --- | -------------------- |
 | 1   | delivered, in review |
-| 2   | proposed             |
+| 2   | delivered, in review |
 | 3   | proposed             |
 | 4   | proposed             |
 | 5   | proposed             |
