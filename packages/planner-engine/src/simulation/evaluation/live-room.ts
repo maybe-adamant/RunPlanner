@@ -1698,7 +1698,7 @@ function objectChoiceVerbs(
   const pool = poolCapability?.interaction;
   if (pool === undefined) return frozen(verbs);
   featureReroll('purgingPool', pool.reroll);
-  // Each stocked slot's sale is a roster row.
+  // A Pool sale on show is placed through its roster row.
   return frozen(verbs);
 }
 
@@ -2363,6 +2363,14 @@ function buildLiveRoom(
   const purchases = objectPurchases(catalog, assembly, room, occurrence, orderLength).filter(
     (purchase) => opened(actionBounds(purchase.reference)),
   );
+  // A Pool sells only what it shows where the room's reached actions end; its
+  // roster row supplies the sale's command and order limits.
+  const poolSales = new Set(
+    (
+      purgingPoolCandidateForProjectEvaluationAssembly(assembly, occurrence)?.interaction?.stock ??
+      []
+    ).flatMap(({ offer }) => (offer === null ? [] : [roomActionKey(offer.sale)])),
+  );
   const choiceVerbs = interactions
     ? objectChoiceVerbs(assembly, occurrence, room, orderLength, frontier).filter(
         ({ verb }) => verb.reference === undefined || opened(actionBounds(verb.reference)),
@@ -2392,6 +2400,12 @@ function buildLiveRoom(
       )
         continue;
       if (step.kind !== 'standing' && waits(row) && onGround(gap)) continue;
+      if (
+        row.rank === null &&
+        row.reference.kind === 'sellPurgingPoolTrait' &&
+        !poolSales.has(row.key)
+      )
+        continue;
       add(
         object,
         owner,

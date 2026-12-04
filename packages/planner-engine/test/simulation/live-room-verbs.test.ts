@@ -1057,6 +1057,60 @@ describe('live interactions at a gap', () => {
     expect(new Set(purchases(rerolled))).toEqual(new Set([buy('r1:healing')]));
   });
 
+  it("offers only the Pool's stock for sale: never a sold slot, after a reroll only its new list", () => {
+    const pool = withJudgment(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+    );
+    // The sales offered that are not rows yet.
+    const sales = (assembly: ProjectEvaluationAssembly) => {
+      const rows = new Set(roomOrder(assembly.project, fWell).map(roomActionKey));
+      return new Set(
+        roomVerbs(interactions(assembly.project, fWell, assembly)).flatMap(({ item, verb }) =>
+          item.kind === 'object' &&
+          item.object === 'purgingPool' &&
+          verb.verb === 'sell' &&
+          !rows.has(roomActionKey(verb.reference!))
+            ? [roomActionKey(verb.reference!)]
+            : [],
+        ),
+      );
+    };
+    const sale = (slotKey: 'left' | 'middle' | 'right', rollKey?: string) =>
+      ({
+        kind: 'sellPurgingPoolTrait',
+        slotKey,
+        ...(rollKey === undefined ? {} : { rollKey }),
+      }) as const;
+    const sold = commit(simulateProjectAssembly(catalog, pool), [
+      {
+        kind: 'InsertRoomAction',
+        action: createRoomActionAddress(fBiome, fWell.occurrenceId, roomActionKey(sale('left'))),
+        reference: sale('left'),
+        index: roomOrder(pool, fWell).length,
+      },
+    ]);
+    expect(sales(sold)).toEqual(new Set([sale('middle'), sale('right')].map(roomActionKey)));
+    // A reroll of the whole list: only its new list is for sale.
+    const rerolled = commit(simulateProjectAssembly(catalog, pool), [
+      { kind: 'InsertPurgingPoolReroll', occurrence: fWell, index: roomOrder(pool, fWell).length },
+    ]);
+    const list = rerolled.project.route.biomes
+      .find((biome) => biome.biomeKey === fWell.biomeKey)!
+      .topology!.occurrences.find((occurrence) => occurrence.occurrenceId === fWell.occurrenceId)!
+      .purgingPool!.rerollTraitKeyBySlot!['r1']!;
+    expect(Object.keys(list)).toHaveLength(3);
+    expect(sales(rerolled)).toEqual(
+      new Set(
+        (Object.keys(list) as ('left' | 'middle' | 'right')[]).map((slotKey) =>
+          roomActionKey(sale(slotKey, 'r1')),
+        ),
+      ),
+    );
+  });
+
   it("offers no Well reroll while a removed reroll's purchase blocks the room", () => {
     const well = withJudgment(
       withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),

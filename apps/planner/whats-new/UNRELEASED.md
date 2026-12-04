@@ -72,4 +72,4 @@
 - A Hermes delivery, a matured boon's pickup, a Sea Star copy or the Contract pedestal's item on a room's live row or map now offers Goldify and Transform directly, as its placed row does.
 - A screen with nothing to offer, such as a Pom with no boon left to level or a Hammer or NPC screen with nothing left, gives Fallback Gold as in the game.
 - Importing a run where the Time Piece turned one of Poseidon's bonus drops into gold no longer stops.
-- After a Well reroll, the room's next actions offer only the new stock.
+- After a Well or Pool of Purging reroll, the room's next actions offer only the new stock.
