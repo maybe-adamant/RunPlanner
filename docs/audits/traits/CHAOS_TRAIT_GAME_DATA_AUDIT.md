@@ -72,7 +72,7 @@ The picker is not three independent choices made in sequence. The game offers
 three already-paired curse/blessing alternatives and the player selects one
 pair. All three curses are processed button identities, while each blessing is
 stored below its paired curse. Engine validation must assess all three curse
-identities against one generation-time context and must not imply that the game first
+identities against one build in force and must not imply that the game first
 chooses a curse and then grants a free blessing choice.
 
 Ordinary pairs can be Common, Rare, or Epic. `ChaosLastStandBlessing` has only

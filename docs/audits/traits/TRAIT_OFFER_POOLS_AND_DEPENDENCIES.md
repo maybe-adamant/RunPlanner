@@ -593,10 +593,10 @@ the materialized duplicate as the stable `echoDoubleShopReward` pickup.
 Outcome editing follows explicit placement in the room's action order;
 required versus optional participation follows the native loot/consumable
 split recorded in the reward acquisition audit. No source-keyed child,
-second order, or pending-effect ledger exists. Pom
-duplicates retain the exact `StackOnly` interaction exception: if a stored
-target disappeared before pickup, the final visible Pom options regenerate
-from the pickup frontier.
+second order, or pending-effect ledger exists. The native `StackOnly`
+open-time regeneration of a Pom duplicate whose stored target disappeared has
+no reachable trigger ([Pom](BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)), so a
+duplicate's targets are those of its build in force.
 
 The keepsake model owns the current identity at Echo acquisition,
 ordered later replacements, supported rank-I profiles, and a biome-start

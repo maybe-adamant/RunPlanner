@@ -420,15 +420,15 @@ counter available would be incorrect.
 ## Planner disposition
 
 The engine asks whether a complete authored initial screen has one supported
-construction path against its one exact generation-time context. It
+construction path against its one exact build in force. It
 does not combine evidence from different histories or require a particular
 random seed. Row eligibility, generation feasibility and selected acquisition
 effects are separate questions.
 
-Each offer's generation context follows the contacts above: creation, one
-rebuild per completed upgrade screen in the room, and deferred regeneration at
-open after any of the three invalidating operations. The
-[Trait Offers](../../design/TRAIT_OFFERS.md#generation-time-context) owns
+Each offer's build in force follows the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers): its spawn,
+one rebuild per completed upgrade screen in the room, and an open rebuild after
+a reset. The [Trait Offers](../../design/TRAIT_OFFERS.md#build-in-force) owns
 the engine rule. The H miniboss reward is anchored at its encounter's start,
 before that encounter's own start effect (Fig Leaf), because both H
 miniboss encounters declare that they create the room reward before combat

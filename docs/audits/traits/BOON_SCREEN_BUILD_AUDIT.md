@@ -680,6 +680,18 @@ deliveries spawn ([Encounter-end order](#encounter-end-order)).
   door in shop rooms (`EventLogic.lua:1893`) and `Debug.lua:392`. At a wheel
   draw it holds at most one door.
 
+## Planner disposition
+
+The engine judges every trait-offer screen against its build in force, from
+the offer source facts, room facts and pickup marks above;
+[Trait Offers](../../design/TRAIT_OFFERS.md#build-in-force) owns that rule
+and the close spends. It models the spawn, close rebuild, open rebuild, first
+build at open and reroll, and not the Pom stale-target build, which has no
+reachable trigger. Gorgon and the Echo replay keep their providers' own
+source facts. The facts marked "not probed in game" (the spurned god's lost
+zero Duo chance, the restock timing, Big and Triple Pom Yarn) are modelled
+from source.
+
 ## Discrepancies
 
 Resolved against earlier audit statements:

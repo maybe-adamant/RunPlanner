@@ -177,14 +177,14 @@ choices.
 
 At the declared lifecycle point, the reward kernel applies the exact loot/use
 projection. The reached state assesses the offer against its
-[generation-time context](#generation-time-context) and settles the selection
-against its current state. Validation separates three products:
+[build in force](#build-in-force) and settles the selection against its
+current state. Validation separates three products:
 
-| Product                      | Question                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Individual option assessment | Does this identity and concrete rarity satisfy its declaration, generation-time requirements and exact replacement rules? |
-| Complete-screen generation   | Can these distinct alternatives coexist as an initial screen through the provider's construction stages?                  |
-| Selected acquisition         | Are the selected child results complete and legal, and what history transitions follow?                                   |
+| Product                      | Question                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Individual option assessment | Does this identity and concrete rarity satisfy its declaration, the requirements of its build in force and exact replacement rules? |
+| Complete-screen generation   | Can these distinct alternatives coexist as an initial screen through the provider's construction stages?                            |
+| Selected acquisition         | Are the selected child results complete and legal, and what history transitions follow?                                             |
 
 An invalid reached offer keeps its trace, semantic owner and repair capability;
 it does not fold the selected trait. A valid offer folds only its selection and
@@ -197,77 +197,164 @@ Picker candidates use individual assessment. A row may be selectable while
 the current complete screen has a generation finding. This is intentional:
 the user can repair siblings and cardinality without a circular lock.
 
-### Generation-time context
+### Build in force
 
-A trait offer is evaluated against the state at the position where the game
-builds its options, not the state when it is opened:
+A trait-offer screen (god, Hermes, Pom, Hammer, Chaos, field NPC) shows the
+options of its loot's last build: the build in force when the loot is opened.
+The engine judges the authored screen against that build's domain and never
+rolls. One rule computes the domain from three explicit inputs, each with one
+owner:
 
-| Offer                                                                                  | Options built at                                                                                                       |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Ordinary incoming reward, incl. a Trial's remaining god                                | The producing phase's `encounterCompleted`, or the producer point when no encounter precedes it (Opening, story rooms) |
-| A Trial's two entry gods                                                               | Room entry, where both gods' loot spawns                                                                               |
-| Incoming reward of an encounter declared to create it before combat (the H minibosses) | That encounter's `encounterStarted`, before its start effects                                                          |
-| Ship-wheel reward                                                                      | Its own phase's `encounterCompleted`                                                                                   |
-| Fields cage and optional rewards; World Shop items                                     | The room's `offerPointMaterialized`                                                                                    |
-| Hermes Shrine delivery                                                                 | Falling due: at encounter end before chamber-count effects, or at room entry                                           |
-| Echo last reward; Sea Star duplicate                                                   | Its source screen's completion                                                                                         |
-| Echo Gold duplicate                                                                    | Gold's materialization, before the source screen                                                                       |
-| Nemesis trade result; Artificer replacement; Travel Deal refill                        | The trade, the conversion, or the triggering purchase                                                                  |
-| `afterUnwrap` roles (Mystery Box), field NPC and Story screens                         | Open time                                                                                                              |
+- **Offer source facts** are set by the contact that creates the loot: its
+  giver and exact loot class, an item rarity override, whether it ignores
+  temporary rarity bonuses, suppressed stack boosts, a forbidden ordinary slot
+  replacement, and the roles a countdown or flush Mystery Box builds at
+  unwrap, whose god ignores the room's override. Gorgon's realized rarity and
+  the Echo replay's nested screen stay their providers' own source facts.
+- **Room offer facts** are a product of the room's materialization, read from
+  the room the loot lies in at every build: the gift-boon block, the room's
+  boon rarity override, the first-run loot table on the route its rule names,
+  and whether the room's chosen reward is a Trial. Fields and ship rooms never
+  carry the Trial fact; a ship wheel never draws a Trial, and the catalog
+  rejects a reward-wheel room that declares two exits, the bound that fact
+  rests on. A candidate probe of an unresolved door reward, Fields cage or
+  optional reward, or wheel offer reads every room fact, as a resolved reward
+  in the same room does.
+- **The build in force** is the loot's pending record: which build made its
+  options, the arguments only its spawn build reads, and its sticky marks.
 
-Three classes of event touch an unopened offer, each a property of the
+| Build         | When                                                                                                           | Reads                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Spawn         | the producer creates the loot ([below](#spawn-contacts))                                                       | the state there and its spawn arguments |
+| Close rebuild | a completed upgrade screen in the room, after that close's spends                                              | the state after the close, no arguments |
+| Open rebuild  | the loot is opened after a reset with no close rebuild since                                                   | the open-time state, no arguments       |
+| Built at open | a source no producer spawned: field NPC and Story screens, and a Mystery Box's god at unwrap; it has no record | the open-time state                     |
+
+The only spawn argument is a Trial god's blocked Duo rarity, so a rebuild or
+reset loses its present zero Duo chance; the room's Trial fact still bars
+every Duo that inherits it. Marks persist across a loot's builds and only ever
+turn on:
+
+- **Ignored room override.** A countdown or flush Shrine delivery ignores its
+  host room's override from its first rebuild, since the mark is set right
+  after its spawn build; a rushed item never does. A countdown or flush
+  Mystery Box passes the mark to the god it unwraps.
+- **Forced Common.** Once any build of a loot was forced by Ordinary, every
+  later build skips the ordinary replacement roll, even after Ordinary
+  expires; Hymn's forced exchange is unaffected.
+- **Spend marks.** Whether any build boosted rarity or found an exchange,
+  which its close reads ([Close spends](#close-spends)).
+
+The rule applies the [rarity order and fill
+passes](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes)
+to these inputs and returns the screen's domain and that build's marks. The
+build in force supplies identity eligibility, base rarity from held rarity
+sources, replacement support and whether Hymn seeded a swap. The open-time
+state supplies Rejected, Denial, Calling Card, level and keepsake
+calculations, targeted acquisition, the charges held at the close and the
+history append, so events between the build and the open are never
+discarded. An offer's Rarify draws on one source chosen at open: a held
+keepsake matching the Olympian giver, else Calling Card, which spends only
+while Fated; the two never combine, since a god keepsake makes the run
+Unfated. The engine publishes per option whether a Rarify click applies, that
+source with its uses left after the offer's clicks, the level each Aspect of
+Persephone roll installs and the levels Jeweled Pom adds. Pending records are
+replaceable simulation state, never persisted authored data; opening a loot or
+leaving its room discards its record.
+
+Three classes of event touch an unopened loot, each a property of the
 transition that owns the native contact:
 
-- **Rebuild.** A completed upgrade screen—boon, Hermes, Hammer, Pom, Chaos
-  pair, NPC screen or Fallback Gold, but not a Spell Drop—publishes one
+- **Close rebuild.** A completed upgrade screen—boon, Hermes, Hammer, Pom,
+  Chaos pair, NPC screen or Fallback Gold, but not a Spell Drop—publishes one
   screen-completed product after its selection, nested children (Concave
   Stone residual, acquisition effects, derived level mutations) and charge
-  consumption (Ordinary, Hymn, Yarn). It re-anchors every unopened offer in
-  the room to the resulting state and clears stale marks. Completion follows
-  legality; a missing, invalid or blocked screen publishes none.
-- **Invalidate.** A Steady Growth interval, a Transcendent Embryo interval, a
-  firing fountain-rarity keepsake and a Nemesis trade sale mark every unopened
-  offer in the room stale, whether or not a trait changed. A stale offer's
-  context is the state at the next rebuild in the room or at its open,
-  whichever comes first.
+  consumption (Ordinary, Hymn, Yarn). It rebuilds every unopened loot in the
+  room from the resulting state. Completion follows legality; a missing,
+  invalid or blocked screen publishes none.
+- **Reset.** A Steady Growth interval, a Transcendent Embryo interval, a
+  firing fountain-rarity keepsake and a Nemesis trade sale clear every
+  unopened loot in the room, whether or not a trait changed, so its build in
+  force is the next close rebuild in the room or else an open rebuild.
 - **Silent.** Everything else: curse maturation, essences and element grants,
   consumables, level changes outside a screen, direct grants, rarity blocks,
   trait removal (Anvil, Purging Pool sale, Echo double-shop consumption,
   Experimental Hammer expiry, Jeweled Pom cleanup), Chaos clocks and Death
   Defiance uses.
 
-The generation-time context supplies identity eligibility, base rarity from
-held rarity sources, replacement support and whether Hymn seeded a swap. The
-current state supplies Rejected, Denial, Calling Card, level and keepsake
-calculations, targeted acquisition, charge consumption and the history
-append, so events between generation and open are never discarded. An offer's
-Rarify draws on one source chosen at open: a held keepsake matching the
-Olympian giver, else Calling Card, which spends only while Fated; the two
-never combine, since a god keepsake makes the run Unfated. The engine
-publishes per option whether a Rarify click applies, that source with its
-uses left after the offer's clicks, the level each Aspect of Persephone roll
-installs and the levels Jeweled Pom adds. Offer
-contexts are replaceable simulation state, never persisted authored data;
-opening an offer or leaving its room discards its record.
-
-Recreated and duplicated loot follows the same rule: a Gold duplicate exists
-before its source screen opens and is rebuilt when that screen completes, and
-Reward Reward Reward's loot is created at the Echo screen's completion. A
-Mystery Boon's hidden source does not exist until unwrap and uses that state.
-No open-time Pom target check is modeled; the native `StackOnly` regeneration
-has no reachable trigger once duplicates re-anchor at their source screen. A
-delivered Shrine boon is built in its host room and takes that room's declared
-boon rarity override at spawn. A countdown or flush delivery then ignores it:
-once a rebuild or invalidation reaches it before its open, and always for a
-Mystery Box's god. A rushed item keeps it. The
-[build
+The [build
 audit](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers)
-owns the native contacts.
+owns the native builds, triggers, marks and per-source paths.
+
+#### Spawn contacts
+
+| Loot                                                                                   | Spawned at                                                                                                             |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Ordinary incoming reward, incl. a Trial's remaining god                                | The producing phase's `encounterCompleted`, or the producer point when no encounter precedes it (Opening, story rooms) |
+| A Trial's two entry gods                                                               | Room entry                                                                                                             |
+| Incoming reward of an encounter declared to create it before combat (the H minibosses) | That encounter's `encounterStarted`, before its start effects                                                          |
+| Ship-wheel reward                                                                      | Its own phase's `encounterCompleted`                                                                                   |
+| Fields cage and optional rewards; World Shop loot items                                | The room's `offerPointMaterialized`                                                                                    |
+| Hermes Shrine delivery                                                                 | Falling due: at encounter end before chamber-count effects, or at room entry                                           |
+| Artificer replacement; Nemesis trade loot                                              | The conversion or the trade                                                                                            |
+| Gold Gold Gold copy                                                                    | The purchase, before the bought screen opens                                                                           |
+| World Shop Travel Deal restock                                                         | Right after the bought screen's close                                                                                  |
+| Echo last reward; Sea Star copy                                                        | Its source screen's completion                                                                                         |
+
+At one encounter end the room reward spawns first, then the deliveries due
+there, and the chamber-count resets follow both ([encounter-end
+order](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-end-order)).
+Every World Shop loot item (boon, Hermes or Hammer) is live loot that each
+close in the Shop rebuilds, and its item override is a source fact every build
+reads. The Travel Deal restock carries no argument or mark and takes the state
+after the bought screen's close: the build the game makes when the restock
+spawns inside that close and the close rebuilds it. That earlier spawn adds no
+flag the restock's own close reads: the rebuild sets each one, or it needs a
+charge the bought screen's close spent.
+Gold's copy reads its Shop room and no item override, so a copy of a boosted
+item rolls the base table, and the bought screen's close rebuilds it. A Sea
+Star copy, which only a Pom makes, takes its source's post-spend state, and
+that close does not rebuild it. Reward Reward Reward's recreated loot, a Chaos
+pick included, is a fresh screen of that giver from the state after the Echo
+screen's completion. Copies carry their own source facts, never their
+source's.
+
+#### Pom targets
+
+A Pom screen's targets are the upgradeable held boons that pass the game's
+full trait eligibility with bans allowed, under the build in force: a held
+boon's own requirements and the room facts of the room the Pom lies in, so a
+gift-boon block removes Rich Soil. The same eligibility judges a row of an
+ordinary screen. Random levels (Pom Slices, Nectar, Echo's Pom Pom Pom) keep
+the upgradeable domain alone, as the game does. No open-time Pom target
+check is modeled: the native stale-target regeneration has no reachable
+trigger ([Pom](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)).
+A World Shop Pom is a consumable built when bought, yet it is registered at
+the Shop's entry like loot; its target domain is the same at both points,
+since only screens, which rebuild it, change the held traits there.
+
+#### Close spends
+
+A screen's close spends from its loot's marks, read over every build the
+loot made: each build since its spawn, the build in force, and each reroll of
+the screen. It spends one Yarn use when any build boosted rarity (unforced
+and not ignoring temporary bonuses) and Yarn is held, and one Hymn use when
+any build found an exchange and Hymn is held; an illegal screen keeps its
+Hymn. So a loot built unforced and rebuilt under Ordinary still spends Yarn,
+a Big or Triple Pom's close spends Yarn while a plain Pom's does not, and a
+screen whose earlier build found an exchange spends Hymn though its final
+screen shows none. Ordinary's spend follows its clock, which equals the mark
+rule: once Ordinary is held, every build of every live loot is forced, since
+it is gained only at a Chaos close, which rebuilds them. Spends precede the
+close's rebuild, so a last use spent at a close lets that rebuild read the
+matured blessing. The
+[build audit](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)
+owns the spend table by giver.
 
 ### Ordinary initial-screen support
 
-Olympian/Hermes generation consumes the exact source-rarity context and an
-unchanged generation-time history. Its staged possibility model covers
+Olympian/Hermes generation consumes the exact source-rarity context and the
+unchanged history of the build in force. Its staged possibility model covers
 replacement or core seeding, optional linked-priority insertion, seed rarity,
 finite ordinary bucket draws, replacement vacancy rescue and—only when
 effective Denial is off—final rarity rescue. Empty terminal output means Gold.
@@ -304,7 +391,9 @@ Athena, Dionysus, Artemis, Hades, Chaos and Pom of Power), and only while a
 held card enables screen rerolls. The k-th reroll of one screen costs k, so k
 rerolls cost k(k+1)/2 from the run's reroll pool, judged by the pool where
 the screen closes. All of them are assessed against the final
-screen's generation context. The first earlier screen follows the initial
+screen's build in force: a reroll keeps the opened build's chances, but it
+passes no spawn argument, so a forced Common reroll of a Trial god empties the
+chance table and its later screens lose the zero Duo chance. The first earlier screen follows the initial
 rules; every later screen, the final one included, must be a legal initial
 outcome with some item of the screen before it banned after seeding; after an
 unauthored screen, any initial outcome or single ban is accepted. Olympian and
@@ -317,7 +406,8 @@ so the next screen follows the initial rules. Chaos screens are
 independent, and a Pom screen must show the levellable boons less one of the
 previous screen. Findings on an earlier screen carry its tab index, and the
 candidate assessment of an offer judges the whole chain exactly as settlement
-does. Hymn is spent if any screen showed an exchange. A reroll keeps the same
+does. Each reroll's build adds to the loot's [spend marks](#close-spends).
+A reroll keeps the same
 native screen, so every screen of the chain carries the Rarify clicks made on
 it: the earlier screens' clicks spend first, oldest first, from the same rarify
 sources as the final screen's, each screen's rows show the rarity its own
@@ -330,9 +420,9 @@ one unchanged. The
 [construction audit](../audits/traits/TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#screen-rerolls)
 owns the source rule.
 
-A room's `firstRunOffer` rule is source policy for trait screens opened in that
-room on its route: identities outside its forced loot table fail row
-eligibility (`offerContext`), and its Common rarity is the source's forced
+A room's first-run loot table is a room offer fact for trait screens built in
+that room on its route: identities outside its forced loot table fail row
+eligibility (`offerContext`), and its Common rarity is the build's forced
 rarity, so no rarity facts cross the screen. It reproduces native
 `ForceLootTableFirstRun`/`ForceCommonLootFirstRun` for the first Apollo offer
 on `FreshFile`; mature routes never carry it.

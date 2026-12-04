@@ -537,14 +537,14 @@ same reached reward walk:
   each with the option, generation and selected-effect assessment at its one
   reached state.
 - `BiomeCandidateArtifacts.traitOffers.at(address)` returns opaque operations
-  over the captured current and generation-time `SimulationState` and source
-  context: complete assessment, starting outcome, structural append/removal
-  and selected child queries.
+  over the captured current and build-in-force `SimulationState` and the
+  build source the one rule derives: complete assessment, starting outcome,
+  structural append/removal and selected child queries.
 
 The capability captures the offer's one pre-offer contact before selected
 settlement, and a blocked target or All Together child's pre-effect contact
 under that child's address. Selected assessment and alternatives read the same
-state-based predicates; source context carries offer policy rather than copies
+state-based predicates; the build source carries offer policy rather than copies
 of equipment, Arcana/Fear or keepsake facts. Neither the snapshots nor
 generation domains escape to React. A query supplies a complete proposed
 outcome, and optionally the exact focused option or child selector. Data-only
@@ -552,7 +552,8 @@ selected findings cannot assess a replacement. Provider membership and authored
 rarity shape remain structural command/codec responsibilities.
 
 Context deduplication compares the explicit semantic inputs consumed by trait
-assessment, not the entire state. Unrelated bag or chronology differences must
+assessment, not the entire state: the build source, the build in force and the
+current state's trait inputs. Unrelated bag or chronology differences must
 not multiply equivalent contacts, and relevant differences must not collapse.
 The JSON-compared identity must remain serialization-faithful; Sets, Maps and
 functions cannot be added to it without an explicit faithful representation.

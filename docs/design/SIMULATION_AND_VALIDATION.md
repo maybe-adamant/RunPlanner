@@ -16,7 +16,7 @@ This is the engine entry document. Detailed contracts have narrower owners:
 | [Room Lifecycle Model](ROOM_LIFECYCLE_MODEL.md)             | Operation order, Room Action order, clocks, room history and resets        |
 | [Encounter Preparation](ENCOUNTER_PREPARATION.md)           | Encounter choices, identity resolution, composition and introductions      |
 | [Reward Model](REWARD_MODEL.md)                             | Stores, producers, shops, offers, acquisitions and settlement              |
-| [Trait Offers](TRAIT_OFFERS.md)                             | Trait outcomes, generation-time context, screen support and trait history  |
+| [Trait Offers](TRAIT_OFFERS.md)                             | Trait outcomes, the build in force, screen support and trait history       |
 | [Candidate Evaluation Model](CANDIDATE_EVALUATION_MODEL.md) | Exact alternative queries and repair capabilities                          |
 | [Execution Protocol](EXECUTION_PROTOCOL.md)                 | Engine-owned execution products and downstream responsibilities            |
 | [Run-Start Installation](RUN_START_INSTALLATION.md)         | Start installations, loadout, run modifiers and snap mode                  |
@@ -526,12 +526,16 @@ per-map transition-offered reward types, pending Shop or Shrine work,
 pending trait offers and uncollected resource objects' stored amounts. It also
 carries the reached route position and history view.
 
-Pending trait offers record each spawned, unopened trait-bearing loot by room:
-the substates its options were built from, or a stale mark. They change only
-through spawn, open, room exit and one closed context transition: a screen
-completion rebuilds every record in the room, while Steady Growth, Transcendent
-Embryo, fountain rarity and a Nemesis trade mark them stale. The
-[Trait Offers](TRAIT_OFFERS.md#generation-time-context) owns the policy.
+Pending trait offers record each spawned, unopened trait-bearing loot by room
+as its build in force: which build made its options (spawn, close rebuild or
+open rebuild), the substates that build read, the substates of its earlier
+builds that its close spends from, the arguments only its spawn build reads
+and its sticky marks. They change only through spawn, open, room exit and one
+closed transition: a screen completion rebuilds every record in the room,
+while Steady Growth, Transcendent Embryo, fountain rarity and a Nemesis trade
+reset them to an open rebuild. Each build reads its room's offer facts, a
+product of room materialization, and the source facts its producer set. The
+[Trait Offers](TRAIT_OFFERS.md#build-in-force) owns the policy.
 Transitions return a new state while retaining unchanged substates; replacing
 trait history also updates the reward kernel's derived trait facts and, when
 Barren starts or ends, the per-card Arcana it unequips or re-adds at Epic,
@@ -549,7 +553,7 @@ settlement does not.
 
 Earlier source witnesses remain explicit when they differ from current state,
 such as Travel Deal's post-purchase generation facts and a pending trait
-offer's generation context. Evaluation products and executable candidate/continuation
+offer's build in force. Evaluation products and executable candidate/continuation
 capabilities remain outside `SimulationState`. The state is neither a service
 container nor an inspector summary used to authorize transitions.
 
@@ -868,16 +872,17 @@ Selected settlement answers what the authored outcome does. Candidate
 capability answers what can replace it at the exact pre-effect frontier.
 They use the same policy but are not interchangeable products.
 
-All offer options are assessed against the same immutable generation-time
-context, while selected effects settle against the current state;
+All offer options are assessed against the same immutable build in force,
+while selected effects settle against the current state;
 unselected alternatives do not equip traits. Selected children, Hex effects
 and Concave Stone residuals return complete products to their coordinator.
 Structural child discovery and alternative probes do not become another
 selected-acquisition history.
 
 Acquisition settlement records on each screen's evaluation the one-use effects
-it spent when the screen closed (Hymn, Yarn, an Ordinary curse use) and orders
-the screen only after the latest earlier screen in its room from the same
+it spent when the screen closed (Hymn, Yarn, an Ordinary curse use), from the
+marks of every build of its loot ([close spends](TRAIT_OFFERS.md#close-spends)),
+and orders the screen only after the latest earlier screen in its room from the same
 giver. The screen's expectation joins those spends with the uses, Concave Stone
 and rarify state held when the screen opens; execution publication copies
 those fields and never derives a spend again.
@@ -1076,7 +1081,7 @@ or counted again:
   come from the folded Arcana state and trait history.
 
 Offer-local rarity and level context is not a global Run State table.
-Exact room/item witnesses, generation-time contributions and history govern
+Exact room/item witnesses, the build in force's contributions and history govern
 each offer; sibling selection cannot rewrite that frozen context. Detailed
 rarity, level and effect facts belong to the
 [trait audits](../audits/README.md#traits) and their owning reward/candidate

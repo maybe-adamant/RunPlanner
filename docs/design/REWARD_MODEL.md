@@ -1357,6 +1357,5 @@ reward state has no level-resolution child and a persisted one is rejected at
 decode. Commands, decoding and settlement evaluate the effect with the route.
 Missing or context-invalid active children remain exact finding-backed repair
 owners, while dormant or not-yet-generated entries publish no acquisition
-child. Recreated and duplicated loot follows the trait
-[generation-time context](TRAIT_OFFERS.md#generation-time-context) rule like
-any other offer.
+child. Recreated and duplicated loot is judged against its own trait
+[build in force](TRAIT_OFFERS.md#build-in-force) like any other offer.

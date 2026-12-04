@@ -695,7 +695,7 @@ opened from an info button on the dialog's title line, as the offer's one
 generation state from the engine, not normalized outcome probabilities or a
 global rarity ledger. A row shows Rarify only where the engine accepts a
 click, and Undo wherever a click was made. The offer's [Rarify
-source](TRAIT_OFFERS.md#generation-time-context) with its remaining uses, each
+source](TRAIT_OFFERS.md#build-in-force) with its remaining uses, each
 Persephone roll's level and the levels Jeweled Pom adds are published per
 option, not derived in React.
 
