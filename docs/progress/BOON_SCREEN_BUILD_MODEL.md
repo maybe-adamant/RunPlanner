@@ -346,6 +346,52 @@ corpus has no such probe in an override room. A settlement witness in
   `trait-offer-freshness.test.ts` (a door Pom's Sea Star copy spawns after the
   source's level, never rebuilt by its close).
 
+**Slice 6 notes.**
+
+- **Record.** A pending record keeps the states of its loot's earlier builds;
+  the close spends from the OR of every build's flags: each build since spawn,
+  the build in force, and each screen reroll (a build at the open state).
+  Yarn is spent when a build set `RarityBoosted` and Yarn is held at the
+  close; Hymn when a build found an exchange and Hymn is held (an illegal
+  screen keeps its Hymn, as before). The `consumesYarn` and `consumesHymn`
+  predicates are deleted.
+- **Ordinary stays on its clock.** Its spend is history-driven and equal to
+  the mark rule: once Ordinary is held, every build of every live loot is
+  forced (it is gained only at a Chaos close, which rebuilds them).
+- **Poms.** The catalog marks Big and Triple Poms `rarityBoosted` on their
+  level effect; their screen's close spends one Yarn use before the rebuild.
+- **Reroll build (owner decision).** A reroll passes no `BlockRarities`, so a
+  forced Common reroll empties the table: the rerolled-away screens after the
+  first and the final screen of a rerolled Trial god under Ordinary lose the
+  Duo zero. Unforced rerolls keep the opened build's chances, as before.
+- **C19 is not reachable in the engine.** Ordinary is gained only at a Chaos
+  close and Chaos loot lies alone in its Chaos room. The game's one path, Echo
+  recreating a Chaos last reward beside unopened loot, is not declared: the
+  catalog gives `TrialUpgrade` no last-reward recreation, although Chaos is
+  `LastRewardEligible` (`LootData.lua:34`; `LootData_Chaos.lua:29`).
+- **Travel Deal restock marks (review item).** Unchanged: its pre-spend spawn
+  would add no spend-relevant flag, since every flag its close reads is also
+  set by the post-spend rebuild or needs a charge that spawn's close spent.
+- **Not modelled: sticky `ForceCommon`.** A loot built under Ordinary keeps
+  `ForceCommon`, so later unforced builds skip the ordinary replacement roll
+  (`TraitLogic.lua:1801`); the engine still allows that exchange after
+  Ordinary's last use. Raised for the owner.
+- **Equivalence.** Two simulation digests rebaselined for the record's new
+  field (Dream H Artificer Echo, Surface P Steady Growth Shrine frontier);
+  instrumented runs found no spend change on the corpus, which holds no Big
+  Pom close with Yarn, no Hymn, and no forced Trial reroll. Plans and
+  candidates byte-identical; no execution fixture changed.
+- **Witnesses.** `screen-spend.test.ts`: C18 (a door Big and Triple Pom spend
+  Yarn, a Pom does not), C20 (a door Apollo boon spawned with Hymn and an
+  exchange for Zeus's Epic Attack, reset by the Steady Growth interval that
+  made it Heroic, spends Hymn). `initial-composition.test.ts`: the Trial Duo
+  screen under Ordinary is legal unrerolled and not after one reroll. C21-C23
+  keep their witnesses.
+- **Consumers.** The Draft corpus aggregates are identical to a run of the
+  slice-5 sources; the run import and its heavy lane pass unchanged.
+- **Plan wire.** The Pom expectation carrier is not added yet: it changes the
+  wire, so it waits for the owner (see the report).
+
 The batch ends with one `npm run check`.
 
 ### Tracker
@@ -357,7 +403,7 @@ The batch ends with one `npm run check`.
 | 3   | delivered, in review |
 | 4   | delivered, in review |
 | 5   | delivered, in review |
-| 6   | proposed             |
+| 6   | delivered, in review |
 | 7   | proposed             |
 
 ### Schema
