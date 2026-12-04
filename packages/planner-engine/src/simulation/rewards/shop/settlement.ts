@@ -417,7 +417,9 @@ export function settleShopAcquisitionSite(
               createdNotGiven: true,
               presentsMaterializedScreen: true,
               roleBindings: materialization.roleBindings,
-              offerBuild: echoDoubleShopCopyBuild(room),
+              // Gold Gold Gold's copy is fresh loot of the bought name (StoreLogic.lua:361-370):
+              // it reads its Shop room and never the bought item's override.
+              offerBuild: roomTraitOfferBuild(room.offerFacts),
               historySequence,
               ...(actionOwnerForOffer(entryKey) === undefined
                 ? {}
@@ -515,7 +517,7 @@ export function settleShopAcquisitionSite(
                   ? {}
                   : { hexActivationsByAcquisitionRole: child.hexActivationsByAcquisitionRole }),
                 dispositionByAcquisitionRole: child.dispositionByAcquisitionRole,
-                offerBuild: echoDoubleShopCopyBuild(room),
+                offerBuild: roomTraitOfferBuild(room.offerFacts),
                 ...(duplicateActionOwner === undefined
                   ? {}
                   : { timelineOwner: duplicateActionOwner }),
@@ -839,16 +841,6 @@ function closeShop(branch: RewardBranchState, shopKey: string): RewardBranchStat
     state: Object.freeze({ ...branch.state, pendingShops: freezeRecord(pendingShops) }),
     pendingShopContinuations: freezeRecord(pendingShopContinuations),
   });
-}
-
-/**
- * Gold Gold Gold's copy is fresh loot of the bought name (`CreateLoot({ Name })`,
- * StoreLogic.lua:361-370): it reads its Shop room and never the bought item's override.
- */
-function echoDoubleShopCopyBuild(
-  room: Pick<import('../../materialization').CanonicalAuthoredRoom, 'offerFacts'>,
-): TraitOfferBuild {
-  return roomTraitOfferBuild(room.offerFacts);
 }
 
 /** A Shop item lies in its Shop room and carries its option's rarity override. */
