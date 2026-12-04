@@ -224,6 +224,7 @@ function seededBranch(options: {
   readonly travel?: boolean;
   readonly timePiece?: boolean;
   readonly startingSpell?: boolean;
+  readonly yarnUses?: number;
 }) {
   const events = [
     ...(options.contract === true
@@ -286,6 +287,11 @@ function seededBranch(options: {
       ...(options.timePiece === true
         ? { keepsakes: createKeepsakeState(catalog, 'GoldifyKeepsake', seed.state.arcanaFear) }
         : {}),
+      ...(options.yarnUses === undefined
+        ? {}
+        : {
+            stygianWell: Object.freeze({ ...seed.state.stygianWell, yarnUses: options.yarnUses }),
+          }),
       rewardHistory: attachTraitHistory(
         {
           ...seed.state.rewardHistory,
@@ -322,6 +328,7 @@ function settle(options: {
   readonly startingSpell?: boolean;
   readonly missingContract?: boolean;
   readonly unresolvedContract?: boolean;
+  readonly yarnUses?: number;
 }) {
   const roomGameName = options.roomGameName ?? 'F_PreBoss01';
   const declaration = catalog.rooms.byKey[roomGameName];
@@ -850,6 +857,64 @@ describe('Infernal Contract pedestal and Travel Deal chronology', () => {
         (frontier) => frontier.settlement.entry.entryKey === 'travelDealRefill',
       )?.source.properties.paid,
     ).toBe(true);
+  });
+
+  it("builds a restocked boon from the state its trigger's screen close left", () => {
+    // The restock spawns inside the bought screen's close and that close rebuilds it, so
+    // it reads the bought boon and the close's Yarn spend.
+    type Rarity = 'Rare' | 'Epic';
+    const ranked = (
+      reward: AuthoredRewardState,
+      rarities: readonly [Rarity, Rarity, Rarity],
+      selectedOptionKey: 'option1' | 'option3',
+    ): AuthoredRewardState => {
+      const screen = reward.traitOffersByAcquisitionRole.source;
+      if (screen?.kind !== 'traits') throw new Error('expected a god screen');
+      return Object.freeze({
+        ...reward,
+        traitOffersByAcquisitionRole: Object.freeze({
+          source: Object.freeze({
+            ...screen,
+            options: Object.freeze([
+              { traitKey: screen.options[0].traitKey, rarity: rarities[0] },
+              { traitKey: screen.options[1]!.traitKey, rarity: rarities[1] },
+              { traitKey: screen.options[2]!.traitKey, rarity: rarities[2] },
+            ] as const),
+            selectedOptionKey,
+          }),
+        }),
+      });
+    };
+    const apollo = ranked(
+      authoredShopReward(explicitShopOffers.Boon!),
+      ['Rare', 'Rare', 'Rare'],
+      'option1',
+    );
+    const zeus = Object.freeze({
+      rewardType: 'RandomLoot' as const,
+      payload: Object.freeze({ kind: 'BoonSource' as const, source: 'ZeusUpgrade' }),
+    });
+    const base = { travel: true, yarnUses: 2, shopOfferOverrides: { Boon: apollo } } as const;
+    const derived = settle({ ...base, order: ['Boon'] });
+    const refill = derived.settlement.derivedEntryFrontiers?.find(
+      (entry) => entry.kind === 'travelDealRefill',
+    );
+    if (refill === undefined) throw new Error('missing derived refill frontier');
+    const purchased = settle({
+      ...base,
+      order: ['Boon', 'travelDealRefill'],
+      // Zeus's Strike replaces the Rare Apollo Strike one rarity up.
+      travelChild: ranked(authoredDerivedReward(refill, zeus), ['Epic', 'Rare', 'Rare'], 'option3'),
+    });
+    expect([...purchased.findings.values()]).toEqual([]);
+    const restocked = purchased.settlement.branch?.traitEvaluations?.find(
+      (evaluation) =>
+        evaluation.address.kind === 'shopOffer' &&
+        evaluation.address.offerKey === 'travelDealRefill',
+    );
+    expect(restocked?.generationState.traitHistory.equippedTraits.ApolloWeaponBoon).toBeDefined();
+    expect(restocked?.generationState.stygianWell.yarnUses).toBe(1);
+    expect(purchased.settlement.branch?.state.stygianWell.yarnUses).toBe(0);
   });
 
   it('explains a refill offer Travel Deal excludes or its slot does not stock', () => {

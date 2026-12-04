@@ -20,6 +20,7 @@ import type { ProgressiveRoomHistoryViews } from '../../../history';
 import type { CanonicalAuthoredRoom } from '../../../materialization';
 import { ownerRegion, type FindingRegionEntry } from '../../../finding-regions';
 import { assessSeaStarDuplication } from '../../acquisition/conversions';
+import { roomTraitOfferBuild } from '../../../traits/offer-build';
 import {
   derivedPickupProperties,
   placedPickupProperties,
@@ -279,6 +280,8 @@ export function settleAuthoredAcquisitionSite(
         ),
         facts: pickupFacts,
         presentsMaterializedScreen: true,
+        // A fresh copy (`CreateLoot({ Name })`) reads its room, never its source's build.
+        offerBuild: roomTraitOfferBuild(room.offerFacts),
       });
       mergeRewardFindingEmissions(targetFindings, settled.findingEmissions);
       acquisitionRoleFrontiers.push(...(settled.roleFrontiers ?? []));
@@ -433,6 +436,8 @@ export function settleAuthoredAcquisitionSite(
         findingChronology,
         facts: pickupFacts,
         presentsMaterializedScreen: true,
+        // A produced loot, Echo's replay included, is created in this room and reads it.
+        offerBuild: roomTraitOfferBuild(room.offerFacts),
         ...canonicalArtificerReplacements(room),
       });
       mergeRewardFindingEmissions(targetFindings, settled.findingEmissions);
@@ -515,6 +520,7 @@ export function settleAuthoredAcquisitionSite(
                   findingChronology,
                   facts: pickupFacts,
                   presentsMaterializedScreen: true,
+                  offerBuild: roomTraitOfferBuild(room.offerFacts),
                   ...canonicalArtificerReplacements(room),
                 },
               );

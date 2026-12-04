@@ -319,7 +319,8 @@ describe('Gold Gold Gold Shop pickups', () => {
     ).toBeUndefined();
   });
 
-  it('preserves the exact boosted paid-item rarity context for the Echo Gold duplicate', () => {
+  it('rolls the Echo Gold duplicate of a boosted boon on the base table', () => {
+    // The copy is `CreateLoot({ Name })` (StoreLogic.lua:361-370), so it never takes the item's override.
     const result = echoGoldShop(['BoostedBoon', ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY], {
       roomGameName: 'I_PreBoss02',
       includeDuplicate: true,
@@ -330,10 +331,7 @@ describe('Gold Gold Gold Shop pickups', () => {
       result.settlement.branch?.traitEvaluations
         ?.filter((evaluation) => evaluation.acquisitionRole === 'source')
         .map((evaluation) => evaluation.source.boonRarityFacts?.itemOverride),
-    ).toEqual([
-      { Rare: 0.9, Epic: 0.25, Legendary: 0.1 },
-      { Rare: 0.9, Epic: 0.25, Legendary: 0.1 },
-    ]);
+    ).toEqual([{ Rare: 0.9, Epic: 0.25, Legendary: 0.1 }, undefined]);
   });
 
   it.each([

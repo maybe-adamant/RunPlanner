@@ -1,4 +1,4 @@
-import type { TraitOfferBuild } from '../../traits/offer-build';
+import { roomTraitOfferBuild, type TraitOfferBuild } from '../../traits/offer-build';
 import { spawnPickups } from '../../state/pending-resource-pickups';
 import {
   placedPickupProperties,
@@ -417,7 +417,7 @@ export function settleShopAcquisitionSite(
               createdNotGiven: true,
               presentsMaterializedScreen: true,
               roleBindings: materialization.roleBindings,
-              offerBuild: materialization.sourceOffer.offerBuild,
+              offerBuild: echoDoubleShopCopyBuild(room),
               historySequence,
               ...(actionOwnerForOffer(entryKey) === undefined
                 ? {}
@@ -484,7 +484,6 @@ export function settleShopAcquisitionSite(
           );
           return undefined;
         }
-        const source = materialization.sourceOffer;
         const duplicateActionOwner = actionOwnerForOffer(entryKey);
         const settled = settleOwnedAcquisitionSite(
           catalog,
@@ -516,7 +515,7 @@ export function settleShopAcquisitionSite(
                   ? {}
                   : { hexActivationsByAcquisitionRole: child.hexActivationsByAcquisitionRole }),
                 dispositionByAcquisitionRole: child.dispositionByAcquisitionRole,
-                offerBuild: source.offerBuild,
+                offerBuild: echoDoubleShopCopyBuild(room),
                 ...(duplicateActionOwner === undefined
                   ? {}
                   : { timelineOwner: duplicateActionOwner }),
@@ -840,6 +839,16 @@ function closeShop(branch: RewardBranchState, shopKey: string): RewardBranchStat
     state: Object.freeze({ ...branch.state, pendingShops: freezeRecord(pendingShops) }),
     pendingShopContinuations: freezeRecord(pendingShopContinuations),
   });
+}
+
+/**
+ * Gold Gold Gold's copy is fresh loot of the bought name (`CreateLoot({ Name })`,
+ * StoreLogic.lua:361-370): it reads its Shop room and never the bought item's override.
+ */
+function echoDoubleShopCopyBuild(
+  room: Pick<import('../../materialization').CanonicalAuthoredRoom, 'offerFacts'>,
+): TraitOfferBuild {
+  return roomTraitOfferBuild(room.offerFacts);
 }
 
 /** A Shop item lies in its Shop room and carries its option's rarity override. */

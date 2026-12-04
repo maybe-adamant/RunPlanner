@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   NO_PREVIOUS_RUNS,
+  SEA_STAR_DUPLICATE_ENTRY_KEY,
   applyProjectCommand,
+  createAcquisitionRoleAddress,
   createBiomeAddress,
   createEncounterPhaseAddress,
   createIncomingRewardAddress,
+  createLevelResolutionAddress,
   createLocalRewardAddress,
   createOccurrenceAddress,
   createOccurrenceId,
@@ -17,13 +20,23 @@ import {
   createTraitOfferAddress,
   hermesShrineDeliveryEntryKey,
   roomActionKey,
+  seaStarDuplicateAcquisitionSite,
+  seaStarDuplicateSiteKey,
   semanticAddressKey,
   type TraitOfferAddress,
 } from '@run-planner/engine/authored-project';
+import { factsWithHistory } from '@run-planner/engine/reward-kernel';
+import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
+import { settleOwnedAcquisitionSite } from '../../src/simulation/rewards/acquisition/site-settlement';
 import { createGoldenFGHProject } from '@run-planner/test-fixtures/underworld';
 import { collectTestRequiredItems, settleTestEdit } from '@run-planner/test-fixtures/shared';
+import { underworldCheckpointArtifacts } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNOProject, oBiome, oOccurrenceIds } from '@run-planner/test-fixtures/surface';
-import { simulateProject } from '../../src/simulation';
+import {
+  createPreparedProjectCandidateSession,
+  simulateProject,
+  simulateProjectAssembly,
+} from '../../src/simulation';
 import { evaluateProgressiveBiomeAssembly } from '../../src/simulation/progressive/biome';
 import { EMPTY_RESOURCE_PLACEMENTS } from '../../src/authored-project/defaults';
 import {
@@ -45,6 +58,7 @@ import type { RewardBranch } from '../../src/simulation/rewards';
 import { ordinaryRoutePosition } from '../support/route-position';
 import {
   ECHO_DOUBLE_SHOP_REWARD_ENTRY_KEY,
+  baseFacts as shopBaseFacts,
   biome as shopBiome,
   createAcquisitionEntryAddress,
   createAcquisitionSiteAddress,
@@ -809,6 +823,134 @@ describe('screen completion inside one Shop room', () => {
     // The random stack raised the level without rebuilding the loot it did not open.
     expect(branch?.state.traitHistory.equippedTraits.ApolloWeaponBoon?.level).toBe(2);
     expect(trace?.generationState.traitHistory.equippedTraits.ApolloWeaponBoon?.level).toBe(1);
+  });
+});
+
+describe('a World Shop item rebuilt by a screen closed in its room', () => {
+  // The F Preboss opens the Contract's Mystery Box (Hera, Sun Worshiper) before
+  // it buys the Apollo boon; Hera's Strength and Apollo's Swift Runner are held on entry.
+  const fBiome = createBiomeAddress('Underworld', 'F');
+  const prebossId = createOccurrenceId('e157e3cb-37ae-40d9-92b0-f22621b672c3');
+  const apollo = createTraitOfferAddress(
+    createShopOfferAddress(fBiome, prebossId, 'Boon'),
+    'source',
+  );
+  const loaded = () => underworldCheckpointArtifacts['underworld-f-trait-order-checks'].load();
+
+  /** The findings of a Sun Worshiper row on the Apollo item's screen. */
+  function sunWorshiperFindings(project: ProjectDocument): readonly string[] {
+    const evaluation = createPreparedProjectCandidateSession(
+      catalog,
+      simulateProjectAssembly(catalog, project),
+    ).evaluate({
+      kind: 'traitOffer',
+      trait: apollo,
+      value: {
+        kind: 'traits',
+        giverKey: 'Apollo',
+        options: [
+          { traitKey: 'RaiseDeadBoon', rarity: 'Duo' },
+          { traitKey: 'ApolloManaBoon', rarity: 'Rare' },
+          { traitKey: 'DoubleStrikeChanceBoon', rarity: 'Rare' },
+        ],
+        selectedOptionKey: 'option1',
+      },
+    });
+    if (evaluation.kind !== 'traitOffer') throw new Error('the Apollo item has no screen');
+    return evaluation.result.assessments[0]!.findings.map((finding) => finding.code);
+  }
+
+  it('opens on the box screen’s close, so it cannot offer the Duo that screen granted', () => {
+    expect(sunWorshiperFindings(loaded())).toEqual(['alreadyEquipped']);
+  });
+
+  it('offers it when bought before the box, on the build it spawned with', () => {
+    const boughtFirst = applyProjectCommand(loaded(), catalog, {
+      kind: 'MoveRoomAction',
+      action: createRoomActionAddress(
+        fBiome,
+        prebossId,
+        roomActionKey({ kind: 'interactShopOffer', offerKey: 'Boon' }),
+      ),
+      toIndex: 0,
+    });
+    expect(sunWorshiperFindings(boughtFirst)).toEqual([]);
+  });
+});
+
+describe('a Sea Star copy of a door Pom', () => {
+  // The copy is created after the source's close returns (UpgradeChoiceLogic.lua:1044,1056-1058).
+  const fBiome = createBiomeAddress('Underworld', 'F');
+  const roomId = createOccurrenceId('sea-star-door-pom');
+  const room = createOccurrenceAddress(fBiome, roomId);
+  const pom = createIncomingRewardAddress(fBiome, roomId);
+  const copy = createLevelResolutionAddress(
+    createAcquisitionEntryAddress(
+      seaStarDuplicateAcquisitionSite(room, createAcquisitionRoleAddress(pom, 'self')),
+      SEA_STAR_DUPLICATE_ENTRY_KEY,
+    ),
+    'self',
+  );
+
+  it("spawns from the state the source's close left, after its level and never rebuilt by it", () => {
+    const branch = initializeTestRewardBranch();
+    const traits = foldTraitHistoryEvents(catalog, [
+      ...pomTargetHistory().events,
+      Object.freeze({
+        kind: 'traitOffer' as const,
+        owner: { kind: 'project' as const },
+        acquisitionRole: 'seed',
+        sequence: 2,
+        giverKey: 'Poseidon',
+        options: Object.freeze([{ traitKey: 'DoubleRewardBoon', rarity: 'Common' as const }]),
+        selectedOptionKey: 'option1' as const,
+        acquisitionPoint: 'seed',
+      }),
+    ] as never);
+    const seeded = Object.freeze({
+      ...branch,
+      state: Object.freeze({
+        ...branch.state,
+        traitHistory: traits,
+        rewardHistory: attachTraitHistory(branch.state.rewardHistory, traits),
+      }),
+    });
+    const settled = settleOwnedAcquisitionSite(
+      catalog,
+      seeded,
+      {
+        siteOwner: room,
+        pointKey: 'roomRewardPickup',
+        entryKey: 'self',
+        historySequence: 3,
+        source: {
+          origin: pom,
+          offer: { rewardType: 'StackUpgrade' },
+          producerLifecycleKey: 'RoomReward',
+          properties: placedPickupProperties({ kind: 'drop' }),
+          presentsMaterializedScreen: true,
+          dispositionByAcquisitionRole: Object.freeze({ self: { kind: 'normal' as const } }),
+          levelResolutionsByAcquisitionRole: Object.freeze({
+            self: Object.freeze({
+              kind: 'choice' as const,
+              offeredTraitKeys: Object.freeze(['ApolloWeaponBoon', 'DoubleRewardBoon']),
+              selectedTraitKey: 'ApolloWeaponBoon',
+            }),
+          }),
+        },
+        authoredSeaStarDuplicateSiteKeys: new Set([
+          seaStarDuplicateSiteKey(createAcquisitionRoleAddress(pom, 'self')),
+        ]),
+      },
+      (state) => factsWithHistory(shopBaseFacts(), state.rewardHistory, new Set()),
+    );
+    expect([...settled.findingEmissions]).toEqual([]);
+    const record =
+      settled.branch?.state.pendingTraitOffers[semanticAddressKey(room)]?.[
+        semanticAddressKey(copy)
+      ];
+    expect(record?.build).toBe('spawn');
+    expect(record?.context.traitHistory.equippedTraits.ApolloWeaponBoon?.level).toBe(2);
   });
 });
 
