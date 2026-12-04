@@ -531,7 +531,7 @@ describe('N Hub rewards, validation, and candidates', () => {
         payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
       },
     });
-    // The game assigns Combat09 before Combat02 and Combat10 after four distinct gods.
+    // The game assigns Combat10 after four distinct gods.
     const session = createPreparedProjectCandidateSession(
       catalog,
       simulateProjectAssembly(catalog, project),
@@ -545,28 +545,6 @@ describe('N Hub rewards, validation, and candidates', () => {
           payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
         },
       });
-    expect(zeusAt('combat09')).toMatchObject({
-      kind: 'incomingReward',
-      result: {
-        supported: false,
-        findings: [
-          expect.objectContaining({
-            code: 'rewardSourceUnavailable',
-            origin: createIncomingRewardAddress(nBiome, nOccurrenceId('combat02')),
-          }),
-        ],
-        exclusions: [
-          expect.objectContaining({
-            kind: 'peerConflict',
-            peers: [
-              expect.objectContaining({
-                origin: createIncomingRewardAddress(nBiome, nOccurrenceId('combat02')),
-              }),
-            ],
-          }),
-        ],
-      },
-    });
     expect(zeusAt('combat10')).toMatchObject({
       kind: 'incomingReward',
       result: { supported: true, findings: [] },
@@ -719,7 +697,15 @@ describe('N Hub rewards, validation, and candidates', () => {
       catalog,
       simulateProjectAssembly(catalog, project),
     );
-    const reward = createIncomingRewardAddress(nBiome, nOccurrenceId('combat01'));
+    // Combat01 draws first on this board and Combat03 last.
+    expect(
+      session.evaluate({
+        kind: 'incomingReward',
+        reward: createIncomingRewardAddress(nBiome, nOccurrenceId('combat01')),
+        value: repeatedDefault,
+      }),
+    ).toMatchObject({ kind: 'incomingReward', result: { supported: true, findings: [] } });
+    const reward = createIncomingRewardAddress(nBiome, nOccurrenceId('combat03'));
 
     expect(
       session.evaluate({ kind: 'incomingReward', reward, value: repeatedDefault }),
@@ -746,46 +732,54 @@ describe('N Hub rewards, validation, and candidates', () => {
     });
   });
 
-  it('uses authored Hub peers when evaluating a focused god source', () => {
-    let project = applyProjectCommand(loadSurfaceNProject(), catalog, {
-      kind: 'ReplaceIncomingReward',
-      reward: createIncomingRewardAddress(nBiome, nOccurrenceId('combat11')),
-      value: {
-        rewardType: 'Boon',
-        payload: { kind: 'BoonSource', source: 'ZeusUpgrade' },
-      },
-    });
-    const repeatedZeus = {
+  it('judges a focused god source against earlier doors only, leaving a later conflict to the later door', () => {
+    // Combat23 draws before Combat11 on this board.
+    const earlier = createIncomingRewardAddress(nBiome, nOccurrenceId('combat23'));
+    const later = createIncomingRewardAddress(nBiome, nOccurrenceId('combat11'));
+    const zeus = {
       rewardType: 'Boon' as const,
       payload: { kind: 'BoonSource' as const, source: 'ZeusUpgrade' },
     };
+    let project = applyProjectCommand(loadSurfaceNProject(), catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward: later,
+      value: zeus,
+    });
     expect(
       createPreparedProjectCandidateSession(
         catalog,
         simulateProjectAssembly(catalog, project),
-      ).evaluate({
-        kind: 'incomingReward',
-        reward: createIncomingRewardAddress(nBiome, nOccurrenceId('combat23')),
-        value: repeatedZeus,
-      }),
+      ).evaluate({ kind: 'incomingReward', reward: earlier, value: zeus }),
+    ).toMatchObject({ kind: 'incomingReward', result: { supported: true, findings: [] } });
+
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward: earlier,
+      value: zeus,
+    });
+    const { biome } = completeN(project);
+    expect(biome.validity).toBe('invalid');
+    expect(biome.findings).toEqual([
+      expect.objectContaining({ code: 'rewardSourceUnavailable', origin: later }),
+    ]);
+    expect(
+      createPreparedProjectCandidateSession(
+        catalog,
+        simulateProjectAssembly(catalog, project),
+      ).evaluate({ kind: 'incomingReward', reward: later, value: zeus }),
     ).toMatchObject({
       kind: 'incomingReward',
       result: {
         supported: false,
-        findings: [expect.objectContaining({ code: 'rewardSourceUnavailable' })],
+        findings: [expect.objectContaining({ code: 'rewardSourceUnavailable', origin: later })],
+        exclusions: [
+          expect.objectContaining({
+            kind: 'peerConflict',
+            peers: [expect.objectContaining({ origin: earlier })],
+          }),
+        ],
       },
     });
-
-    project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceIncomingReward',
-      reward: createIncomingRewardAddress(nBiome, nOccurrenceId('combat23')),
-      value: repeatedZeus,
-    });
-    const { biome } = completeN(project);
-    expect(biome.validity).toBe('invalid');
-    expect(biome.findings).toContainEqual(
-      expect.objectContaining({ code: 'rewardSourceUnavailable' }),
-    );
   });
 
   it('keeps unrelated board reward authoring available under a retained-invalid peer', () => {

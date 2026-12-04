@@ -107,20 +107,15 @@ export function flushHubBoard(
       throw new BiomeRewardSimulationContractError('Hub-board frontier lost its focused context');
     const candidateFindings = new Map<string, FindingRegionEntry>();
     const focusedPosition = drawPosition(owner);
-    const peersDrawn = (side: (position: number) => boolean) =>
+    const focusedResult = processFocusedOfferInDrawOrder(
+      pending.frontier,
       Object.freeze(
         contexts
-          .filter((context) => side(drawPosition(context.reward.origin)))
+          .filter((context) => drawPosition(context.reward.origin) < focusedPosition)
           .sort(
             (left, right) => drawPosition(left.reward.origin) - drawPosition(right.reward.origin),
           ),
-      );
-    const focusedResult = processFocusedOfferInDrawOrder(
-      pending.frontier,
-      {
-        earlier: peersDrawn((position) => position < focusedPosition),
-        later: peersDrawn((position) => position > focusedPosition),
-      },
+      ),
       focused,
       candidateFindings,
     );

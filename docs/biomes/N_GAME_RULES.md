@@ -242,16 +242,17 @@ State reports neither a target nor a banked key for N.
 
 Complete selected validation remains atomic across that board. For incremental
 authoring, one changed reward is assessed at its place in the assignment
-order: the authored peers assigned before it draw first from the board's
-pre-generation frontier, then the proposed reward, and every later authored
-peer that draws without it must still draw after it, or the reward conflicts
-with that peer. Thus a singleton counted reward selected on one door, and an
-ordinary god-source peer exclusion, apply to the other doors immediately,
-without waiting for board completion. An independently invalid
-peer remains a precise board finding but is omitted from this focused fold so
-unrelated repair stays available. The current selected value retains its
-complete-board finding, and visits remain withheld until the authored board as
-a whole is valid in the assignment order.
+order, against the authored peers assigned before it only: they draw first
+from the board's pre-generation frontier, then the proposed reward. Thus a
+singleton counted reward selected on one door, and an ordinary god-source peer
+exclusion, apply to every later door immediately, without waiting for board
+completion, while a door is never constrained by a later one, as the game
+never constrains it. A reward that conflicts with a later door's is admitted,
+and that later door carries the complete-board finding and its own repair. An
+independently invalid earlier peer remains a precise board finding but is
+skipped in this focused draw so unrelated repair stays available. The current
+selected value retains its complete-board finding, and visits remain withheld
+until the authored board as a whole is valid in the assignment order.
 
 All open Hub offers contribute to the
 [Hub reward lookup](../design/REWARD_MODEL.md#offered-reward-lookups) before the

@@ -809,16 +809,12 @@ export function processOfferGenerationCohort(
 
 /**
  * Assesses one offer at its place in a cohort's draw order against the
- * authored peers. Earlier peers draw first; one that cannot is its own repair
- * and is skipped. The offer is then drawn, and each later peer that draws
- * without it must still draw after it, or the offer conflicts with that peer.
+ * authored peers drawn before it; one that cannot draw is its own repair and
+ * is skipped. Later peers never constrain it: a later conflict is that peer's.
  */
 export function processFocusedOfferInDrawOrder(
   branch: RewardBranchState | undefined,
-  peers: {
-    readonly earlier: readonly OfferProcessingContext[];
-    readonly later: readonly OfferProcessingContext[];
-  },
+  earlier: readonly OfferProcessingContext[],
   focusedContext: OfferProcessingContext,
   findings: Map<string, FindingRegionEntry>,
 ): {
@@ -826,73 +822,28 @@ export function processFocusedOfferInDrawOrder(
   readonly countedStore?: CountedStoreTypeStanding;
   readonly exclusions?: readonly RewardOfferExclusionReason[];
 } {
-  const draw = (
-    from: RewardBranchState | undefined,
-    prior: readonly OfferProcessingPeer[],
-    contexts: readonly OfferProcessingContext[],
-    onFailure?: (context: OfferProcessingContext, failed: Map<string, FindingRegionEntry>) => void,
-  ) => {
-    let reached = from;
-    const accepted = [...prior];
-    for (const context of contexts) {
-      const failed = new Map<string, FindingRegionEntry>();
-      const next = processRewardOffer(
-        reached,
-        { ...context, peers: Object.freeze([...accepted]) },
-        failed,
-      );
-      if (next === undefined) {
-        onFailure?.(context, failed);
-        continue;
-      }
-      reached = next;
-      accepted.push(Object.freeze({ origin: context.reward.origin, offer: context.reward.offer }));
-    }
-    return { reached, accepted: Object.freeze(accepted) };
-  };
-  const before = draw(branch, [], peers.earlier);
-  const focused = { ...focusedContext, peers: before.accepted };
-  const standing = countedStoreStanding(before.reached, focused);
+  let reached = branch;
+  const accepted: OfferProcessingPeer[] = [];
+  for (const context of earlier) {
+    const next = processRewardOffer(
+      reached,
+      { ...context, peers: Object.freeze([...accepted]) },
+      new Map(),
+    );
+    if (next === undefined) continue;
+    reached = next;
+    accepted.push(Object.freeze({ origin: context.reward.origin, offer: context.reward.offer }));
+  }
+  const focused = { ...focusedContext, peers: Object.freeze(accepted) };
+  const standing = countedStoreStanding(reached, focused);
   const countedStore = standing === undefined ? {} : { countedStore: standing };
   const focusedFindings = new Map<string, FindingRegionEntry>();
-  const supported = processRewardOffer(before.reached, focused, focusedFindings);
-  if (supported === undefined) {
-    for (const value of focusedFindings.values()) {
-      addRewardFinding(findings, value.finding, value.atomicRegion, value.chronology);
-    }
-    const exclusions = explainRewardOfferExclusions(before.reached, focused);
-    return {
-      branch: undefined,
-      ...countedStore,
-      ...(exclusions === undefined ? {} : { exclusions }),
-    };
+  const supported = processRewardOffer(reached, focused, focusedFindings);
+  if (supported !== undefined) return { branch: supported, ...countedStore };
+  for (const value of focusedFindings.values()) {
+    addRewardFinding(findings, value.finding, value.atomicRegion, value.chronology);
   }
-  const drawnWithout = new Set(
-    draw(before.reached, before.accepted, peers.later).accepted.map((peer) =>
-      semanticAddressKey(peer.origin),
-    ),
-  );
-  const conflicts: OfferProcessingContext[] = [];
-  const after = draw(
-    supported,
-    [
-      ...before.accepted,
-      Object.freeze({ origin: focused.reward.origin, offer: focused.reward.offer }),
-    ],
-    peers.later,
-    (context, failed) => {
-      if (!drawnWithout.has(semanticAddressKey(context.reward.origin))) return;
-      conflicts.push(context);
-      for (const value of failed.values()) {
-        addRewardFinding(findings, value.finding, value.atomicRegion, value.chronology);
-      }
-    },
-  );
-  if (conflicts.length === 0) return { branch: after.reached, ...countedStore };
-  const exclusions = reachedRewardOfferExclusion({
-    kind: 'peerConflict',
-    peers: conflicts.map((peer) => ({ origin: peer.reward.origin, offer: peer.reward.offer })),
-  });
+  const exclusions = explainRewardOfferExclusions(reached, focused);
   return {
     branch: undefined,
     ...countedStore,

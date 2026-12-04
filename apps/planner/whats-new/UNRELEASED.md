@@ -75,3 +75,4 @@
 - Importing a run where the Time Piece turned one of Poseidon's bonus drops into gold no longer stops.
 - After a Well or Pool of Purging reroll, the room's next actions offer only the new stock.
 - A Pool of Purging reroll after a sale lists only the boons the game can show.
+- On the Ephyra board, a door can take a reward a later door already holds; the later door shows what to fix.
