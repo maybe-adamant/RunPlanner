@@ -104,6 +104,21 @@ describe('trait offer-catalog compiler owner', () => {
     expect(() => createCatalog(mutated as never)).toThrow();
   });
 
+  it.each([
+    ['an empty rarity list', 'Devotion', [], 'must not be empty'],
+    ['an unknown rarity', 'Devotion', ['Mythic'], 'must be one of'],
+    ['an unknown reward type', 'NotAReward', ['Duo'], 'references an unknown reward type'],
+  ])('rejects spawn arguments with %s', (_label, rewardType, blockRarities, message) => {
+    const mutated = {
+      ...declarations,
+      traitCatalog: {
+        ...declarations.traitCatalog,
+        offerSpawnArguments: [{ rewardType, blockRarities }],
+      },
+    };
+    expect(() => createCatalog(mutated as never)).toThrow(message);
+  });
+
   it('rejects a non-true Death Defiance offer dependency', () => {
     const mutated = {
       ...declarations,
