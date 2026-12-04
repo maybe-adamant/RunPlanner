@@ -35,6 +35,7 @@ export function recordReachedLevelResolution(
   value: AuthoredLevelResolution,
   levelCount: number,
   before: TraitHistoryState,
+  eligibleTargetKeys: readonly string[],
   sequence: number,
   acquisitionPoint: string,
   effectKind: 'choice' | 'random' = value.kind,
@@ -42,8 +43,8 @@ export function recordReachedLevelResolution(
 ): { readonly history: TraitHistoryState; readonly event?: TraitLevelMutationEvent } {
   const offered = value.kind === 'choice' ? value.offeredTraitKeys : [];
   const target = value.kind === 'choice' ? value.selectedTraitKey : value.targetTraitKey;
-  const required = Math.min(3, before.upgradableTraitCount);
-  const noEligibleTarget = before.upgradableTraitCount === 0;
+  const required = Math.min(3, eligibleTargetKeys.length);
+  const noEligibleTarget = eligibleTargetKeys.length === 0;
   const complete =
     value.kind !== effectKind
       ? false
@@ -52,12 +53,12 @@ export function recordReachedLevelResolution(
           new Set(offered).size === offered.length &&
           target !== null &&
           offered.includes(target) &&
-          offered.every((traitKey) => isPomUpgradeTarget(catalog, before.equippedTraits[traitKey]))
+          offered.every((traitKey) => eligibleTargetKeys.includes(traitKey))
         : target !== null || (emptyTargetAllowed && noEligibleTarget);
   if (emptyTargetAllowed && noEligibleTarget && value.kind === 'random' && target === null) {
     return Object.freeze({ history: before });
   }
-  if (!complete || target === null || !isPomUpgradeTarget(catalog, before.equippedTraits[target]))
+  if (!complete || target === null || !eligibleTargetKeys.includes(target))
     return Object.freeze({ history: before });
   const equipped = before.equippedTraits[target];
   if (equipped?.level === undefined) return Object.freeze({ history: before });
@@ -88,6 +89,8 @@ export interface ReachedLevelResolutionEvaluation {
   readonly address: LevelResolutionAddress;
   readonly value: AuthoredLevelResolution;
   readonly before: TraitHistoryState;
+  /** The boons this screen or random effect could level, from its build. */
+  readonly eligibleTargetKeys: readonly string[];
   readonly levelCount: number;
   readonly effectKind: 'choice' | 'random';
   readonly emptyTargetAllowed: boolean;
@@ -115,18 +118,19 @@ export interface SelectedLevelResolutionAssessment {
 export function levelScreenFallsBackToGold(
   evaluation: Pick<
     ReachedLevelResolutionEvaluation,
-    'effectKind' | 'value' | 'before' | 'findings'
+    'effectKind' | 'value' | 'eligibleTargetKeys' | 'findings'
   >,
 ): boolean {
   return (
     evaluation.effectKind === 'choice' &&
     evaluation.value.kind === 'choice' &&
     evaluation.value.selectedTraitKey === null &&
-    evaluation.before.upgradableTraitCount === 0 &&
+    evaluation.eligibleTargetKeys.length === 0 &&
     evaluation.findings.length === 0
   );
 }
 
+/** `GetAllUpgradeableGodTraits`: the held boons a level can still change, the random Pom domain. */
 export function pomEligibleTargetKeys(
   catalog: Catalog,
   history: TraitHistoryState,
@@ -137,12 +141,59 @@ export function pomEligibleTargetKeys(
       .map((trait) => trait.traitKey),
   );
 }
-export function evaluateReachedLevelResolution(
+
+/**
+ * The game's `IsTraitEligible` (RunLogic.lua:98-134) under one build: bans unless
+ * allowed, previously picked, and the declaration's requirements with the build's
+ * room facts. The catalog declares no `MaxAmount`, and its Legacy and Elemental
+ * gates are save progression.
+ */
+export function traitEligibilityFindings(
   catalog: Catalog,
+  trait: TraitDeclaration,
+  state: SimulationState,
+  source: TraitOfferSourceContext,
+  allowBannedTraits: boolean,
+): TraitAssessmentFinding[] {
+  const history = state.traitHistory;
+  const traitKey = trait.key;
+  const findings: TraitAssessmentFinding[] = [];
+  if (!allowBannedTraits && history.bannedTraitKeys.includes(traitKey))
+    findings.push({ code: 'bannedTrait', traitKey });
+  if (trait.blockOfferIfPreviouslyPicked && history.previouslyPickedTraitKeys.includes(traitKey))
+    findings.push({ code: 'previouslyPicked', traitKey });
+  for (const requirement of trait.eligibilityRequirements) {
+    const failure = checkRequirement(catalog, requirement, trait, state, source);
+    if (failure !== undefined) findings.push({ ...failure, traitKey });
+  }
+  return findings;
+}
+
+/**
+ * A Pom screen's targets (`StackOnly`, UpgradeChoiceLogic.lua:901-929): the
+ * upgradeable held boons that stay eligible, bans allowed, under its build.
+ */
+export function pomScreenTargetKeys(
+  catalog: Catalog,
+  generation: SimulationState,
+  source: TraitOfferSourceContext,
+): readonly string[] {
+  return Object.freeze(
+    pomEligibleTargetKeys(catalog, generation.traitHistory).filter((traitKey) => {
+      const trait = catalog.traits.byKey[traitKey];
+      return (
+        trait !== undefined &&
+        traitEligibilityFindings(catalog, trait, generation, source, true).length === 0
+      );
+    }),
+  );
+}
+export function evaluateReachedLevelResolution(
   address: LevelResolutionAddress,
   value: AuthoredLevelResolution,
   levelCount: number,
   before: TraitHistoryState,
+  eligibleTargetKeys: readonly string[],
   chronologicalIndex: number,
   effectKind: 'choice' | 'random' = value.kind,
   emptyTargetAllowed = false,
@@ -152,25 +203,21 @@ export function evaluateReachedLevelResolution(
   if (value.kind !== effectKind) findings.push('kindMismatch');
   // A Pom screen with no boon to level shows Fallback Gold instead.
   const noTarget =
-    before.upgradableTraitCount === 0 && (emptyTargetAllowed || effectKind === 'choice');
+    eligibleTargetKeys.length === 0 && (emptyTargetAllowed || effectKind === 'choice');
   if (target === null && !noTarget) findings.push('missingTarget');
   if (value.kind === 'choice') {
-    if (value.offeredTraitKeys.length !== Math.min(3, before.upgradableTraitCount))
+    if (value.offeredTraitKeys.length !== Math.min(3, eligibleTargetKeys.length))
       findings.push('wrongOfferCount');
     if (new Set(value.offeredTraitKeys).size !== value.offeredTraitKeys.length)
       findings.push('duplicateTargets');
     if (target !== null && !value.offeredTraitKeys.includes(target))
       findings.push('selectedTargetNotOffered');
-    if (
-      value.offeredTraitKeys.some(
-        (traitKey) => !isPomUpgradeTarget(catalog, before.equippedTraits[traitKey]),
-      )
-    )
+    if (value.offeredTraitKeys.some((traitKey) => !eligibleTargetKeys.includes(traitKey)))
       findings.push('targetUnavailable');
   }
   if (
     target !== null &&
-    !isPomUpgradeTarget(catalog, before.equippedTraits[target]) &&
+    !eligibleTargetKeys.includes(target) &&
     !findings.includes('targetUnavailable')
   )
     findings.push('targetUnavailable');
@@ -178,6 +225,7 @@ export function evaluateReachedLevelResolution(
     address,
     value,
     before,
+    eligibleTargetKeys,
     levelCount,
     effectKind,
     emptyTargetAllowed,
@@ -461,13 +509,12 @@ export interface RerolledLevelScreenFinding {
  * with three or fewer nothing is left and the reroll is refused.
  */
 export function rerolledLevelScreenFindings(
-  catalog: Catalog,
   value: AuthoredLevelResolution,
-  generation: TraitHistoryState,
+  eligibleTargetKeys: readonly string[],
 ): readonly RerolledLevelScreenFinding[] {
   if (value.kind !== 'choice' || value.rerolledScreens === undefined) return [];
   const screens = value.rerolledScreens;
-  const pool = new Set(pomEligibleTargetKeys(catalog, generation));
+  const pool = new Set(eligibleTargetKeys);
   const findings: RerolledLevelScreenFinding[] = [];
   if (pool.size <= 3) findings.push({ code: 'screenRerollUnavailable', reason: 'nothingLeft' });
   const repeats = (previous: readonly string[] | undefined, offered: readonly string[]) =>

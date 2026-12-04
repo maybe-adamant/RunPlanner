@@ -244,6 +244,7 @@ describe('selected trait products', () => {
         emptyTargetAllowed: false,
         chronologicalIndex: 1,
         before: Object.freeze({ ...createTraitHistoryState(), upgradableTraitCount: 1 }),
+        eligibleTargetKeys: Object.freeze(['ApolloWeaponBoon']),
         reached: true,
       }),
       Object.freeze({
@@ -259,6 +260,7 @@ describe('selected trait products', () => {
         emptyTargetAllowed: false,
         chronologicalIndex: 2,
         before: Object.freeze({ ...createTraitHistoryState(), upgradableTraitCount: 2 }),
+        eligibleTargetKeys: Object.freeze(['ApolloWeaponBoon', 'ApolloSpecialBoon']),
         reached: true,
       }),
     ]);

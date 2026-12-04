@@ -38,7 +38,6 @@ import {
   type TraitOfferBranchAssessment,
   type TraitOfferCandidateContext,
   evaluateReachedLevelResolution,
-  pomEligibleTargetKeys,
   rerolledLevelScreenFindings,
   type TraitHistoryState,
   echoPomGreatestLevelTraitKeys,
@@ -324,23 +323,24 @@ function rerolledLevelScreensGuess(
 export interface LevelResolutionCandidateContext {
   readonly address: LevelResolutionAddress;
   readonly before: TraitHistoryState;
+  /** The settled screen's or random effect's target domain. */
+  readonly eligibleTargetKeys: readonly string[];
   readonly levelCount: number;
   readonly effectKind: 'choice' | 'random';
   readonly emptyTargetAllowed?: boolean;
 }
 
 function levelResolutionSurface(
-  catalog: Catalog,
   context: LevelResolutionCandidateContext,
 ): LevelResolutionCandidateSurface {
-  const eligibleTargetTraitKeys = pomEligibleTargetKeys(catalog, context.before);
+  const eligibleTargetTraitKeys = context.eligibleTargetKeys;
   const common = {
     effectKind: context.effectKind,
     ...(context.emptyTargetAllowed ? { emptyTargetAllowed: true } : {}),
     levelCount: context.levelCount,
   };
   if (context.effectKind !== 'choice') return Object.freeze({ ...common, eligibleTargetTraitKeys });
-  const requiredOfferCount = Math.min(3, context.before.upgradableTraitCount);
+  const requiredOfferCount = Math.min(3, eligibleTargetTraitKeys.length);
   const offeredTraitKeys = Object.freeze(eligibleTargetTraitKeys.slice(0, requiredOfferCount));
   return Object.freeze({
     ...common,
@@ -356,7 +356,6 @@ function levelResolutionSurface(
 
 /** Publishes each reached Pom's one surface, resolved against its one reached state. */
 export function createLevelResolutionCandidateArtifacts(
-  catalog: Catalog,
   contexts: ReadonlyMap<string, LevelResolutionCandidateContext>,
 ): LevelResolutionCandidateArtifacts {
   const privateContexts = new Map(contexts);
@@ -364,22 +363,22 @@ export function createLevelResolutionCandidateArtifacts(
     at: (address: LevelResolutionAddress) => {
       const context = privateContexts.get(semanticAddressKey(address));
       if (context === undefined) return undefined;
-      const surface = levelResolutionSurface(catalog, context);
+      const surface = levelResolutionSurface(context);
       return Object.freeze({
         surface,
         evaluate: (value: AuthoredLevelResolution) => {
           const evaluation = evaluateReachedLevelResolution(
-            catalog,
             context.address,
             value,
             context.levelCount,
             context.before,
+            context.eligibleTargetKeys,
             0,
             context.effectKind,
             context.emptyTargetAllowed ?? false,
           );
           const offered = value.kind === 'choice' ? value.offeredTraitKeys : [];
-          const rerolledScreens = rerolledLevelScreenFindings(catalog, value, context.before);
+          const rerolledScreens = rerolledLevelScreenFindings(value, context.eligibleTargetKeys);
           return Object.freeze({
             supported: evaluation.findings.length === 0 && rerolledScreens.length === 0,
             findings: evaluation.findings,

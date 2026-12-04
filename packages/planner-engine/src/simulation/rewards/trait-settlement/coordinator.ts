@@ -425,6 +425,7 @@ function settleLevelResolution(
   inputs: TraitAcquisitionInputs,
   branch: RewardBranchState,
   generation: SimulationState,
+  sourceTraitContext: TraitOfferSourceContext,
 ):
   | {
       readonly settled: SettledAcquisition;
@@ -435,7 +436,8 @@ function settleLevelResolution(
   const levelResolution = settleReachedLevelResolution({
     catalog,
     branch,
-    generation: generation.traitHistory,
+    generation,
+    source: sourceTraitContext,
     reward,
     owner: traitOwnerAddress(reward.origin),
     role,
@@ -1118,7 +1120,7 @@ function applyTraitOfferForAcquisitionInternal(
     authored,
     sourceTraitContext,
   );
-  const levelResolution = settleLevelResolution(inputs, branch, generation);
+  const levelResolution = settleLevelResolution(inputs, branch, generation, sourceTraitContext);
   if (levelResolution !== undefined) {
     findingEmissions.push(...levelResolution.findingEmissions);
     return settle(levelResolution.settled);

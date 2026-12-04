@@ -29,6 +29,7 @@ import { traitOfferGenerationInput } from '../../../../src/simulation/traits/aut
 import { assessRerolledScreens } from '../../../../src/simulation/traits/offers';
 import { isPomEligibleTrait } from '../../../../src/simulation/traits/history/upgrades';
 import { createLevelResolutionCandidateArtifacts } from '../../../../src/simulation/candidates/trait-offer/capability';
+import { pomEligibleTargetKeys } from '../../../../src/simulation/traits/level-effects';
 import { traitFrontierState } from '../../../support/simulation-state';
 
 function history(entries: readonly [string, string, string][]): TraitHistoryState {
@@ -585,11 +586,16 @@ describe('Pom level screens', () => {
     );
     const pomCapability = (before: TraitHistoryState) =>
       createLevelResolutionCandidateArtifacts(
-        catalog,
         new Map([
           [
             semanticAddressKey(address),
-            { address, before, levelCount: 1, effectKind: 'choice' as const },
+            {
+              address,
+              before,
+              eligibleTargetKeys: pomEligibleTargetKeys(catalog, before),
+              levelCount: 1,
+              effectKind: 'choice' as const,
+            },
           ],
         ]),
       ).at(address)!;

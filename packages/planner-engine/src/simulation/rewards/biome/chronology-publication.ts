@@ -355,10 +355,7 @@ export function publishChronology(
     ),
     lifecycleArtifacts: createRoomLifecycleCandidateArtifacts(walk.shipLifecycleContexts),
     traitOfferArtifacts: createTraitOfferCandidateArtifacts(catalog, traitCandidateContacts),
-    levelResolutionArtifacts: createLevelResolutionCandidateArtifacts(
-      catalog,
-      levelCandidateContexts,
-    ),
+    levelResolutionArtifacts: createLevelResolutionCandidateArtifacts(levelCandidateContexts),
     judgmentArcanaArtifacts: createJudgmentArcanaCandidateArtifacts(
       accumulation.judgmentArcanaContexts,
     ),

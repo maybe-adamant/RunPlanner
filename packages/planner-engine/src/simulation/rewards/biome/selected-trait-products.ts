@@ -256,7 +256,7 @@ export function selectedTraitOfferProducts(
             findings: entry.trace.findings,
             levelCount: entry.trace.levelCount,
             emptyTargetAllowed: entry.trace.emptyTargetAllowed,
-            eligibleTargetCount: entry.trace.before.upgradableTraitCount,
+            eligibleTargetCount: entry.trace.eligibleTargetKeys.length,
             fallsBackToGold: levelScreenFallsBackToGold(entry.trace),
           }),
           reached: true as const,
@@ -271,6 +271,7 @@ export function selectedTraitOfferProducts(
       Object.freeze({
         address: trace.address,
         before: trace.before,
+        eligibleTargetKeys: trace.eligibleTargetKeys,
         levelCount: trace.levelCount,
         effectKind: trace.effectKind,
         ...(trace.emptyTargetAllowed ? { emptyTargetAllowed: true } : {}),

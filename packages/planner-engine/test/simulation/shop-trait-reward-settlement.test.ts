@@ -455,13 +455,13 @@ describe('Shop trait acquisition processing', () => {
     );
     if (evaluation === undefined) throw new Error('missing retained Pom assessment');
     const capability = createLevelResolutionCandidateArtifacts(
-      catalog,
       new Map([
         [
           semanticAddressKey(address),
           {
             address,
             before: evaluation.before,
+            eligibleTargetKeys: evaluation.eligibleTargetKeys,
             levelCount: evaluation.levelCount,
             effectKind: evaluation.effectKind,
           },

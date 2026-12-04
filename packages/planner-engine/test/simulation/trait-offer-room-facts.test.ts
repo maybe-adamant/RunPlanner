@@ -10,6 +10,7 @@ import {
   createAcquisitionSiteAddress,
   createBiomeAddress,
   createIncomingRewardAddress,
+  createLevelResolutionAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createTraitOfferAddress,
@@ -20,6 +21,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import {
   createPreparedProjectCandidateSession,
+  levelResolutionCandidateForProjectEvaluationAssembly,
   simulateProjectAssembly,
   timedPickupPlacementForProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
@@ -29,13 +31,18 @@ import {
   authorTestArtificerReplacement,
   authorTestTraitsAndRequiredItems,
   purchaseTestHermesShrineOffer,
+  replaceTestPlacedItem,
   supportedTraitOffer,
 } from '@run-planner/test-fixtures/shared';
 import {
   createCompleteFGAnomalyProject,
+  goldenFBiome,
+  goldenFOccurrenceId,
   goldenGBiome,
   goldenGOccurrenceId,
 } from '@run-planner/test-fixtures/underworld';
+
+import { isPomEligibleTrait } from '../../src/simulation/traits/history/upgrades';
 
 type Catalog = typeof catalog;
 type TraitOfferAddress = ReturnType<typeof createTraitOfferAddress>;
@@ -326,5 +333,91 @@ describe('a Shrine delivery built in C_Boss01', () => {
       RoomRewardBonusBoon: [],
       PlantHealthBoon: [],
     });
+  });
+});
+
+describe('a Pom screen in an Anomaly', () => {
+  // The F miniboss's boon made Demeter's Plentiful Forage; the G Anomaly (B_Combat01)
+  // cleared, its Ashes made into a Pom of Power by the Artificer.
+  const anomalyId = goldenGOccurrenceId(3, 2);
+  const reward = createIncomingRewardAddress(goldenGBiome, anomalyId);
+  const pom = createLevelResolutionAddress(
+    createAcquisitionEntryAddress(
+      artificerAcquisitionSite(createOccurrenceAddress(goldenGBiome, anomalyId), reward),
+      artificerReplacementEntryKey(reward, 'self'),
+    ),
+    'self',
+  );
+  const targets = ['ApolloWeaponBoon', 'ZeusSpecialBoon', 'PlantHealthBoon'];
+
+  function anomalyPom(offeredTraitKeys: readonly string[]): ProjectDocument {
+    let project = applyProjectCommand(createCompleteFGAnomalyProject(true), catalog, {
+      kind: 'ReplaceManualArcanaSelection',
+      route: { kind: 'route', routeKey: 'Underworld' },
+      arcanaKeys: ['ChanneledCast', 'HealthRegen', 'BonusDodge', 'MetaToRunUpgrade'],
+    });
+    const miniboss = createIncomingRewardAddress(goldenFBiome, goldenFOccurrenceId(6, 1));
+    project = replaceTestPlacedItem(project, {
+      kind: 'ReplaceIncomingReward',
+      reward: miniboss,
+      value: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'DemeterUpgrade' } },
+    });
+    const demeter = createTraitOfferAddress(miniboss, 'source');
+    const forage = supportedTraitOffer(project, demeter, 'Demeter', 'PlantHealthBoon');
+    if (forage === undefined) throw new Error('no Plentiful Forage screen');
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceTraitOffer',
+      trait: demeter,
+      value: forage,
+    });
+    project = authorTestTraitsAndRequiredItems(
+      authorTestArtificerReplacement(
+        project,
+        catalog,
+        createAcquisitionRoleAddress(reward, 'self'),
+        {
+          offer: { rewardType: 'StackUpgrade' },
+          traitOffersByAcquisitionRole: {},
+        } as never,
+      ),
+    );
+    return applyProjectCommand(project, catalog, {
+      kind: 'ReplaceLevelResolution',
+      levelResolution: pom,
+      value: { kind: 'choice', offeredTraitKeys, selectedTraitKey: 'PlantHealthBoon' },
+    });
+  }
+
+  /** The Pom's own findings, with the candidate domain its screen offers. */
+  function pomFindings(catalogInUse: Catalog, project: ProjectDocument) {
+    const assembly = simulateProjectAssembly(catalogInUse, project);
+    return {
+      codes: assembly.evaluation.findings
+        .filter((finding) => semanticAddressKey(finding.origin) === semanticAddressKey(pom))
+        .map((finding) => finding.code),
+      domain: levelResolutionCandidateForProjectEvaluationAssembly(assembly, pom)?.surface
+        .eligibleTargetTraitKeys,
+    };
+  }
+
+  it('never offers Plentiful Forage, as the room bars gift boons', () => {
+    expect(pomFindings(catalog, anomalyPom(targets))).toEqual({
+      codes: ['pomWrongOfferCount', 'pomTargetUnavailable'],
+      domain: ['ApolloWeaponBoon', 'ZeusSpecialBoon'],
+    });
+  });
+
+  it('offers it on the same screen where the room does not bar gift boons', () => {
+    expect(pomFindings(withoutGiftBlock('B_Combat01'), anomalyPom(targets))).toEqual({
+      codes: [],
+      domain: targets,
+    });
+  });
+
+  it('never levels Buried Treasure or Quick Buck in any room', () => {
+    // Buried Treasure blocks stacking and Quick Buck is Hermes': neither is a Pom target.
+    expect(
+      ['RoomRewardBonusBoon', 'MoneyMultiplierBoon'].map((key) => isPomEligibleTrait(catalog, key)),
+    ).toEqual([false, false]);
   });
 });

@@ -34,7 +34,10 @@ import { createLevelResolutionCandidateArtifacts } from '../../src/simulation/ca
 import { initializeTestRewardBranch } from '../support/arcana-fear';
 import { settleReachedLevelResolution } from '../../src/simulation/rewards/level-resolution-settlement';
 import { replaceSimulationTraitHistory } from '../../src/simulation/state/transitions';
-import { levelScreenFallsBackToGold } from '../../src/simulation/traits/level-effects';
+import {
+  levelScreenFallsBackToGold,
+  pomEligibleTargetKeys,
+} from '../../src/simulation/traits/level-effects';
 import { selectedTraitOfferProducts } from '../../src/simulation/rewards/biome/selected-trait-products';
 import type { AuthoredLevelResolution } from '../../src/authored-project/traits/state';
 import { settleOwnedAcquisitionSite } from '../../src/simulation/rewards/acquisition/site-settlement';
@@ -270,6 +273,7 @@ describe('Pom level resolutions', () => {
       },
       1,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'Pom',
     );
@@ -284,6 +288,7 @@ describe('Pom level resolutions', () => {
       },
       3,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'Pom',
     );
@@ -299,6 +304,7 @@ describe('Pom level resolutions', () => {
       },
       1,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'Pom',
     );
@@ -310,6 +316,7 @@ describe('Pom level resolutions', () => {
       { kind: 'random', targetTraitKey: 'ApolloWeaponBoon' },
       1,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'Pom',
       'choice',
@@ -328,6 +335,7 @@ describe('Pom level resolutions', () => {
       },
       1,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'RandomPom',
     );
@@ -343,7 +351,16 @@ describe('Pom level resolutions', () => {
     });
     const validBefore = equippedHistory();
     expect(
-      recordReachedLevelResolution(catalog, levelAddress, authored, 1, validBefore, 2, 'Pom').event,
+      recordReachedLevelResolution(
+        catalog,
+        levelAddress,
+        authored,
+        1,
+        validBefore,
+        pomEligibleTargetKeys(catalog, validBefore),
+        2,
+        'Pom',
+      ).event,
     ).toEqual(expect.objectContaining({ targetTraitKey: 'ApolloWeaponBoon' }));
 
     const staleBefore = foldTraitHistoryEvents(catalog, [
@@ -376,6 +393,7 @@ describe('Pom level resolutions', () => {
       authored,
       1,
       staleBefore,
+      pomEligibleTargetKeys(catalog, staleBefore),
       3,
       'Pom',
     );
@@ -397,6 +415,7 @@ describe('Pom level resolutions', () => {
       value,
       2,
       before,
+      pomEligibleTargetKeys(catalog, before),
       2,
       'PomBig',
       'choice',
@@ -408,6 +427,7 @@ describe('Pom level resolutions', () => {
       value,
       3,
       big.history,
+      pomEligibleTargetKeys(catalog, big.history),
       3,
       'PomTriple',
       'choice',
@@ -441,6 +461,7 @@ describe('Pom level resolutions', () => {
         { ...attack, selectedTraitKey: 'HephaestusWeaponBoon' },
         levels,
         held,
+        pomEligibleTargetKeys(catalog, held),
         sequence,
         'Pom',
       ).history;
@@ -465,7 +486,8 @@ describe('Pom level resolutions', () => {
           producerKind: 'countedChoice',
           producerLifecycleKey: 'RoomReward',
         },
-        generation: from.state.traitHistory,
+        generation: from.state,
+        source: {},
         owner: origin,
         role: 'self',
         authoredLevelResolution: value,
@@ -528,13 +550,13 @@ describe('Pom level resolutions', () => {
 
   it('publishes one Pom surface and evaluates choices against it', () => {
     const capability = createLevelResolutionCandidateArtifacts(
-      catalog,
       new Map([
         [
           semanticAddressKey(levelAddress),
           {
             address: levelAddress,
             before: twoTargetHistory(),
+            eligibleTargetKeys: pomEligibleTargetKeys(catalog, twoTargetHistory()),
             levelCount: 1,
             effectKind: 'choice' as const,
           },
@@ -590,13 +612,13 @@ describe('Pom level resolutions', () => {
 
   it('gives a random Pom its whole eligible domain and no starting choice', () => {
     const capability = createLevelResolutionCandidateArtifacts(
-      catalog,
       new Map([
         [
           semanticAddressKey(levelAddress),
           {
             address: levelAddress,
             before: twoTargetHistory(),
+            eligibleTargetKeys: pomEligibleTargetKeys(catalog, twoTargetHistory()),
             levelCount: 1,
             effectKind: 'random' as const,
           },

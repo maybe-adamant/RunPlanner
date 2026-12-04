@@ -13,8 +13,11 @@ import {
   foldTraitHistoryEvents,
   rerolledLevelScreenFindings,
   recordReachedLevelResolution,
-  type TraitHistoryState,
+  pomEligibleTargetKeys,
+  pomScreenTargetKeys,
+  type TraitOfferSourceContext,
 } from '../traits';
+import type { SimulationState } from '../state/model';
 import type { RewardBranchState } from './branch-primitives';
 import { addRewardFinding } from './findings';
 import { settleScreenRerolls } from './screen-rerolls';
@@ -28,8 +31,10 @@ export interface LevelResolutionSettlementInput {
     readonly producerKind?: CanonicalResolvedIncomingReward['producerKind'];
     readonly producerLifecycleKey?: string;
   };
-  /** Trait history the Pom's options were built from. */
-  readonly generation: TraitHistoryState;
+  /** The state the Pom's options were built from. */
+  readonly generation: SimulationState;
+  /** What the build of the Pom's loot read from its room and itself. */
+  readonly source: TraitOfferSourceContext;
   readonly owner: TraitOfferOwnerAddress | undefined;
   readonly role: string;
   readonly authoredLevelResolution: AuthoredLevelResolution | undefined;
@@ -62,6 +67,7 @@ export function settleReachedLevelResolution(
     lifecyclePoint,
     sequence,
     generation,
+    source,
   } = input;
   if (reward.offer === undefined || reward.producerLifecycleKey === undefined) return undefined;
   const effect = levelResolutionEffectFor(
@@ -86,13 +92,18 @@ export function settleReachedLevelResolution(
       ? { kind: 'choice' as const, offeredTraitKeys: Object.freeze([]), selectedTraitKey: null }
       : { kind: 'random' as const, targetTraitKey: null });
   const before = branch.state.traitHistory;
-  const generationBefore = generation;
+  const generationBefore = generation.traitHistory;
+  // A Pom screen applies the game's eligibility to its targets; a random level does not.
+  const eligibleTargetKeys =
+    effect.kind === 'visibleChoice'
+      ? pomScreenTargetKeys(catalog, generation, source)
+      : pomEligibleTargetKeys(catalog, generationBefore);
   const evaluation = evaluateReachedLevelResolution(
-    catalog,
     address,
     levelResolution,
     effect.levelCount,
     generationBefore,
+    eligibleTargetKeys,
     branch.levelResolutionEvaluations?.length ?? 0,
     effect.kind === 'visibleChoice' ? 'choice' : 'random',
     effect.kind === 'randomTargetIfAvailable',
@@ -103,6 +114,7 @@ export function settleReachedLevelResolution(
     levelResolution,
     effect.levelCount,
     generationBefore,
+    eligibleTargetKeys,
     sequence,
     lifecyclePoint,
     effect.kind === 'visibleChoice' ? 'choice' : 'random',
@@ -154,7 +166,7 @@ export function settleReachedLevelResolution(
       );
     }
   }
-  const rerolledFindings = rerolledLevelScreenFindings(catalog, levelResolution, generationBefore);
+  const rerolledFindings = rerolledLevelScreenFindings(levelResolution, eligibleTargetKeys);
   for (const finding of rerolledFindings)
     addRewardFinding(
       localFindings,

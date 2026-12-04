@@ -27,6 +27,7 @@ import {
 import { withGoldEvents } from '../../../../src/simulation/rewards/biome/gold-event-seams';
 import { settleReachedLevelResolution } from '../../../../src/simulation/rewards/level-resolution-settlement';
 import { replaceSimulationTraitHistory } from '../../../../src/simulation/state/transitions';
+import { pomEligibleTargetKeys } from '../../../../src/simulation/traits/level-effects';
 import { initializeTestRewardBranch } from '../../../support/arcana-fear';
 
 const biome = createBiomeAddress('Underworld', 'F');
@@ -50,7 +51,8 @@ function settlePom(
       producerKind: 'countedChoice',
       producerLifecycleKey: 'RoomReward',
     },
-    generation: branch.state.traitHistory,
+    generation: branch.state,
+    source: {},
     owner,
     role: 'self',
     authoredLevelResolution: value,
@@ -109,6 +111,7 @@ describe('Pom Fallback Gold at the gold seam', () => {
         attack,
         levels,
         held,
+        pomEligibleTargetKeys(catalog, held),
         sequence,
         'Pom',
       ).history;
