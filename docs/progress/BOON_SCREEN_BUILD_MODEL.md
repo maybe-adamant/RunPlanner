@@ -108,6 +108,34 @@ delivery is removed in the same block (`UsesAsEncounters`,
 `TraitData.lua:1003-1004`; `RoomLogic.lua:2965`). It therefore spawns before
 `CheckChamberTraits`, which then marks it stale.
 
+**Chaos curse maturation and blessing grants.**
+
+How a Chaos pair works: a curse carries its blessing in `OnExpire.TraitData`
+(`UpgradeChoiceLogic.lua:351-354`). When the curse is removed, the blessing
+is added (`TraitLogic.lua:1315-1319`, `AddTraitData`).
+
+`LootObjects` is the current map's loot. It is cleared on every map load
+(`RoomLogic.lua:181-193`), and only four sites touch it: the close loop and
+the three set-to-nil sites above. Curse removal and blessing grants
+(`RemoveTraitData` `TraitLogic.lua:1221`, `AddTraitData` `:873`,
+`AddRandomChaosBlessing` `PowersLogic.lua:4878`) touch no loot. Each case
+below therefore reaches unopened loot only through its next build.
+
+| Event                                                                                                                                     | Where it fires                                                                                                                                                           | Effect on loot already on the floor                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Encounter-counted curse expires (`ChaosCurseRemainingEncounters`, `TraitData_Chaos.lua:11-21`: most curses)                               | `EndEncounterEffects`: the count drops at `RoomLogic.lua:2965`, removal and blessing grant at `:2997`, before `CheckChamberTraits` (`:3002`); also per Fields cage fight | **Silent.** Built options keep the old odds. The new blessing, for example Favor (`ChaosRarityBlessing`, `TraitData_Chaos.lua:172-205`, a permanent `RarityBonus` with no god-loot filter), enters the loot's **next** build: a later close rebuild, or the open rebuild when a Steady Growth or Embryo interval at the same encounter end marks it stale                                                                            |
+| Ordinary (`ChaosCommonCurse`) or Rejected (`ChaosRestrictBoonCurse`) spends its last use                                                  | at a screen's close (`UpgradeChoiceLogic.lua:1124-1133`), before the rebuild loop (`:1144`)                                                                              | the curse expires and its blessing is granted **inside** the close, so the same close's rebuild of every live loot already reads it (unforced, with the new bonus)                                                                                                                                                                                                                                                                   |
+| `ChaosHiddenRoomRewardCurse` (`UsesAsRooms`)                                                                                              | `LeaveRoom` (`RoomLogic.lua:4264`)                                                                                                                                       | none: the room's loot is gone, and the next room's spawns read the blessing                                                                                                                                                                                                                                                                                                                                                          |
+| Transcendent Embryo interval (`RandomBlessingKeepsake`, `TraitData_Keepsake.lua:1916-1960`, `RoomsPerUpgrade.TransformBlessing`, 8 rooms) | `CheckChamberTraits` at encounter end (`TraitLogic.lua:2924-2961`)                                                                                                       | the old `FromChaosKeepsake` blessing is removed and a random one added (`:2939-2947`). Every alive loot then gets chances recomputed (unless forced Common) and options set to nil (`:2953-2961`). The recomputed chances are discarded at open, when `SetTraitsOnLoot` computes them again (`TraitLogic.lua:1775`). So this is the **same as Steady Growth**: an open rebuild with no arguments that reads the new blessing's bonus |
+| Embryo equipped (`ChaosBlessingBonus`, `PowersLogic.lua:4869-4876`), at route start or a Postboss rack                                    | at keepsake equip                                                                                                                                                        | silent; the next build reads it                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+So a Chaos rarity blessing changes the odds of a pickup still on the floor
+only through a later build in force: close, open after an interval, or
+reroll (which freezes whatever chances the opened build had). It is never an
+immediate change, and it is never "only the next spawn". This is the Yarn
+mechanism's mirror: Yarn is a temporary `RarityBonus` read at each build and
+spent at a close, while Favor is a permanent one read at each build.
+
 Test-only or dead: `SpawnAllLoot`/`RespawnAfterUse`,
 `ForcedReward.ForcedUpgradeOptions` (`RewardLogic.lua:375-378`) and
 `BonusLootAmount` (`:384-389`).
@@ -283,8 +311,15 @@ Three facts from the flags:
 - **Ordinary sticks on the loot.** A loot spawned under Ordinary keeps
   `ForceCommon` after the curse expires. That spends nothing, because no
   `ForceCommon` trait is left. Ordinary's last use spent by screen A removes
-  the curse **before** the rebuild loop, so B is rebuilt unforced. The
-  engine already models this, re-anchoring after the charges.
+  the curse **before** the rebuild loop, so B is rebuilt unforced, and it
+  already reads Ordinary's matured blessing. Rejected's last use works the
+  same way. The engine re-anchors after the charges. A slice 2 witness pins
+  that the matured blessing is in that state (for example Favor from Ordinary
+  raising B's Rare odds).
+- **Favor and spends.** Favor's `RarityBonus` has no uses, so the close's
+  `UseHeroTraitsWithValue("RarityBonus", true)` leaves it alone. It stops
+  only at a trait with `RemainingUses` (`TraitLogic.lua:430-442`), so only
+  Yarn is spent.
 
 **What the engine does today.** In `coordinator.ts:1271-1287`:
 
@@ -297,6 +332,23 @@ Three facts from the flags:
 - Ordinary follows the Chaos clock `godBoonScreens` (`consumeChaosGodScreen`,
   `:170-185`).
 - Pom level resolutions spend nothing.
+
+**How the engine treats Chaos maturation today.** It matches the native
+classes:
+
+- The Embryo interval is an invalidation (`transcendentEmbryoInterval`).
+- Encounter-counted maturation is silent: it is a "Chaos clock" in
+  `TRAIT_OFFERS.md`.
+- Ordinary and Rejected uses spent at a close re-anchor through the screen
+  completion.
+- Favor enters every build through `arcanaAndFavorBoonRarityContributions`
+  (`traits/offers.ts:165-190`) from the build's state.
+
+The build-in-force model keeps all of this: a blessing is a state fact of
+whichever build is in force. The only open point is Favor's scope. Natively
+it is not god-loot only, so it also raises Hermes odds (the engine's
+`hermes` provider is covered), Big and Triple Pom odds (display only, §1c)
+and NPC odds where the NPC rolls rarity (**UNVERIFIED** in the engine).
 
 Divergences: Big and Triple Pom Yarn; NPC Yarn for givers without rarity
 facts (which NPC givers the engine counts is **UNVERIFIED**); sticky Yarn
@@ -372,6 +424,9 @@ There is no new stage. The walk's existing writers set the record:
 - **Never-spawned loot** (NPC, Story, unwrap): `openRebuild`.
 - **Reroll:** as today, with the chances frozen. Reroll builds also OR their
   flags.
+- **Chaos maturation and blessing grants:** no writer. They change the state
+  that the next spawn, close or open rebuild reads. The Embryo interval keeps
+  its existing invalidation.
 
 World Shop items, the restock and the DoubleShop copy are registered as
 spawned (at entry, or at the triggering purchase), so shop-room closes
