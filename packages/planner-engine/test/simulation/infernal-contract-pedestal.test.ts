@@ -423,6 +423,8 @@ describe('Infernal Contract pedestal acquisition and publication', () => {
               offeredTargets: offeredTraitKeys,
               selectedTarget: selectedTraitKey,
               levelCount,
+              // No Yarn is held, so no Pom spends one.
+              expectation: { yarnUses: 0, consumesYarn: false },
             },
           }),
         ]),
