@@ -81,6 +81,8 @@ export interface TraitOfferBuildInForce {
   /** The spawn build's `BlockRarities`; no rebuild passes it. */
   readonly blockRarities?: readonly TraitRarity[];
   readonly ignoresRoomRarity?: true;
+  /** An earlier build was forced Common, and `ForceCommon` is never cleared (TraitLogic.lua:1767). */
+  readonly forceCommon?: true;
 }
 
 /** The explicit inputs of one loot's build: its room's facts and its own. */
@@ -130,5 +132,6 @@ export function traitOfferBuildSource(
       : { ordinarySlotReplacement: source.ordinarySlotReplacement }),
     ...(source.stackBoostsSuppressed === true ? { stackBoostsSuppressed: true } : {}),
     ...(source.suppressTemporaryBoonRarity === true ? { suppressTemporaryBoonRarity: true } : {}),
+    ...(inForce?.forceCommon === true ? { forceCommonMarked: true } : {}),
   });
 }

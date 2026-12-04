@@ -295,6 +295,13 @@ function pendingRecord(state: SimulationState, address: SemanticAddress) {
     : state.pendingTraitOffers[room]?.[semanticAddressKey(address)];
 }
 
+/** The builds a loot made before the one in force: an open rebuild has not built yet. */
+function earlierBuildContexts(
+  record: PendingTraitOfferRecord,
+): readonly PendingTraitOfferContext[] {
+  return record.build === 'openRebuild' ? realizedBuilds(record) : (record.earlierBuilds ?? []);
+}
+
 /**
  * The build an earlier-spawned, unopened loot opens on; undefined for loot
  * built as it opens. A spawn build reads no mark set after it.
@@ -305,6 +312,10 @@ export function traitOfferBuildInForce(
 ): TraitOfferBuildInForce | undefined {
   const record = pendingRecord(state, address);
   if (record === undefined) return undefined;
+  // Ordinary forces every god and Hermes build it is held for (build audit, Pickup marks).
+  const forcedEarlier = earlierBuildContexts(record).some((context) =>
+    context.traitHistory.activeChaosCurses.some((curse) => curse.semanticTag === 'Ordinary'),
+  );
   return Object.freeze({
     kind: record.build,
     ...(record.spawnArguments?.blockRarities === undefined
@@ -313,6 +324,7 @@ export function traitOfferBuildInForce(
     ...(record.build !== 'spawn' && record.marks?.ignoresRoomRarity === true
       ? { ignoresRoomRarity: true as const }
       : {}),
+    ...(forcedEarlier ? { forceCommon: true as const } : {}),
   });
 }
 
@@ -326,8 +338,9 @@ export function traitOfferEarlierBuildStates(
 ): readonly SimulationState[] {
   const record = pendingRecord(state, address);
   if (record === undefined) return Object.freeze([]);
-  const earlier = record.build === 'openRebuild' ? realizedBuilds(record) : record.earlierBuilds;
-  return Object.freeze((earlier ?? []).map((context) => Object.freeze({ ...state, ...context })));
+  return Object.freeze(
+    earlierBuildContexts(record).map((context) => Object.freeze({ ...state, ...context })),
+  );
 }
 
 /**

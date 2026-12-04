@@ -101,10 +101,11 @@ export function offerGenerationAdjustedGiverSource(
   const provider = boonRarityProviderForGiver(giver);
   if (provider === undefined) return source;
   const ordinary = hasActiveChaosSemanticTag(state.traitHistory, 'Ordinary');
+  // A loot forced Common by any build skips the ordinary roll (TraitLogic.lua:1801).
   const replacementRollChance =
     limitedSwapUses(state) > 0
       ? 1
-      : ordinary
+      : ordinary || source.forceCommonMarked === true
         ? 0
         : (source.replacementRollChance ?? boonReplacementChance(catalog, state));
   // Native ForceCommon bypasses GetRarityChances entirely. Any facts captured

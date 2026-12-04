@@ -42,6 +42,8 @@ export interface TraitOfferSourceContext {
   readonly suppressTemporaryBoonRarity?: boolean;
   /** A room's first-run forced loot table; no other trait may be offered. */
   readonly firstRunTraitKeys?: readonly string[];
+  /** `ForceCommon` an earlier forced build left on the loot: no ordinary replacement roll. */
+  readonly forceCommonMarked?: boolean;
 }
 
 /**

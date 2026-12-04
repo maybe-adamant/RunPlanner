@@ -1292,6 +1292,110 @@ describe('upgrade screens that settle without a trait event', () => {
   });
 });
 
+describe('a loot built under Ordinary keeps ForceCommon', () => {
+  // Build audit, Close-time spends: ForceCommon is never cleared, so a later
+  // unforced build of that loot skips the ordinary exchange roll (TraitLogic.lua:1801).
+  const room = createOccurrenceAddress(underworldH, createOccurrenceId('force-common-room'));
+  const screenOwner = createIncomingRewardAddress(underworldH, room.occurrenceId);
+  const shopItem = createShopOfferAddress(underworldH, room.occurrenceId, 'Boon');
+  const apolloItem = (screen: AuthoredTraitOffer | null) =>
+    Object.freeze({
+      origin: shopItem,
+      offer: Object.freeze({ rewardType: 'Boon' }),
+      traitOffersByAcquisitionRole: Object.freeze({ source: screen }),
+    });
+  const zeusAttack = foldTraitHistoryEvents(catalog, [
+    Object.freeze({
+      kind: 'traitOffer' as const,
+      owner: underworldH,
+      acquisitionRole: 'seed',
+      sequence: 0,
+      giverKey: 'Zeus',
+      options: Object.freeze([{ traitKey: 'ZeusWeaponBoon', rarity: 'Common' }] as const),
+      selectedOptionKey: 'option1' as const,
+      acquisitionPoint: 'seed',
+    }),
+  ]).events;
+  // A Hermes screen in the same room closes first and spends Ordinary's last use.
+  const hermes = catalog.traitGivers.byKey.Hermes!;
+  const hermesScreen = Object.freeze({
+    kind: 'traits' as const,
+    giverKey: 'Hermes',
+    options: Object.freeze(
+      hermes.traitKeys.slice(0, 3).map((traitKey) => Object.freeze({ traitKey, rarity: 'Common' })),
+    ),
+    selectedOptionKey: 'option1' as const,
+  }) as AuthoredTraitOffer;
+  // Zeus's Common Attack can be exchanged for Apollo's at Rare.
+  const exchangeScreen = Object.freeze({
+    kind: 'traits' as const,
+    giverKey: 'Apollo',
+    options: Object.freeze([
+      { traitKey: 'ApolloWeaponBoon', rarity: 'Rare' },
+      { traitKey: 'ApolloSpecialBoon', rarity: 'Common' },
+      { traitKey: 'ApolloCastBoon', rarity: 'Common' },
+    ]),
+    selectedOptionKey: 'option2' as const,
+  }) as AuthoredTraitOffer;
+  const underOrdinary = withHistory(
+    initializeTestRewardBranch(),
+    ordinaryPair('ChaosWeaponBlessing', 1, zeusAttack),
+  ) as RewardBranchState;
+  const closeHermes = (branch: RewardBranchState) =>
+    settleEncounterTraitOffer(
+      catalog,
+      branch,
+      screenOwner,
+      hermesScreen,
+      2,
+      'encounterCompleted',
+      undefined,
+      'hermes',
+    );
+  const openItem = (branch: RewardBranchState) =>
+    applyTraitOfferForAcquisition(
+      catalog,
+      branch,
+      apolloItem(exchangeScreen),
+      'source',
+      'shopPurchase',
+      3,
+    );
+  const itemAddress = createTraitOfferAddress(shopItem, 'source');
+
+  it('rebuilds a loot spawned under Ordinary unforced but without the exchange', () => {
+    const spawned = Object.freeze({
+      ...underOrdinary,
+      state: spawnPendingTraitOffers(catalog, underOrdinary.state, [apolloItem(null)]),
+    }) as RewardBranchState;
+    const closed = closeHermes(spawned);
+    expect(closed.findingEntries).toEqual([]);
+    expect(closed.branch.state.traitHistory.activeChaosCurses).toEqual([]);
+    expect(traitOfferBuildInForce(closed.branch.state, itemAddress)).toEqual({
+      kind: 'closeRebuild',
+      forceCommon: true,
+    });
+    const opened = openItem(closed.branch);
+    expect(opened.findingEntries.map((entry) => entry.finding)).toMatchObject([
+      {
+        code: 'traitOfferGenerationUnavailable',
+        evidence: { traitKey: 'ApolloWeaponBoon', optionKey: 'option1' },
+      },
+    ]);
+  });
+
+  it('keeps the exchange for a loot spawned after Ordinary expired', () => {
+    const closed = closeHermes(underOrdinary);
+    expect(closed.findingEntries).toEqual([]);
+    const spawned = Object.freeze({
+      ...closed.branch,
+      state: spawnPendingTraitOffers(catalog, closed.branch.state, [apolloItem(null)]),
+    }) as RewardBranchState;
+    expect(traitOfferBuildInForce(spawned.state, itemAddress)).toEqual({ kind: 'spawn' });
+    expect(openItem(spawned).findingEntries).toEqual([]);
+  });
+});
+
 describe('a ship room’s wheel loot and a lying delivery', () => {
   // Build audit, Ship wheels: a countdown delivery spawned at the Intro's end lies
   // through Combat1; whichever screen closes first rebuilds the other loot, and the
@@ -1529,6 +1633,7 @@ describe('a Trial god’s spawn arguments', () => {
 function ordinaryPair(
   blessingKey: 'ChaosWeaponBlessing' | 'ChaosRarityBlessing' = 'ChaosWeaponBlessing',
   remaining?: number,
+  held: TraitHistoryState['events'] = [],
 ): TraitHistoryState {
   const curse = catalog.chaos.curses.byKey.ChaosCommonCurse!;
   const blessing = catalog.chaos.blessings.byKey[blessingKey]!;
@@ -1548,6 +1653,7 @@ function ordinaryPair(
     ),
   });
   let history = foldTraitHistoryEvents(catalog, [
+    ...held,
     Object.freeze({
       kind: 'chaosPair' as const,
       owner: createBiomeAddress('Underworld', 'G'),
