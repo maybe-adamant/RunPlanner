@@ -169,25 +169,35 @@ describe('recent runs view', () => {
     ]);
   });
 
-  it('notes a modded run in its details, not its status, whatever the outcome', () => {
+  it('notes a modded run in its details, naming the mods in its status only when partial', () => {
     const rows = view([
       summary({ reportCount: 0 }),
       summary({ modded: true, reportCount: 2 }),
-      summary({ modded: true, reportCount: 0, importKind: 'stopped' }),
+      summary({ modded: true, reportCount: 2, importKind: 'stopped' }),
+      summary({ modded: true, reportCount: 0, gameClosed: true }),
       summary({ modded: true, failure: 'no entry save' }),
       summary({ modded: true, hasRecord: false, unmetGates: ['trueEnding'] }),
     ]).rows;
     expect(rows.map((row) => row.status.label)).toEqual([
       'Imported',
       'Imported · 2 guesses',
-      'Partial',
+      'Partial · modded',
+      'Partial · modded',
       'Not imported',
       'Not recorded',
     ]);
-    expect(rows.map((row) => row.moddedNote !== null)).toEqual([false, true, true, true, true]);
+    expect(rows.map((row) => row.moddedNote !== null)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
     // The note sits beside the status reason, which is unchanged.
     expect(rows.slice(2).map((row) => row.status.reason)).toEqual([
       'The plan ends early.',
+      'The game was closed during the run.',
       'no entry save',
       'This profile needs the true ending.',
     ]);
@@ -340,28 +350,35 @@ describe('recent runs view', () => {
       ...linked,
       stamps: { [key]: { importStamp, planSha256: 'aa' } },
     });
-    const replaceable = (
+    /** Whether the copy can take the run's import, and why not where the row does not say. */
+    const replace = (
       run: RecentRunSummary,
       library: Parameters<typeof view>[1],
       activity: Parameters<typeof view>[2] = null,
-    ) => view([run], library, activity).rows[0]!.replaceable;
+    ) => {
+      const row = view([run], library, activity).rows[0]!;
+      return [row.replaceable, row.replaceReason];
+    };
     const rebuilt = summary({ importStamp: '10:new' });
-    expect(replaceable(rebuilt, stamped('10:old'))).toBe(true);
-    expect(replaceable(rebuilt, stamped('10:new'))).toBe(false);
+    expect(replace(rebuilt, stamped('10:old'))).toEqual([true, null]);
+    expect(replace(rebuilt, stamped('10:new'))).toEqual([
+      false,
+      'The library plan has this import',
+    ]);
     // A copy added before copies were stamped may hold any import.
-    expect(replaceable(rebuilt, linked)).toBe(true);
-    // Nothing to replace without a copy, without an import, or while the run imports.
-    expect(replaceable(rebuilt, {})).toBe(false);
-    expect(replaceable(summary({ failure: 'stopped' }), stamped('10:old'))).toBe(false);
+    expect(replace(rebuilt, linked)).toEqual([true, null]);
+    expect(replace(rebuilt, {})).toEqual([false, 'Not in the library']);
+    // The status already says there is no import, and the chip that it is importing.
+    expect(replace(summary({ failure: 'stopped' }), stamped('10:old'))).toEqual([false, null]);
     expect(
-      replaceable(rebuilt, stamped('10:old'), {
+      replace(rebuilt, stamped('10:old'), {
         id: rebuilt.id,
         runCount: 1001,
         searchLevel: 0,
         rooms: null,
         roomIndex: null,
       }),
-    ).toBe(false);
+    ).toEqual([false, null]);
   });
 
   it('tones each outcome', () => {

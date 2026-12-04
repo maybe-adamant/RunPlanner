@@ -32,6 +32,7 @@
 - Presets have their own Home tab.
 - Filter the Library by recorded runs with include and exclude chips.
 - Recording is one header button that starts or stops it; choose whether it starts with the app.
+- Recent runs puts Retry, Replace and the previous-run settings on each row, and a partial import of a modded run reads Partial · modded.
 
 ## Recording and importing
 

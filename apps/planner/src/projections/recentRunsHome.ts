@@ -59,7 +59,7 @@ export type RecentRunStatusKind =
 /** The row's status chip and the reason its details give. */
 export interface RecentRunStatus {
   readonly kind: RecentRunStatusKind;
-  /** Such as "Imported · 2 guesses", "Partial" or "Importing…". */
+  /** Such as "Imported · 2 guesses", "Partial · modded" or "Importing…". */
   readonly label: string;
   /** Why the import stopped or the plan ends early, when it did. */
   readonly reason: string | null;
@@ -98,6 +98,8 @@ export interface RecentRunRow {
    * added before copies were stamped, so the copy can be replaced with it.
    */
   readonly replaceable: boolean;
+  /** Why the library copy can't take the run's import, where the row does not already say it. */
+  readonly replaceReason: string | null;
   readonly retry: RecentRunRetry;
   /** The name a library copy takes. */
   readonly planName: string;
@@ -209,9 +211,10 @@ function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean)
         ? 'Recorded by an older version; rebuild it from its saves.'
         : 'Recorded by an older version.',
     };
+  // A modded partial run names its mods in place of its guess count.
   const partial = (reason: string): RecentRunStatus => ({
     kind: 'partial',
-    label: label('Partial', summary.reportCount),
+    label: summary.modded ? 'Partial · modded' : label('Partial', summary.reportCount),
     reason,
   });
   const [capped, ...moreCapped] = summary.cappedRooms;
@@ -275,6 +278,11 @@ export function projectRecentRunsView(
       : undefined;
     const stamp = Object.hasOwn(library.stamps, copyKey) ? library.stamps[copyKey] : undefined;
     const importing = activity?.id === summary.id;
+    const replaceable =
+      copy !== undefined &&
+      !importing &&
+      summary.importStamp !== undefined &&
+      summary.importStamp !== stamp?.importStamp;
     const identity = `Profile ${summary.profile} · Run ${summary.runCount} · Attempt ${summary.attempt}`;
     return {
       id: summary.id,
@@ -296,11 +304,13 @@ export function projectRecentRunsView(
               summary.olderRecord !== true
             ? { kind: 'add' }
             : { kind: 'none' },
-      replaceable:
-        copy !== undefined &&
-        !importing &&
-        summary.importStamp !== undefined &&
-        summary.importStamp !== stamp?.importStamp,
+      replaceable,
+      replaceReason:
+        replaceable || importing || summary.importStamp === undefined
+          ? null
+          : copy === undefined
+            ? 'Not in the library'
+            : 'The library plan has this import',
       retry: retry(summary),
       planName: `${identity} (${OUTCOME_TEXT[summary.outcome]})`,
     };
