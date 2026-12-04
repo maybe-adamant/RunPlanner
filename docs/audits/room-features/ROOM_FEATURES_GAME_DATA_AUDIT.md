@@ -699,8 +699,7 @@ The three direct run-consequential identities are:
   temporary rarity. Which screen closes spend its one use, by giver, is owned
   by the [build audit](../traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends);
   the complete rarity ledger remains in the
-  [rarity audit](../traits/BOON_RARITY_LEDGER_GAME_DATA_AUDIT.md). None of the
-  encounter loots has priority upgrades, so none spends Sacrificial Hymn.
+  [rarity audit](../traits/BOON_RARITY_LEDGER_GAME_DATA_AUDIT.md).
 - **Sacrificial Hymn** (`LimitedSwapTraitDrop`) creates one
   `LimitedSwapBonusTrait` use with `ExchangeLevelBonus = 2`. The next eligible
   boon offer attempts one random replacement; if the replacement set is

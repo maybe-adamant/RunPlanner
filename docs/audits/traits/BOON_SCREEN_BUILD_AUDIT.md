@@ -51,7 +51,9 @@ is cleared on every map load (`RoomLogic.lua:181-193`).
 | Pom stale-target build | a `StackOnly` loot whose stored targets are no longer all held is rebuilt at open (`UpgradeChoiceLogic.lua:122-131`); no reachable trigger (see [Pom](#pom-stackonly)) | none                                                   |
 
 Every upgrade screen closes through `CloseUpgradeChoiceScreen`, including
-Hammer, Pom, Chaos, Fallback Gold and every field NPC screen. The Concave Stone
+Hammer, Pom, Chaos and every field NPC screen. Fallback Gold is a row of that
+same screen, added only when the build produced no option
+(`UpgradeChoiceLogic.lua:149-150`). The Concave Stone
 residual is granted inside `HandleUpgradeChoiceSelection`
 (`UpgradeChoiceLogic.lua:1002-1023`) and shares the one close. Spell Drop
 screens close through `AcceptAndCloseSpellScreen`
@@ -89,8 +91,9 @@ only through its next build:
   (`ConsumableData.lua:788`) and Hera's `CreditMissingStacks`
   (`TraitData_Hera.lua:2040`);
 - trait removal (`RemoveTraitData`, `TraitLogic.lua:1221`) and grants
-  (`AddTraitData`, `:873`): the Anvil's `ChaosHammerUpgrade` (`:2573`, whose
-  `InvalidateCheckpoint` is the save checkpoint, `RunLogic.lua:2698`), Echo's
+  (`AddTraitData`, `:873`): the Anvil's `ChaosHammerUpgrade` (`:2573`), which calls only
+  `RemoveWeaponTrait`, `AddTraitToHero` and `InvalidateCheckpoint`, the save
+  checkpoint (`RunLogic.lua:2698`), Echo's
   double-shop consumption through `UseHeroTraitsWithValue` (`:430`), and the
   Purging Pool's `HandleSellChoiceSelection`, which only removes the trait and
   pays (`SellTraitLogic.lua:327-329`);
@@ -443,17 +446,20 @@ What a field NPC build reads:
   `RarityLevelBonus > 1` (`EncounterPresentation.lua:1428-1433`), so rank I
   sets `RarityBoosted` and ranks II-IV do not.
 - **Hades.** `IgnoreTempRarityBonus` and `BlockForceCommon`
-  (`NPCData_Hades.lua:20,23`). Favor and the Arcana sum into his table, but
+  (`NPCData_Hades.lua:20,21`). Favor and the Arcana sum into his table, but
   his roll order is Common, Heroic (`NPCData_Hades.lua:63`) and no bonus adds
   a Heroic chance, so his rows stay Common. Whether a Hades Legendary row can
   arrive through the priority path is **UNVERIFIED**.
 - **Dead NPC chance tables.** The `RarityChances` blocks declared on NPCs
   (Hades; Artemis `NPCData_Artemis.lua:1925`) are never read: every build
   overwrites `lootData.RarityChances` (`TraitLogic.lua:1776`).
-- **Bespoke menus roll no rarity.** Their `PassRarityCheck` redraw
-  (`EventLogic.lua:988`, …) meets only Common options (`NPCData.lua`), and the
-  check returns true for Common (`RoomLogic.lua:2184-2186`), so no bonus
-  matters. Echo's options are fixed Epic (`EventLogic.lua` near `:925`).
+- **Bespoke menus roll no rarity.** An option declaring `Rarity` is redrawn
+  once when `PassRarityCheck` fails and another option remains, without a
+  recheck (`EventLogic.lua:988,1039,1089,1145,1225`). The check reads the room
+  override and permanent, non-`GodLootOnly` bonuses only (`RoomLogic.lua:2184`).
+  Every shipped option is Common (`NPCData.lua`), and the check returns true
+  for Common (`RoomLogic.lua:2184-2186`), so the redraw never fires and no
+  bonus matters. Echo's options are fixed Epic (`EventLogic.lua` near `:925`).
 
 ### Nemesis trade loot
 
@@ -537,22 +543,25 @@ Every upgrade-choice screen reaches this close: `HandleUpgradeChoiceSelection`
 (`UpgradeChoiceLogic.lua:940`) calls it at `:1044` (defined `:1073`), and
 Echo's `SelectEchoBoon` at `EventLogic.lua:1678`. The Yarn spend goes through
 `UseTraitData` (`TraitLogic.lua:1388-1399`), which changes only a trait with
-`RemainingUses` and stops at the first; only Yarn qualifies. By giver:
+`RemainingUses` and stops at the first; only Yarn qualifies. Every held
+Yarn adds to a build; one is spent per closed screen. By giver:
 
-| Giver                                                           | Yarn                                   | Ordinary                |
-| --------------------------------------------------------------- | -------------------------------------- | ----------------------- |
-| Olympians (`RoomLogic.lua:2266`)                                | spends                                 | forced and spends       |
-| Hermes (`LootData_Hermes.lua:10-11`)                            | spends                                 | forced and spends (b)   |
-| Athena field, Gorgon rank I                                     | spends                                 | forced and spends       |
-| Athena Gorgon ranks II-IV                                       | no                                     | forced and spends       |
-| Dionysus (`NPCData_Dionysus.lua:8`)                             | spends                                 | forced and spends       |
-| Artemis field (`NPCData_Artemis.lua:1833`)                      | spends                                 | forced and spends       |
-| Hades                                                           | no (`IgnoreTempRarityBonus`)           | no (`BlockForceCommon`) |
-| Chaos (`LootData_Chaos.lua:16`)                                 | no (`IgnoreTempRarityBonus`)           | no (`GodLoot = false`)  |
-| Big and Triple Pom                                              | spends (not probed in game)            | no (not god loot)       |
-| Pom, Hammer                                                     | no (forced, `ForceCommonWithoutCurse`) | no                      |
-| Arachne, Narcissus, Medea, Circe, Icarus, Echo                  | no (never built)                       | no                      |
-| Selene Spell Drop (`OpenSpellScreen`, `LootData_Selene.lua:26`) | no: another screen                     | no                      |
+| Giver                                                                                                | Yarn                                   | Ordinary                |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------- |
+| Olympians (`RoomLogic.lua:2266`)                                                                     | spends                                 | forced and spends       |
+| Hermes (`LootData_Hermes.lua:10-11`)                                                                 | spends                                 | forced and spends (b)   |
+| Athena field, Gorgon rank I                                                                          | spends                                 | forced and spends       |
+| Athena Gorgon ranks II-IV                                                                            | no                                     | forced and spends       |
+| Dionysus (`NPCData_Dionysus.lua:28`)                                                                 | spends                                 | forced and spends       |
+| Artemis field (`NPCData_Artemis.lua:1850`)                                                           | spends                                 | forced and spends       |
+| Hades                                                                                                | no (`IgnoreTempRarityBonus`)           | no (`BlockForceCommon`) |
+| Chaos (`LootData_Chaos.lua:16`)                                                                      | no (`IgnoreTempRarityBonus`)           | no (`GodLoot = false`)  |
+| Big and Triple Pom                                                                                   | spends (not probed in game)            | no (not god loot)       |
+| Pom, Hammer                                                                                          | no (forced, `ForceCommonWithoutCurse`) | no                      |
+| Trial chosen and spurned gods                                                                        | as Olympians                           | as Olympians            |
+| Shop items, Mystery Box god, Echo last reward, Nemesis trade loot                                    | as their provider                      | as their provider       |
+| Arachne, Narcissus, Medea, Circe, Icarus, Echo menus incl. last-run boon                             | no (never built)                       | no                      |
+| Selene Spell Drop (`OpenSpellScreen`, `LootData_Selene.lua:26`), Path of Stars, Nemesis trade screen | no: another screen                     | no                      |
 
 (b) `IsRarityForcedCommon` tests the curse with its table name fixed to
 `BoonData` (`RoomLogic.lua:2099,2119-2121`); the `HermesData` base is chosen
@@ -598,8 +607,13 @@ deliveries spawn ([Encounter-end order](#encounter-end-order)).
   So no run holds a pending delivery and an Anomaly. Deliveries can reach a
   Trial room and a miniboss room.
 - **A Shrine can stand in a miniboss room.** `O_MiniBoss02` inherits `BaseO`'s
-  Shrine chance (`RoomDataO.lua:289,1758`), has a Shrine anchor and a room
-  override (`RoomDataO.lua:1791`), so a rush there reads that override.
+  Shrine chance (`RoomDataO.lua:289,1758`) and declares a room override
+  (`RoomDataO.lua:1791`). Its map holds two `ChallengeSwitchBase` anchors
+  (`Maps/bin/O_MiniBoss02.thing_bin`; `O_MiniBoss01` holds none), the
+  anchor a Shrine object needs (`RoomLogic.lua:4921-4929`;
+  [anchor matrix](../room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md#source-contacts-appearance-and-physical-capacity)).
+  A rush there would read the override. A Shrine actually seen in that room is
+  **UNVERIFIED**.
 - **A delivery can come due in `C_Boss01`.** Contract doors exist in the
   Surface O and P shop rooms (`RoomDataO.lua:755`, `RoomDataP.lua:679`), so a
   run can hold a pending delivery when it enters `C_Boss01`. `BossZagreus01`
@@ -653,30 +667,16 @@ Resolved against earlier audit statements:
 
 ## Open questions
 
-1. **Pom target eligibility.** Source applies the full `IsTraitEligible` with
-   bans allowed ([Pom](#pom-stackonly)). Owner decision: the planner uses the
-   full check.
-2. **NPC Yarn spends** are settled from source
-   ([Close-time spends](#close-time-spends)). Owner decision: the planner
-   spends Yarn on every giver that spends it natively. The Big Pom case is
-   not probed in game.
-3. **Favor on NPC screens** is settled from source: Favor reaches every built
-   field NPC, Hermes, Chaos and Big and Triple Pom table; Hades' rows stay
-   Common; bespoke menus roll no rarity ([Encounter NPCs](#encounter-npcs)).
-4. **Remaining UNVERIFIED items:** how the Hammer screen opens; whether a
-   Hades Legendary row can arrive through the priority path.
+Resolved from source:
 
-## Planner disposition
+1. **Pom target eligibility** is the full `IsTraitEligible` with bans
+   allowed ([Pom](#pom-stackonly)).
+2. **NPC Yarn spends** follow the giver table under
+   [Close-time spends](#close-time-spends). The Big Pom case is not probed in
+   game.
+3. **Favor on NPC screens.** Favor reaches every built field NPC, Hermes,
+   Chaos and Big and Triple Pom table; Hades' rows stay Common; bespoke menus
+   roll no rarity ([Encounter NPCs](#encounter-npcs)).
 
-The planner judges each authored screen against the native build in force
-when its pickup is opened. Current dispositions carried from the earlier
-audits:
-
-- A countdown or flush delivery reads its host's override only while its
-  spawn build stands; a rush always reads it; a delivered box's god never
-  does.
-- Trial gods keep the Duo block for the whole reward, which over-restricts
-  the five replacing Duos after a rebuild (Discrepancy 2).
-- The open-time Pom stale-target build is not modeled.
-- Loot marks are derived from the context the planner evaluates rather than
-  carried across builds.
+Still **UNVERIFIED**: how the Hammer screen opens; whether a Hades Legendary
+row can arrive through the priority path; a Shrine seen in `O_MiniBoss02`.
