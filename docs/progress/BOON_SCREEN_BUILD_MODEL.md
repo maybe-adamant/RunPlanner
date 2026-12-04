@@ -67,7 +67,7 @@ The **Engine today** column was checked against dev HEAD `5a616d29c`.
 | C6  | Hammer close rebuilds the other live loot                                                    | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) (Hammer paragraph)                                                                                                          | correct: `screenCompletion` excludes only Spell (`coordinator.ts:145-153`); add a witness                       | 2     |
 | C7  | Fields: cage loot rebuilt by closes and reset per cage-fight interval                        | [A#fields-cages-and-optionals](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#fields-cages-and-optionals)                                                                                                           | sequence correct (`room-entered.ts:130-148`); arguments, marks and room facts missing                           | 2     |
 | C8  | Ship wheel loot rebuilt by a lying delivery's close, and the reverse                         | [A#ship-wheels](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#ship-wheels)                                                                                                                                         | sequence correct; marks missing                                                                                 | 2     |
-| C9  | Ordinary's last use spent at a close: the rebuild is unforced and reads the matured blessing | [A#chaos-maturation-and-interval-resets](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#chaos-maturation-and-interval-resets), [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) | expected correct (re-anchor after charges); pin with a witness                                                  | 2     |
+| C9  | Ordinary's last use spent at a close: the rebuild is unforced and reads the matured blessing | [A#chaos-maturation-and-interval-resets](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#chaos-maturation-and-interval-resets), [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) | partly wrong: the rebuild kept the exchange roll a sticky `ForceCommon` skips                                   | 2, F  |
 | C10 | Artificer replacement in an Anomaly (Hermes screen)                                          | [A#artificer-conversion](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#artificer-conversion), [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                               | wrong: the context lacks `blockGiftBoons` (`acquisition-point-reached.ts:668`)                                  | 3     |
 | C11 | Delivered god boon into a Trial room                                                         | [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                                                                                                                           | wrong: the 32 Duos are allowed (Devotion is read from the reward type)                                          | 3     |
 | C12 | Delivered Hermes boon into `C_Boss01`                                                        | [A#reachability](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reachability), [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                                               | wrong: the delivery context lacks `blockGiftBoons`                                                              | 3     |
@@ -366,16 +366,13 @@ corpus has no such probe in an override room. A settlement witness in
   Duo zero. Unforced rerolls keep the opened build's chances, as before.
 - **C19 is not reachable in the engine.** Ordinary is gained only at a Chaos
   close and Chaos loot lies alone in its Chaos room. The game's one path, Echo
-  recreating a Chaos last reward beside unopened loot, is not declared: the
-  catalog gives `TrialUpgrade` no last-reward recreation, although Chaos is
-  `LastRewardEligible` (`LootData.lua:34`; `LootData_Chaos.lua:29`).
+  recreating a Chaos last reward beside unopened loot, was not declared; the
+  follow-up batch declares it.
 - **Travel Deal restock marks (review item).** Unchanged: its pre-spend spawn
   would add no spend-relevant flag, since every flag its close reads is also
   set by the post-spend rebuild or needs a charge that spawn's close spent.
-- **Not modelled: sticky `ForceCommon`.** A loot built under Ordinary keeps
-  `ForceCommon`, so later unforced builds skip the ordinary replacement roll
-  (`TraitLogic.lua:1801`); the engine still allows that exchange after
-  Ordinary's last use. Raised for the owner.
+- **Sticky `ForceCommon`** was not modelled in slice 6; the follow-up batch
+  models it.
 - **Equivalence.** Two simulation digests rebaselined for the record's new
   field (Dream H Artificer Echo, Surface P Steady Growth Shrine frontier);
   instrumented runs found no spend change on the corpus, which holds no Big
@@ -389,8 +386,46 @@ corpus has no such probe in an override room. A settlement witness in
   keep their witnesses.
 - **Consumers.** The Draft corpus aggregates are identical to a run of the
   slice-5 sources; the run import and its heavy lane pass unchanged.
-- **Plan wire.** The Pom expectation carrier is not added yet: it changes the
-  wire, so it waits for the owner (see the report).
+- **Plan wire.** The Pom expectation carrier waited for the owner; the
+  follow-up batch adds it.
+
+**Follow-up batch after slice 6 (owner approved).**
+
+- **F1, Pom Yarn on the plan wire.** A Pom level screen publishes an optional
+  `levelResolution.expectation` with the Yarn uses it opens with and, once it
+  closes, whether the close spent one (only Big and Triple Poms do). Every Pom
+  screen carries it, a plain Pom with `consumesYarn: false`. The level
+  settlement owns the spend and the expectation; the coordinator reads only
+  whether the screen closed. The game module decodes the key and checks it
+  with the Pom's level count when the screen opens, against the Pom's own
+  loot. Wire: an optional key on schema 105, no revision. Equivalence: 94
+  simulation and 68 plan digests gained only the new field (checked with it
+  stripped); candidates identical. 38 execution fixtures regenerated (the new
+  field only) and their game-module fingerprints updated. Witnesses:
+  `screen-spend.test.ts` (published Big, Triple and Pom expectations),
+  `test_screen_checks.lua` and `test_level_acquisitions.lua` (a Big Pom's
+  Yarn spend mismatch at open).
+- **F2, sticky `ForceCommon`.** The build in force carries `forceCommon` when
+  any earlier build of the loot read Ordinary (`TraitLogic.lua:1767`), and the
+  rule then gives the ordinary replacement roll no chance
+  (`TraitLogic.lua:1801`); Hymn's forced exchange is unaffected. This
+  corrects C9: the rebuild after Ordinary's last use is unforced but keeps no
+  exchange. Equivalence byte-identical. Witness:
+  `trait-offer-freshness.test.ts` (a Hermes screen spends Ordinary's last use;
+  the Apollo shop item spawned under Ordinary cannot offer Apollo's Rare
+  Attack exchange for Zeus's Common one; spawned after Ordinary expired, it
+  can).
+- **F3, Chaos as Echo's last reward.** The catalog declares `TrialUpgrade`'s
+  last-reward recreation; the engine needed no change, since the Echo replay
+  already builds any declared recreation as a fresh screen of its giver.
+  The audits are corrected. No real route places a Chaos room right before
+  `H_Bridge01` (the bridge is forced and created once by the second Fields
+  room's doors; [A#echo](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#echo)),
+  so the witness settles the replay from a Chaos pick's recorded last reward
+  (`echo-traits.test.ts`) with the reward-kernel recording witness. Equivalence:
+  3 simulation digests record the Chaos pick as the last reward; plans and
+  candidates identical. Draft never selects Echo's last reward, so it needs no
+  change.
 
 The batch ends with one `npm run check`.
 
@@ -404,6 +439,7 @@ The batch ends with one `npm run check`.
 | 4   | delivered, in review |
 | 5   | delivered, in review |
 | 6   | delivered, in review |
+| F   | delivered, in review |
 | 7   | proposed             |
 
 ### Schema
