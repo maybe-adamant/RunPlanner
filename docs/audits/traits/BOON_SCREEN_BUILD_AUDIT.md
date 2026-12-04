@@ -319,13 +319,15 @@ rebuilds it.
 
 ### World Shop, Travel Deal restock and Echo DoubleShop copy
 
-- **World Shop items.** `SpawnStoreItemsInWorld` creates each god or Hermes
-  item at room entry (`StoreLogic.lua:596-615`) through
+- **World Shop items.** `SpawnStoreItemsInWorld` creates each god, Hermes or
+  Hammer item at room entry (`StoreLogic.lua:596-615`) through
   `SpawnStoreItemInWorld` (`:619-660`): `CreateHermesLoot` or `GiveLoot` with
   `DoesNotBlockExit` and the item's `BoonRaritiesOverride` (boosted items,
-  `StoreLogic.lua:166,194,212`). They are in `LootObjects`, so every screen
-  closed in the shop room rebuilds every unbought item. World Shop rooms
-  declare no room override.
+  `StoreLogic.lua:166,194,212`), or `CreateWeaponLoot` (`:625`), which is
+  `CreateLoot({ Name = "WeaponUpgrade" })` with no override
+  (`RoomLogic.lua:2083-2086`). They are in `LootObjects`, so every screen
+  closed in the shop room rebuilds every unbought item; the Hammer is rebuilt
+  forced Common. World Shop rooms declare no room override.
 - **Travel Deal restock.** Buying a loot item calls `RemoveStoreItem` with
   `ScreenName = UIData.BoonMenuId` (`InteractLogic.lua:649`). On the room's
   first purchase with `FirstPurchaseDiscount` held, it threads
@@ -372,7 +374,9 @@ The builds:
 
 - **Countdown or flush.** The expiry handler (`TraitLogic.lua:1337-1348`)
   calls `SpawnStoreItemInWorld`, which calls `CreateHermesLoot`
-  (`ShopHermesUpgrade`) or spawns the Mystery Box (`BlindBoxLoot`). The spawn
+  (`ShopHermesUpgrade`), `CreateWeaponLoot` (`WeaponUpgradeDrop`, a Hammer
+  forced Common) or spawns the Mystery Box (`BlindBoxLoot`). The Shrine's store
+  (`StoreData.lua:120-211`) sells no Pom, so no delivered loot is a Pom. The spawn
   build reads the host room's override. Only afterwards does the handler set
   `IgnoreRoomRarityBonus = true` (`:1347`), with `IgnorePurchase` and the
   required mark (`:1344-1346`). Every later build of that loot ignores the
@@ -399,7 +403,11 @@ The replacement inherits the drop's required mark and `CanDuplicate`.
 `HandleUpgradeChoiceSelection` rolls `DoubleRewardChance` when the closed
 loot has `CanDuplicate` (`UpgradeChoiceLogic.lua:1031-1034`). Only the Pom
 family declares it (`LootData.lua:117`; Big and Triple inherit it,
-`LootData.lua:196-207`), so Sea Star copies only Poms. The copy is created
+`LootData.lua:196-207`), so Sea Star copies only Poms. An Anomaly's reward
+spawns with `CanDuplicate = false` (`EncounterLogic.lua:2179-2180`), so it is
+never copied; with no Shrine Pom either (see
+[Hermes Shrine deliveries](#hermes-shrine-deliveries)), no Pom copy lies in an
+Anomaly, a Trial room or `C_Boss01`. The copy is created
 with `CreateLoot({ Name = name })` **after** `CloseUpgradeChoiceScreen`
 returns (`UpgradeChoiceLogic.lua:1044,1056-1058`): its spawn build reads the
 state after the source screen's spends, and the source's close does not
@@ -532,7 +540,11 @@ follow from the sticky marks (source-read, not probed in game):
   its `GodLootOnly` bonus did not apply: Big and Triple Poms, and shop-aware
   field NPC screens without `IgnoreTempRarityBonus`. A loot built unforced
   and later rebuilt under Ordinary still has `RarityBoosted`, but its
-  `ForceCommonWithoutCurse` is false, so it spends Yarn too.
+  `ForceCommonWithoutCurse` is false, so it spends Yarn too. Ordinary is
+  gained only at a Chaos screen's close, and Chaos loot lies alone in its
+  Chaos room unless Echo recreates it as the last reward (Chaos inherits
+  `BaseLoot`'s `LastRewardEligible`, `LootData.lua:34`, and declares
+  `EchoLastRewardId`, `LootData_Chaos.lua:29`); not probed in game.
 - **Hymn is spent by a loot that once found an exchange**, even when a later
   rebuild or reroll screen showed none.
 - **Ordinary sticks.** A loot spawned under Ordinary keeps `ForceCommon`
