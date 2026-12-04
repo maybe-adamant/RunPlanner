@@ -31,6 +31,16 @@ describe('room template contracts', () => {
     });
   });
 
+  it('rejects a reward-wheel room declaring two exits, which would let its wheels draw Devotion', () => {
+    const raw = input();
+    const room = raw.rooms.find((candidate) => candidate.gameName === 'O_Combat04');
+    const exit = room?.exits[0];
+    if (room === undefined || exit === undefined || room.exits.length !== 1)
+      throw new Error('missing O_Combat04 fixture');
+    (room as { exits: unknown }).exits = [exit, { ...exit, index: exit.index + 1 }];
+    expect(() => createCatalog(raw)).toThrow(/reward-wheel room must declare fewer than two exits/);
+  });
+
   it('requires spatial declarations only on FieldsCombat rooms and rejects malformed domains', () => {
     const missing = input();
     const missingRoom = missing.rooms.find((room) => room.gameName === 'H_Combat01');

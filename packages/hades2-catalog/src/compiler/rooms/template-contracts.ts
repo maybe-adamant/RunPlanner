@@ -13,6 +13,16 @@ export function validateRoomTemplateContracts(
   encounterEnvelopes: CatalogCollection<EncounterEnvelope>,
 ): void {
   const path = `rooms[${roomIndex}]`;
+  // A wheel draw sees at most one offered door natively and Devotion needs two
+  // (LootData.lua:1676-1679); the engine counts declared exits, so a wheel room declares fewer.
+  if (
+    room.exits.length >= 2 &&
+    encounterEnvelopes.byKey[room.encounterEnvelopeKey]?.slots.some(
+      (slot) => slot.rewardAttachment?.kind === 'rewardWheel',
+    ) === true
+  ) {
+    fail(`${path}.exits`, 'a reward-wheel room must declare fewer than two exits');
+  }
   if (room.mode.kind === 'authored' && room.mode.templateKey === 'Preboss') {
     if (
       room.prebossBatchPolicy?.kind === 'retainNormalPeers' &&
