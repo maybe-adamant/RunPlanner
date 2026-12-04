@@ -4,6 +4,7 @@ import { replaceSimulationTraitHistory } from '../../state/transitions';
 import {
   applyTraitOfferContextTransition,
   openPendingTraitOffer,
+  traitOfferBuildInForce,
   traitOfferGenerationState,
   traitOfferRoomKey,
   type TraitOfferContextTransition,
@@ -57,7 +58,11 @@ import type {
   TraitOfferSourceContext,
 } from '../../traits/offer-domain';
 import { temporaryBoonRarityUses, limitedSwapUses } from '../../traits/offer-domain';
-import { traitOfferBuildSource, type TraitOfferBuild } from '../../traits/offer-build';
+import {
+  traitOfferBuildSource,
+  type TraitOfferBuild,
+  type TraitOfferBuildInForce,
+} from '../../traits/offer-build';
 import type { InitialOfferFinding } from '../../traits/authoring/initial-composition';
 import {
   optionIndex,
@@ -283,11 +288,15 @@ interface TraitAcquisitionInputs {
 
 type SettledAcquisition = Omit<TraitOfferSettlementProduct, 'findingEmissions' | 'evaluation'>;
 
-/** Opening a loot reads the options built at its spawn or last rebuild. */
+/** Opening a loot reads the options of the build in force. */
 function openReachedOffer(
   inputs: TraitAcquisitionInputs,
   reachedBranch: RewardBranchState,
-): { readonly generation: SimulationState; readonly branch: RewardBranchState } {
+): {
+  readonly generation: SimulationState;
+  readonly inForce?: TraitOfferBuildInForce;
+  readonly branch: RewardBranchState;
+} {
   const { reward, role, mode } = inputs;
   const openedOwner = mode.kind === 'ordinary' ? traitOwnerAddress(reward.origin) : undefined;
   const openedAddress =
@@ -299,8 +308,10 @@ function openReachedOffer(
   if (openedAddress === undefined)
     return { generation: reachedBranch.state, branch: reachedBranch };
   const state = openPendingTraitOffer(reachedBranch.state, openedAddress);
+  const inForce = traitOfferBuildInForce(reachedBranch.state, openedAddress);
   return {
     generation: traitOfferGenerationState(reachedBranch.state, openedAddress),
+    ...(inForce === undefined ? {} : { inForce }),
     branch:
       state === reachedBranch.state ? reachedBranch : Object.freeze({ ...reachedBranch, state }),
   };
@@ -1058,7 +1069,7 @@ function applyTraitOfferForAcquisitionInternal(
       findingEmissions: Object.freeze(findingEmissions),
       evaluation: product.branch.traitEvaluations?.[reachedBranch.traitEvaluations?.length ?? 0],
     });
-  const { generation, branch } = openReachedOffer(inputs, reachedBranch);
+  const { generation, inForce, branch } = openReachedOffer(inputs, reachedBranch);
   // Aspect of Selene routes a later Spell Drop directly to Path settlement.
   // The concrete acquisition retains its history identity; its base-spell child
   // stays absent and must neither block nor change trait history.
@@ -1073,7 +1084,7 @@ function applyTraitOfferForAcquisitionInternal(
   const sourceTraitContext =
     inputs.mode.kind === 'frozenConcaveStoneSecondary'
       ? inputs.mode.screenSource
-      : traitOfferBuildSource(reward.offerBuild, reward.offer?.rewardType === 'Devotion');
+      : traitOfferBuildSource(reward.offerBuild, reward.offer?.rewardType === 'Devotion', inForce);
   if (authored === null) {
     const missing = settleMissingOffer(inputs, branch, generation, sourceTraitContext);
     findingEmissions.push(...missing.findingEmissions);

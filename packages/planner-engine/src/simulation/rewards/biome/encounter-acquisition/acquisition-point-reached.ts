@@ -19,7 +19,6 @@ import { replaceSimulationTraitHistory } from '../../../state/transitions';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
 import {
   createAcquisitionEntryAddress,
-  createTraitOfferAddress,
   semanticAddressKey,
 } from '../../../../authored-project/addresses';
 import { parseArtificerReplacementEntryKey } from '../../../../authored-project/acquisition/artificer';
@@ -31,8 +30,7 @@ import {
 } from '../../../../authored-project/hermes-shrine-delivery';
 import { parseClockedTraitGeneratedPickupEntryKey } from '../../../../authored-project/acquisition/pickup-producers';
 import { createUnresolvedPickupRewardState } from '../../../../authored-project/traits/state';
-import type { AuthoredRewardState } from '../../../../authored-project/model';
-import { traitOfferKeepsSpawnBuild } from '../../../state/pending-trait-offers';
+import { traitOfferRolesBuiltAtUnwrap } from '../../../state/pending-trait-offers';
 import { roomTraitOfferBuild, type TraitOfferBuild } from '../../../traits/offer-build';
 import type { ResolvedRewardOffer } from '../../../../reward-kernel';
 import type { HistoryEvent, ProgressiveRoomHistoryViews } from '../../../history';
@@ -200,30 +198,19 @@ export function applyAcquisitionPointReachedTransition(
       findings,
     });
   }
-  // A Shrine delivery's loot is built in its host room, so its spawn build reads
-  // the room's rarity override. A countdown or flush delivery is then marked to
-  // ignore it (TraitLogic.lua:1347), so any later build does not: a rebuild when
-  // another screen closes, a rebuild at open after an invalidation, and a Mystery
-  // Box's god built at unwrap. A rushed item is never marked.
-  const deliveryOfferBuild = (
-    due: HermesDeliveryDueContact,
-    state: SimulationState,
-    entry: import('../../../../authored-project/addresses').AcquisitionEntryAddress,
-    reward: AuthoredRewardState | null,
-  ): TraitOfferBuild => {
-    const readsRoomOverride =
-      // Guards the game's rule only: no Shrine-hosting room declares a rarity override.
-      due.cause === 'rush' ||
-      Object.keys(reward?.traitOffersByAcquisitionRole ?? {}).some((role) =>
-        traitOfferKeepsSpawnBuild(state, createTraitOfferAddress(entry, role)),
-      );
-    return Object.freeze({
+  // A delivery's loot is built in its host room and reads its rarity override until
+  // the delivery's mark applies (see spawnDueHermesDeliveries). A countdown or flush
+  // box passes that mark to the god it unwraps.
+  const deliveryOfferBuild = (due: HermesDeliveryDueContact, rewardType: string): TraitOfferBuild =>
+    Object.freeze({
       room: room.offerFacts,
       source: Object.freeze({
-        roomFactsRead: readsRoomOverride ? (['boonRarityOverride'] as const) : [],
+        roomFactsRead: ['boonRarityOverride'] as const,
+        ...(due.cause !== 'rush' && traitOfferRolesBuiltAtUnwrap(catalog, rewardType).size > 0
+          ? { ignoresRoomRarity: true as const }
+          : {}),
       }),
     });
-  };
   const hermesDeliveryProducerFrontier = (input: {
     readonly address: import('../../../../authored-project/addresses').AcquisitionEntryAddress;
     readonly rewardType: string;
@@ -572,7 +559,7 @@ export function applyAcquisitionPointReachedTransition(
           candidate.reference.siteKey === event.siteKey &&
           candidate.reference.entryKey === event.entryKey,
       )?.owner;
-      const offerBuild = deliveryOfferBuild(due.due, inputs.sourceBranch.state, entry, retained);
+      const offerBuild = deliveryOfferBuild(due.due, due.rewardType);
       const settled = settlePickupAcquisitionSite(catalog, inputs.sourceBranch, {
         siteOwner: room.origin,
         site: site.address,

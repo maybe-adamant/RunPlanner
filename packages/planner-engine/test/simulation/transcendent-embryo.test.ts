@@ -265,7 +265,7 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
         semanticAddressKey(createTraitOfferAddress(waiting.origin, 'source'))
       ];
     for (let sequence = 1; sequence <= 8; sequence += 1) {
-      expect(record()?.stale).toBe(false);
+      expect(record()?.build).toBe('spawn');
       branch = applyEncounterEndEffectsTransition(
         catalog,
         Object.freeze({
@@ -282,7 +282,7 @@ describe('Transcendent Embryo declaration and direct Chaos fold', () => {
       ).branch;
     }
     expect(branch?.state.keepsakes.transcendentEmbryo?.progress).toBe(0);
-    expect(record()?.stale).toBe(true);
+    expect(record()?.build).toBe('openRebuild');
   });
 
   it('publishes a same-phase Shrine delivery from the final Embryo state', () => {

@@ -551,12 +551,12 @@ describe('Aromatic Phial fountain lifecycle', () => {
         ...branch,
         state: spawnPendingTraitOffers(catalog, branch.state, [waiting]),
       });
-    const stale = (result: ReturnType<typeof applyFountainUsedTransition>) =>
+    const build = (result: ReturnType<typeof applyFountainUsedTransition>) =>
       result.branch?.state.pendingTraitOffers[semanticAddressKey(occurrence)]?.[
         semanticAddressKey(createTraitOfferAddress(waiting.origin, 'source'))
-      ]?.stale;
+      ]?.build;
     expect(
-      stale(
+      build(
         applyFountainUsedTransition(
           catalog,
           fountainEvent(),
@@ -565,9 +565,9 @@ describe('Aromatic Phial fountain lifecycle', () => {
           undefined,
         ),
       ),
-    ).toBe(true);
+    ).toBe('openRebuild');
     expect(
-      stale(
+      build(
         applyFountainUsedTransition(
           catalog,
           fountainEvent(),
@@ -581,10 +581,10 @@ describe('Aromatic Phial fountain lifecycle', () => {
           undefined,
         ),
       ),
-    ).toBe(true);
+    ).toBe('openRebuild');
     // With no rarifiable trait the Phial never fires.
     expect(
-      stale(
+      build(
         applyFountainUsedTransition(
           catalog,
           fountainEvent(),
@@ -593,7 +593,7 @@ describe('Aromatic Phial fountain lifecycle', () => {
           undefined,
         ),
       ),
-    ).toBe(false);
+    ).toBe('spawn');
   });
 
   it('blocks later chronology on a missing or unavailable required target', () => {

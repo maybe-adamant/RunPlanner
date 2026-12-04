@@ -66,6 +66,23 @@ describe('the trait offer build rule', () => {
     expect(traitOfferBuildSource({ room, source: { roomFactsRead: [] } }, false)).toEqual({});
   });
 
+  it('drops the room override for a loot that ignores its room, keeping the item override', () => {
+    // Build audit, Rarity order: the room and item overrides are alternatives.
+    const read = { roomFactsRead: ['boonRarityOverride'] as const, itemOverride: { Epic: 1 } };
+    expect(traitOfferBuildSource({ room, source: read }, false, { kind: 'spawn' })).toEqual({
+      boonRarityRoomOverride: { Rare: 0.9 },
+      boonRarityItemOverride: { Epic: 1 },
+    });
+    for (const ignored of [
+      traitOfferBuildSource({ room, source: read }, false, {
+        kind: 'closeRebuild',
+        ignoresRoomRarity: true,
+      }),
+      traitOfferBuildSource({ room, source: { ...read, ignoresRoomRarity: true } }, false),
+    ])
+      expect(ignored).toEqual({ boonRarityItemOverride: { Epic: 1 } });
+  });
+
   it('applies the Devotion argument whatever the room', () => {
     expect(traitOfferBuildSource(undefined, true)).toEqual({ devotionNoDuo: true });
     expect(traitOfferBuildSource({ source: { roomFactsRead: [] } }, true)).toEqual({

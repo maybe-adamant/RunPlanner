@@ -9,6 +9,7 @@ import {
   type TraitOfferOwnerAddress,
 } from '../../authored-project/addresses';
 import type { Catalog } from '../../catalog-schema';
+import type { TraitOfferBuildInForce, TraitOfferMarks } from '../traits/offer-build';
 import type { PendingTraitOfferContext, PendingTraitOfferRecord, SimulationState } from './model';
 
 /**
@@ -117,13 +118,18 @@ export interface SpawnedTraitOffer {
   readonly offer: { readonly rewardType: string };
   readonly traitOffersByAcquisitionRole?: Readonly<Record<string, unknown>> | undefined;
   readonly levelResolutionsByAcquisitionRole?: Readonly<Record<string, unknown>> | undefined;
+  /** Marks its producer sets right after the spawn build, which only later builds read. */
+  readonly marks?: TraitOfferMarks | undefined;
 }
 
 /**
  * Roles whose loot does not exist until its container is unwrapped: a Mystery
  * Box's god loot is created and opened in one step (`UnwrapRandomLoot`).
  */
-function rolesBuiltAtUnwrap(catalog: Catalog, rewardType: string): ReadonlySet<string> {
+export function traitOfferRolesBuiltAtUnwrap(
+  catalog: Catalog,
+  rewardType: string,
+): ReadonlySet<string> {
   const bindings = [
     ...catalog.rewards.producerLifecycles.values.flatMap(
       (profile) => profile.rewardTypes.byKey[rewardType]?.acquisitionLifecycle ?? [],
@@ -146,7 +152,7 @@ function spawnedKeys(
   spawned: SpawnedTraitOffer,
   roles?: readonly string[],
 ): readonly string[] {
-  const unwrapped = rolesBuiltAtUnwrap(catalog, spawned.offer.rewardType);
+  const unwrapped = traitOfferRolesBuiltAtUnwrap(catalog, spawned.offer.rewardType);
   const include = (role: string) =>
     !unwrapped.has(role) && (roles === undefined || roles.includes(role));
   return [
@@ -171,7 +177,11 @@ export function spawnPendingTraitOffers(
     const room = traitOfferRoomKey(loot.origin);
     const keys = spawnedKeys(catalog, loot, roles);
     if (room === undefined || keys.length === 0) continue;
-    const record = Object.freeze({ context: contextOf(next), stale: false, rebuilt: false });
+    const record = Object.freeze({
+      context: contextOf(next),
+      build: 'spawn' as const,
+      ...(loot.marks === undefined ? {} : { marks: loot.marks }),
+    });
     next = withRoom(next, room, {
       ...(next.pendingTraitOffers[room] ?? {}),
       ...Object.fromEntries(keys.map((key) => [key, record])),
@@ -224,11 +234,16 @@ export function applyTraitOfferContextTransition(
   if (records === undefined) return state;
   switch (transition.kind) {
     case 'screenCompleted': {
-      const record = Object.freeze({ context: contextOf(state), stale: false, rebuilt: true });
+      const context = contextOf(state);
       return withRoom(
         state,
         transition.room,
-        Object.fromEntries(Object.keys(records).map((key) => [key, record])),
+        Object.fromEntries(
+          Object.entries(records).map(([key, record]) => [
+            key,
+            Object.freeze({ ...record, context, build: 'closeRebuild' as const }),
+          ]),
+        ),
       );
     }
     case 'invalidated':
@@ -238,40 +253,50 @@ export function applyTraitOfferContextTransition(
         Object.fromEntries(
           Object.entries(records).map(([key, record]) => [
             key,
-            record.stale ? record : Object.freeze({ ...record, stale: true }),
+            record.build === 'openRebuild'
+              ? record
+              : Object.freeze({ ...record, build: 'openRebuild' as const }),
           ]),
         ),
       );
   }
 }
 
-/**
- * Whether a spawned, unopened loot still holds the options built as it spawned:
- * no screen completion rebuilt them and no invalidation cleared them for a
- * rebuild at open. False for loot never spawned earlier.
- */
-export function traitOfferKeepsSpawnBuild(
-  state: SimulationState,
-  address: SemanticAddress,
-): boolean {
+function pendingRecord(state: SimulationState, address: SemanticAddress) {
   const room = traitOfferRoomKey(address);
-  const record =
-    room === undefined ? undefined : state.pendingTraitOffers[room]?.[semanticAddressKey(address)];
-  return record !== undefined && !record.stale && !record.rebuilt;
+  return room === undefined
+    ? undefined
+    : state.pendingTraitOffers[room]?.[semanticAddressKey(address)];
 }
 
 /**
- * The state an offer's options were built from: its spawn or last rebuild, or
- * the open-time state when it was invalidated or never spawned earlier.
+ * The build an earlier-spawned, unopened loot opens on; undefined for loot
+ * built as it opens. A spawn build reads no mark set after it.
+ */
+export function traitOfferBuildInForce(
+  state: SimulationState,
+  address: SemanticAddress,
+): TraitOfferBuildInForce | undefined {
+  const record = pendingRecord(state, address);
+  if (record === undefined) return undefined;
+  return Object.freeze({
+    kind: record.build,
+    ...(record.build !== 'spawn' && record.marks?.ignoresRoomRarity === true
+      ? { ignoresRoomRarity: true as const }
+      : {}),
+  });
+}
+
+/**
+ * The state an offer's options were built from: its spawn or last close
+ * rebuild, or the open-time state for an open rebuild or a loot built as it opens.
  */
 export function traitOfferGenerationState(
   state: SimulationState,
   address: SemanticAddress,
 ): SimulationState {
-  const room = traitOfferRoomKey(address);
-  const record =
-    room === undefined ? undefined : state.pendingTraitOffers[room]?.[semanticAddressKey(address)];
-  return record === undefined || record.stale
+  const record = pendingRecord(state, address);
+  return record === undefined || record.build === 'openRebuild'
     ? state
     : Object.freeze({ ...state, ...record.context });
 }

@@ -37,6 +37,7 @@ import {
 import { consumeRoomRewardForfeit } from '../../../arcana-fear';
 import { consumeOlympianProviderMaterialized } from '../../../keepsakes/reward-effects';
 import type { SimulationState } from '../../../state/model';
+import type { TraitOfferMarks } from '../../../traits/offer-build';
 
 function withState(
   branch: RewardBranchState,
@@ -529,7 +530,11 @@ export function spawnScreenProducedPickups(
     : withState(branch, spawnPickups(catalog, branch.state, spawned));
 }
 
-/** A Hermes delivery spawns when it falls due at its host room. */
+/**
+ * A Hermes delivery spawns when it falls due at its host room. A countdown or
+ * flush then marks its loot to ignore the room's rarity (TraitLogic.lua:1347);
+ * a rush never does.
+ */
 export function spawnDueHermesDeliveries(
   catalog: Catalog,
   room: CanonicalAuthoredRoom | undefined,
@@ -537,19 +542,32 @@ export function spawnDueHermesDeliveries(
   sequence: number,
 ): RewardBranchState {
   if (room === undefined) return branch;
-  const entryKeys = Object.values(branch.state.pendingHermesShrineDeliveries).flatMap((delivery) =>
-    // It spawns at the contact where it fell due here.
-    delivery.due !== undefined &&
-    isSameRoomDelivery(delivery.due.host, room.origin) &&
-    delivery.due.historySequence === sequence
-      ? [hermesShrineDeliveryEntryKey(delivery.source, delivery.generationKey)]
-      : [],
+  const marked = new Set<string>();
+  const entryKeys = Object.values(branch.state.pendingHermesShrineDeliveries).flatMap(
+    (delivery) => {
+      // It spawns at the contact where it fell due here.
+      if (
+        delivery.due === undefined ||
+        !isSameRoomDelivery(delivery.due.host, room.origin) ||
+        delivery.due.historySequence !== sequence
+      )
+        return [];
+      const entryKey = hermesShrineDeliveryEntryKey(delivery.source, delivery.generationKey);
+      if (delivery.due.cause !== 'rush') marked.add(entryKey);
+      return [entryKey];
+    },
   );
   return entryKeys.length === 0
     ? branch
     : spawnTraitOffers(
         catalog,
         branch,
-        siteEntryTraitOffers(room, 'hermesShrineDelivery', entryKeys),
+        siteEntryTraitOffers(room, 'hermesShrineDelivery', entryKeys).map((loot) =>
+          loot.origin.kind === 'acquisitionEntry' && marked.has(loot.origin.entryKey)
+            ? Object.freeze({ ...loot, marks: IGNORES_ROOM_RARITY })
+            : loot,
+        ),
       );
 }
+
+const IGNORES_ROOM_RARITY: TraitOfferMarks = Object.freeze({ ignoresRoomRarity: true });

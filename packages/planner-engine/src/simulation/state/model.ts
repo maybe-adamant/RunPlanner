@@ -81,12 +81,14 @@ export interface PendingTraitOfferContext {
   readonly hexProgress: HexProgressState;
 }
 
-/** A spawned, unopened loot: its options' build context, or stale when they were cleared. */
+/**
+ * A spawned, unopened loot: the build in force and the state it was built
+ * from. An open rebuild reads the state where the screen opens instead.
+ */
 export interface PendingTraitOfferRecord {
   readonly context: PendingTraitOfferContext;
-  readonly stale: boolean;
-  /** Whether a screen completion in its room rebuilt its options since it spawned. */
-  readonly rebuilt: boolean;
+  readonly build: import('../traits/offer-build').TraitOfferBuildKind;
+  readonly marks?: import('../traits/offer-build').TraitOfferMarks;
 }
 
 export interface SimulationState {

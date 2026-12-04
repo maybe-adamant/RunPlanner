@@ -64,7 +64,7 @@ import {
   applyTraitOfferContextTransition,
   spawnPendingTraitOffers,
   traitOfferGenerationState,
-  traitOfferKeepsSpawnBuild,
+  traitOfferBuildInForce,
 } from '../../src/simulation/state/pending-trait-offers';
 import { type RewardBranchState } from '../../src/simulation/rewards/branch-primitives';
 import { applyEncounterEndEffectsTransition } from '../../src/simulation/rewards/biome/lifecycle-transitions/encounter-end-effects';
@@ -689,7 +689,7 @@ describe('screen completion inside one Shop room', () => {
     const blocked = result.settlement.traitChildSettlements?.[0]?.branch;
     const room = Object.values(blocked?.state.pendingTraitOffers ?? {})[0];
     const record = room?.[semanticAddressKey(duplicateOffer)];
-    expect(record?.stale).toBe(false);
+    expect(record?.build).toBe('spawn');
     // Still the duplicate's creation context: the source boon never settled.
     expect(record?.context.traitHistory.equippedTraits.ZeusSpecialBoon).toBeUndefined();
   });
@@ -821,22 +821,60 @@ describe('invalidation products', () => {
       spawned,
     );
     expect(transition.steadyGrowthThresholds[0]?.threshold.eligibleTargetKeys).toEqual([]);
-    expect(transition.branch?.state.pendingTraitOffers[roomKey]?.[waitingKey]?.stale).toBe(true);
+    expect(transition.branch?.state.pendingTraitOffers[roomKey]?.[waitingKey]?.build).toBe(
+      'openRebuild',
+    );
   });
 
-  it('keeps the spawn build only until a screen completion or an invalidation', () => {
+  it('opens on the spawn build until a close rebuild or a reset replaces it', () => {
     const address = createTraitOfferAddress(waiting.origin, 'self');
     const base = initializeTestRewardBranch().state;
-    expect(traitOfferKeepsSpawnBuild(base, address)).toBe(false);
+    expect(traitOfferBuildInForce(base, address)).toBeUndefined();
     const spawned = spawnPendingTraitOffers(catalog, base, [waiting]);
-    expect(traitOfferKeepsSpawnBuild(spawned, address)).toBe(true);
-    for (const transition of [
-      { kind: 'screenCompleted', room: roomKey },
-      { kind: 'invalidated', room: roomKey, source: 'fountainRarity' },
-    ] as const)
-      expect(
-        traitOfferKeepsSpawnBuild(applyTraitOfferContextTransition(spawned, transition), address),
-      ).toBe(false);
+    expect(traitOfferBuildInForce(spawned, address)).toEqual({ kind: 'spawn' });
+    expect(
+      traitOfferBuildInForce(
+        applyTraitOfferContextTransition(spawned, { kind: 'screenCompleted', room: roomKey }),
+        address,
+      ),
+    ).toEqual({ kind: 'closeRebuild' });
+    expect(
+      traitOfferBuildInForce(
+        applyTraitOfferContextTransition(spawned, {
+          kind: 'invalidated',
+          room: roomKey,
+          source: 'fountainRarity',
+        }),
+        address,
+      ),
+    ).toEqual({ kind: 'openRebuild' });
+  });
+
+  it('reads a mark set after the spawn build only in the builds after it', () => {
+    // Build audit, Hermes Shrine deliveries: the mark follows the spawn build.
+    const address = createTraitOfferAddress(waiting.origin, 'self');
+    const marked = spawnPendingTraitOffers(catalog, initializeTestRewardBranch().state, [
+      Object.freeze({ ...waiting, marks: Object.freeze({ ignoresRoomRarity: true as const }) }),
+    ]);
+    expect(traitOfferBuildInForce(marked, address)).toEqual({ kind: 'spawn' });
+    const rebuilt = applyTraitOfferContextTransition(marked, {
+      kind: 'screenCompleted',
+      room: roomKey,
+    });
+    expect(traitOfferBuildInForce(rebuilt, address)).toEqual({
+      kind: 'closeRebuild',
+      ignoresRoomRarity: true,
+    });
+    expect(
+      traitOfferBuildInForce(
+        applyTraitOfferContextTransition(rebuilt, {
+          kind: 'invalidated',
+          room: roomKey,
+          source: 'nemesisTraitTrade',
+        }),
+        address,
+      ),
+    ).toEqual({ kind: 'openRebuild', ignoresRoomRarity: true });
   });
 
   it('distinguishes trait offer contexts with equal equipment but different spawn states', () => {
@@ -929,7 +967,7 @@ describe('upgrade screens that settle without a trait event', () => {
     );
     expect(settled.findingEntries).toEqual([]);
     expect(settled.screenCompleted).toBe(true);
-    expect(waitingRecord(settled.branch)).toMatchObject({ stale: false });
+    expect(waitingRecord(settled.branch)).toMatchObject({ build: 'closeRebuild' });
     expect(waitingRecord(settled.branch)?.context.traitHistory).toBe(
       settled.branch.state.traitHistory,
     );
