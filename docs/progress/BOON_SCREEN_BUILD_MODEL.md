@@ -255,6 +255,33 @@ corpus has no such probe in an override room. A settlement witness in
   three-cage Fields room. C8: a ship room's wheel loot and a lying delivery.
   C9: Ordinary's last use.
 
+**Slice 3 notes.**
+
+- **Rule.** Every build reads every fact of the room its loot lies in; the
+  per-source `roomFactsRead` restriction is deleted. The Trial fact is a room
+  fact, `devotionRoom`, set at materialization from the room's chosen reward
+  (Fields and Ship rooms never hold a Trial reward). The catalog context is
+  `devotionRoom` (kind `roomRewardType`); the Trial gods' `BlockRarities` is
+  its own catalog declaration (`offerSpawnArguments`), read by the spawn only.
+- **Role guard.** A delivered box's ignored room is a source fact naming the
+  roles built at unwrap, so the box itself never carries it.
+- **Wheel Devotion.** The catalog compiler rejects a reward-wheel room
+  declaring two exits.
+- **Equivalence.** 133 simulation digests rebaselined for the new room fact
+  (shape only, checked with the field stripped); plans and candidates were
+  byte-identical. The corpus holds no delivery, Artificer or field NPC screen
+  in a Trial, Anomaly or `C_Boss01` room.
+- **Witnesses.** `trait-offer-room-facts.test.ts`: C10 (golden G Anomaly,
+  Ashes made a Hermes boon, Quick Buck found), C11 (the N Postboss Shrine's box
+  due in the O Trial: the 32 ruled Duos fail `devotionRoom`, the 5 do not; a
+  Ship room bars none), C12 (a Dream O Ship Shrine's items due in `C_Boss01`
+  from the O Midshop Contract: Quick Buck, Buried Treasure and Plentiful Forage
+  fail `blockGiftBoons`; the Ship after bars none). C12 runs on Dream O, the
+  only checked-in plan reaching a Contract from an O or P shop; the rooms are
+  the Surface declarations. The rule and role guard: `offer-build.test.ts`.
+- **Consumers.** The Draft corpus aggregates are identical to a run of the
+  slice-2 head; the run import and its heavy lane pass unchanged.
+
 The batch ends with one `npm run check`.
 
 ### Tracker
@@ -263,7 +290,7 @@ The batch ends with one `npm run check`.
 | --- | -------------------- |
 | 1   | delivered, in review |
 | 2   | delivered, in review |
-| 3   | proposed             |
+| 3   | delivered, in review |
 | 4   | proposed             |
 | 5   | proposed             |
 | 6   | proposed             |
