@@ -282,6 +282,37 @@ corpus has no such probe in an override room. A settlement witness in
 - **Consumers.** The Draft corpus aggregates are identical to a run of the
   slice-2 head; the run import and its heavy lane pass unchanged.
 
+**Slice 4 notes.**
+
+- **Rule.** A Pom screen's targets are the upgradeable held boons that pass
+  `IsTraitEligible` with bans allowed, under the build in force: its state and
+  the one build source, so the room facts of the room the Pom lies in. One
+  `IsTraitEligible` owner serves the Pom screen and ordinary declaration
+  eligibility. Random levels (Pom Slices, Nectar, Echo's Pom Pom Pom) keep the
+  upgradeable domain alone, as the game does (`EventLogic.lua:1684`,
+  `TraitLogic.lua:2504`).
+- **Beyond room facts.** A held boon's own requirements now apply too: Uncommon
+  Grace (`CommonGlobalDamageBoon`) once a Common god boon is held, and the two cast
+  exclusions. The catalog declares no `MaxAmount`, and every
+  previously-picked trait blocks stacking.
+- **Declared deviation.** In declaration eligibility, the first-run table
+  finding now follows the requirement findings.
+- **Copies.** A Sea Star copy settles through the same path, but its loot
+  carries no room build, so it reads no room fact; that moves to slice 5. No
+  checked-in plan reaches a Sea Star Pom copy in an Anomaly (the engine
+  refuses Sea Star on an Artificer Pom).
+- **Equivalence.** Byte-identical: no corpus plan holds such a target.
+- **Witnesses.** `trait-offer-room-facts.test.ts`: C13 (golden G Anomaly, its
+  Ashes made a Pom by the Artificer, Plentiful Forage held from the F
+  miniboss: the screen offering it fails and its domain drops it; the same
+  room without its gift-boon block allows it). Buried Treasure and Quick Buck
+  are never Pom targets.
+- **Consumers.** One Draft corpus spec moved against a run of the slice-3
+  head: U6 medium Hammer prefix 2 midshops, seed 1 alone. Its G Pom domain
+  drops the held Uncommon Grace once a Common god boon is held, so the draft
+  levels another boon and diverges after it. The run import and its heavy
+  lane pass unchanged.
+
 The batch ends with one `npm run check`.
 
 ### Tracker
@@ -291,7 +322,7 @@ The batch ends with one `npm run check`.
 | 1   | delivered, in review |
 | 2   | delivered, in review |
 | 3   | delivered, in review |
-| 4   | proposed             |
+| 4   | delivered, in review |
 | 5   | proposed             |
 | 6   | proposed             |
 | 7   | proposed             |
