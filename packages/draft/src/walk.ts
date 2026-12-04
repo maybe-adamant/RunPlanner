@@ -60,6 +60,7 @@ import {
   countedRewardTypeDomain,
   type ProjectEvaluationAssembly,
   assessmentRepairOwner,
+  findingsAddedSince,
   type SemanticFinding,
   type SettlementFault,
   type RewardOfferExclusionReason,
@@ -2008,7 +2009,15 @@ export class DraftWalk {
     const apply = (command: ProjectCommand) => {
       const key = JSON.stringify(command);
       if (retry && this.authoredRewards.has(key)) return false;
+      const before = this.assembly;
+      const mark = { commands: this.appliedCommands.length, faults: this.faults.length };
       if (!this.apply(command)) return false;
+      if (this.clashesWithFilledHubDoor(origin, before)) {
+        this.authoring.restore(before);
+        this.appliedCommands.length = mark.commands;
+        this.faults.length = mark.faults;
+        return false;
+      }
       this.authoredRewards.add(key);
       return true;
     };
@@ -2117,6 +2126,31 @@ export class DraftWalk {
           (value) => ({ kind: 'ReplaceLocalReward', reward: origin, value }),
           apply,
         );
+  }
+
+  /**
+   * Whether a Hub door pick left a new reward finding on another board door already filled.
+   * Draft's steering keeps its filled doors; the game would admit the pick and judge the later door.
+   */
+  private clashesWithFilledHubDoor(
+    origin: SemanticAddress,
+    before: ProjectEvaluationAssembly,
+  ): boolean {
+    if (origin.kind !== 'incomingReward') return false;
+    const occurrence = this.occurrence(origin.biomeKey, origin.occurrenceId);
+    if (occurrence === undefined || !this.hubDoor(origin.biomeKey, occurrence)) return false;
+    return findingsAddedSince(before.evaluation.findings, this.assembly.evaluation.findings).some(
+      ({ origin: owner }) => {
+        if (
+          owner.kind !== 'incomingReward' ||
+          owner.biomeKey !== origin.biomeKey ||
+          owner.occurrenceId === origin.occurrenceId
+        )
+          return false;
+        const door = this.occurrence(owner.biomeKey, owner.occurrenceId);
+        return door !== undefined && this.hubDoor(owner.biomeKey, door);
+      },
+    );
   }
 
   private tryOffers(

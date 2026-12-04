@@ -399,9 +399,10 @@ and invokes the existing reward authorities:
   the unchanged incoming offer replays its retained acquisition descendants;
 - sequential producers include the effects and peer exclusions of earlier
   siblings;
-- native-door-order producers (the Hub board) reevaluate the complete board in
-  the game's derived door order: earlier doors draw first, then the offer,
-  then later doors;
+- native-door-order producers (the Hub board) judge the offer in the game's
+  derived door order against the doors before it only: earlier doors draw
+  first, then the offer; a clash with a later door is that later door's
+  finding;
 - counted rewards consume the offer's one canonical bag transition;
 - support is judged at the one reached state, never probabilistic;
 - Boon sources and complete Devotion pairs use the ordinary source rules;

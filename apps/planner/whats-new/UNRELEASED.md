@@ -76,3 +76,4 @@
 - After a Well or Pool of Purging reroll, the room's next actions offer only the new stock.
 - A Pool of Purging reroll after a sale lists only the boons the game can show.
 - On the Ephyra board, a door can take a reward a later door already holds; the later door shows what to fix.
+- Draft no longer overwrites Ephyra doors it already filled to fit a new pick.
