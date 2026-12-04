@@ -101,7 +101,6 @@ describe('Purging Pool generation assessment', () => {
     'shows min(3, eligible) slots and reports each blank one missing at cardinality %s',
     (entries, expected) => {
       const assessment = assessPurgingPool(catalog, pool(), equipped(...entries));
-      expect(assessment.requiredTraitCount).toBe(expected);
       expect(assessment.offeredSlotKeys).toHaveLength(expected);
       expect(assessment.findings.map((finding) => finding.code)).toEqual(
         Array(expected).fill('purgingPoolTraitMissing'),

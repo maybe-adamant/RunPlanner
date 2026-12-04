@@ -21,8 +21,9 @@ export interface PurgingPoolAssessmentFinding {
 /** One generated Pool list assessed against the traits held where it is generated. */
 export interface PurgingPoolAssessment {
   readonly eligibleTraitKeys: readonly string[];
-  readonly requiredTraitCount: number;
-  /** The slots the list shows: as many as there are eligible traits, up to three, stocked first. */
+  /** The traits the list draws from: the eligible ones, less a reroll's banned option. */
+  readonly drawnTraitCount: number;
+  /** The slots the list shows: as many as it draws from, up to three, stocked first. */
   readonly offeredSlotKeys: readonly PurgingPoolSlotKey[];
   readonly candidateTraitKeysBySlot: Readonly<Record<PurgingPoolSlotKey, readonly string[]>>;
   readonly complete: boolean;
@@ -52,7 +53,7 @@ export interface PurgingPoolInteraction {
 }
 
 export interface PurgingPoolRollCapability {
-  /** The slots the list fills: as many as there are eligible traits, up to three. */
+  /** The slots the list fills: as many as it draws from, up to three. */
   readonly offeredSlotKeys: readonly PurgingPoolSlotKey[];
   readonly candidateTraitKeysBySlot: Readonly<Record<PurgingPoolSlotKey, readonly string[]>>;
   /** Every trait the list can draw where it is generated. */
@@ -178,13 +179,15 @@ export function assessPurgingPool(
 
 /**
  * Assesses one generated list against the traits held where it is generated:
- * it shows as many slots as there are eligible traits, up to three, stocked
- * slots first, and a blank shown slot is missing until an edit stocks it.
+ * it shows as many slots as it draws from, up to three, stocked slots first,
+ * and a blank shown slot is missing until an edit stocks it. A reroll that
+ * bans one option on show draws from one trait fewer.
  */
 export function assessPurgingPoolList(
   catalog: Catalog,
   traitKeyBySlot: Readonly<Partial<Record<PurgingPoolSlotKey, string | null>>>,
   equippedTraits: Readonly<Record<string, EquippedTrait>>,
+  banned = false,
 ): PurgingPoolAssessment {
   const eligibleTraitKeys = Object.freeze(
     [
@@ -196,7 +199,8 @@ export function assessPurgingPoolList(
     ].sort(),
   );
   const eligible = new Set(eligibleTraitKeys);
-  const requiredTraitCount = Math.min(SLOT_KEYS.length, eligibleTraitKeys.length);
+  // The banned option is a held trait still on show, so it is one of the eligible ones.
+  const drawnTraitCount = Math.max(eligibleTraitKeys.length - (banned ? 1 : 0), 0);
   const selectedBySlot = Object.freeze(
     Object.fromEntries(SLOT_KEYS.map((slotKey) => [slotKey, traitKeyBySlot[slotKey] ?? null])),
   ) as Readonly<Record<PurgingPoolSlotKey, string | null>>;
@@ -216,7 +220,7 @@ export function assessPurgingPoolList(
   const shown = new Set(
     [...stocked, ...SLOT_KEYS.filter((slotKey) => selectedBySlot[slotKey] === null)].slice(
       0,
-      requiredTraitCount,
+      Math.min(SLOT_KEYS.length, drawnTraitCount),
     ),
   );
   const offeredSlotKeys = Object.freeze(SLOT_KEYS.filter((slotKey) => shown.has(slotKey)));
@@ -253,11 +257,11 @@ export function assessPurgingPoolList(
       continue;
     }
   }
-  // Overfilling needs more distinct eligible names than exist, so a slot is already
-  // reported as duplicate or unavailable.
+  // Overfilling needs more distinct eligible names than are drawn from, so a slot is
+  // already reported as duplicate or unavailable, or the reroll as repeating its bans.
   return Object.freeze({
     eligibleTraitKeys,
-    requiredTraitCount,
+    drawnTraitCount,
     offeredSlotKeys,
     candidateTraitKeysBySlot,
     complete: findings.length === 0,

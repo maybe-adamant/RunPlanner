@@ -333,7 +333,8 @@ per visit; each removes its entry without refilling it. A reroll
 (`SellTraitScreenReroll`, `SellTraitLogic.lua:379-387`) redraws the whole list
 from the current traits, so sold traits are gone and up to three slots fill
 again. It excludes one random remaining option only while the previous
-generation left unshown values; other previous options can return. The k-th
+generation left unshown values, so the new list draws from one trait fewer
+and may show fewer slots; other previous options can return. The k-th
 reroll of the Pool in a room costs k from the shared reroll pool, on a counter
 (`SpentRerolls["SellTraits"]`) separate from the Well's.
 

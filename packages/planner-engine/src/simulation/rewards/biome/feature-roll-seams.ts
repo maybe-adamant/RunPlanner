@@ -25,7 +25,7 @@ import {
   initialStygianWellRollWalk,
   purgingPoolAfterReroll,
   purgingPoolAfterSale,
-  purgingPoolRerollSlots,
+  purgingPoolRerollBans,
   purgingPoolStock,
   rollPosition,
   rollRepeatsAllOffers,
@@ -114,10 +114,7 @@ function purgingPoolWalk(
   const initial = assessed?.refresh ?? assessed?.assessment;
   return room.purgingPool === undefined
     ? undefined
-    : initialPurgingPoolRollWalk(
-        initial?.offeredSlotKeys ?? [],
-        initial?.eligibleTraitKeys.length ?? 0,
-      );
+    : initialPurgingPoolRollWalk(initial?.offeredSlotKeys ?? [], initial?.drawnTraitCount ?? 0);
 }
 
 function withWalk(
@@ -316,8 +313,7 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
     reference?.kind === 'rerollPurgingPool'
       ? purgingPoolRerollPins(room.purgingPool, reference.rerollId)
       : {};
-  // The ban applies only when the previous draw left eligible traits unshown.
-  const banned = walk.eligibleCount > walk.offeredSlotKeys.length;
+  const banned = purgingPoolRerollBans(walk);
   if (banned) {
     reportRepeatsAllOffers(
       findings,
@@ -332,6 +328,7 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
     context.catalog,
     pins,
     settled.branch.state.traitHistory.equippedTraits,
+    banned,
   );
   for (const finding of assessment.findings)
     addRewardFinding(
@@ -348,7 +345,7 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
       region,
       chronology,
     );
-  const offeredSlotKeys = purgingPoolRerollSlots(pins, assessment.eligibleTraitKeys.length);
+  const { offeredSlotKeys } = assessment;
   const existing = state.purgingPoolAssessments.get(roomKey)!;
   return {
     state: Object.freeze({
@@ -357,12 +354,7 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
       featureRolls: withWalk(
         state,
         roomKey,
-        purgingPoolAfterReroll(
-          walk,
-          event.rerollId,
-          offeredSlotKeys,
-          assessment.eligibleTraitKeys.length,
-        ),
+        purgingPoolAfterReroll(walk, event.rerollId, offeredSlotKeys, assessment.drawnTraitCount),
       ),
       purgingPoolAssessments: new Map(state.purgingPoolAssessments).set(
         roomKey,
@@ -622,6 +614,7 @@ export function purgingPoolInteractions(
       context.catalog,
       {},
       end.branch.state.traitHistory.equippedTraits,
+      purgingPoolRerollBans(walk),
     );
     interactions.set(
       roomKey,
@@ -636,7 +629,7 @@ export function purgingPoolInteractions(
           stock.some(({ offer }) => offer !== null),
         ),
         pendingRoll: Object.freeze({
-          offeredSlotKeys: purgingPoolRerollSlots({}, pending.eligibleTraitKeys.length),
+          offeredSlotKeys: pending.offeredSlotKeys,
           candidateTraitKeysBySlot: pending.candidateTraitKeysBySlot,
           eligibleTraitKeys: pending.eligibleTraitKeys,
           staleSlotKeys: Object.freeze([]),
