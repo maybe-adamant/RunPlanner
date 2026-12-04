@@ -134,10 +134,23 @@ const chipOf = (identity: string) => rowOf(identity).querySelector('.recent-run-
 const VICTORY = 'Profile 2 · Run 933 · Attempt 1';
 const RESET = 'Profile 2 · Run 1002 · Attempt 2';
 
-/** Opens a row's status details, the popover holding its guesses, reason and retry. */
+/** Opens a row's status details, the popover holding its reason and guesses. */
 async function openDetails(user: { click: (element: Element) => Promise<void> }, identity: string) {
   await user.click(chipOf(identity));
   return screen.findByRole('dialog', { name: /^Profile \d+ · Run \d+ · Attempt \d+ import$/ });
+}
+
+/** A row action, named for its run. */
+const rowAction = (identity: string, name: string) =>
+  within(rowOf(identity)).getByRole('button', { name });
+
+/** Opens a row's import settings, the popup holding its previous-run flags and retry. */
+async function openSettings(
+  user: { click: (element: Element) => Promise<void> },
+  identity: string,
+) {
+  await user.click(rowAction(identity, `Import settings for ${identity}`));
+  return screen.findByRole('dialog', { name: `Import settings for ${identity}` });
 }
 
 /** The row's shape: its cells, each kept to one line. */
@@ -179,12 +192,28 @@ describe('Recent runs screen', () => {
       'disabled',
       true,
     );
-    // Open and Delete are the only row actions.
-    expect(
-      within(first.cells[6]!)
+    // Every row holds the same actions; one that does not apply is disabled, never left out.
+    const actions = (identity: string) =>
+      within(rowOf(identity).cells[6]!)
         .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual([`Open ${VICTORY}`, `Delete ${VICTORY}`]);
+        .map((button) => [
+          button.getAttribute('aria-label')!.replace(identity, '…'),
+          (button as HTMLButtonElement).disabled,
+        ]);
+    expect(actions(VICTORY)).toEqual([
+      ['Import settings for …', false],
+      ['Rebuild …', false],
+      ['Open …', false],
+      ['Replace … in library', true],
+      ['Delete …', false],
+    ]);
+    expect(actions(RESET)).toEqual([
+      ['Import settings for …', true],
+      ['Rebuild …', true],
+      ['Open …', true],
+      ['Replace … in library', true],
+      ['Delete …', false],
+    ]);
     expect(within(page()).getByText('1 run can’t be read.')).toBeTruthy();
   });
 
@@ -356,7 +385,8 @@ describe('Recent runs screen', () => {
     expect(await within(details).findByText('Door order assumed in 1 room')).toBeTruthy();
     const offers = within(details).getByRole('region', { name: 'Boon offers' });
     expect(within(offers).getByText('Guessed')).toBeTruthy();
-    expect(within(details).getByRole('button', { name: 'Rebuild' })).toBeTruthy();
+    // The details only explain; their actions sit on the row.
+    expect(within(details).queryByRole('button')).toBeNull();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(chipOf(VICTORY).getAttribute('aria-expanded')).toBe('false');
@@ -406,7 +436,7 @@ describe('Recent runs screen', () => {
     };
   }
 
-  it('rebuilds a run’s plan from its details, changing only its chip while the header shows the progress', async () => {
+  it('rebuilds a run’s plan from its row, changing only its chip while the header shows the progress', async () => {
     const { importer, progress, settle } = heldImporter();
     const { host, library, user } = await renderRecentRuns({ runImporter: importer });
     const before = rowShape(VICTORY);
@@ -414,8 +444,7 @@ describe('Recent runs screen', () => {
     const otherCells = () =>
       [...rowOf(VICTORY).cells].filter((_, index) => index !== 5).map((cell) => cell.textContent);
     const others = otherCells();
-    const details = await openDetails(user, VICTORY);
-    await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+    await user.click(rowAction(VICTORY, `Rebuild ${VICTORY}`));
     await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
     expect(screen.queryByRole('dialog')).toBeNull();
     // The same cells and no extra lines: nothing in the row shifts but the chip.
@@ -448,7 +477,7 @@ describe('Recent runs screen', () => {
     expect(await library.plans(catalog)).toEqual([]);
   });
 
-  it('rebuilds with the previous-run flags set in its details, and returns to the record’s', async () => {
+  it('rebuilds with the previous-run flags set in its import settings, and returns to the record’s', async () => {
     const { importer, flags, settle } = heldImporter();
     const { host, user } = await renderRecentRuns({ runImporter: importer });
     const golden = createGoldenFGHProject();
@@ -464,17 +493,11 @@ describe('Recent runs screen', () => {
         importKind: 'complete',
       });
     const stored = () => JSON.parse(host.recentRuns.files.get(victory.id)!) as RecentRunEntry;
-    /** Opens the run's details and its previous-run flags, collapsed until then. */
+    /** Opens the run's import settings, once its previous-run flags are read. */
     const openFlags = async () => {
-      const details = await openDetails(user, VICTORY);
-      const section = await waitFor(() => {
-        const found = details.querySelector('details');
-        expect(found).not.toBeNull();
-        return found!;
-      });
-      expect(section.open).toBe(false);
-      await user.click(section.querySelector('summary')!);
-      return { details, boxes: within(section).getAllByRole('checkbox') as HTMLInputElement[] };
+      const details = await openSettings(user, VICTORY);
+      const boxes = (await within(details).findAllByRole('checkbox')) as HTMLInputElement[];
+      return { details, boxes };
     };
 
     // Prefilled from the plan the record gave: none on.
@@ -505,8 +528,7 @@ describe('Recent runs screen', () => {
     const { importer, settle } = heldImporter();
     const { host, user } = await renderRecentRuns({ runImporter: importer });
     const before = host.recentRuns.files.get(victory.id);
-    const details = await openDetails(user, VICTORY);
-    await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+    await user.click(rowAction(VICTORY, `Rebuild ${VICTORY}`));
     await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
     settle({ kind: 'failed', message: 'the importer broke' });
     expect((await within(page()).findByRole('alert')).textContent).toContain(
@@ -516,7 +538,7 @@ describe('Recent runs screen', () => {
     expect(chipOf(VICTORY).textContent).toBe('Imported · 2 guesses');
   });
 
-  it('says in its details why a run cannot be imported, offering no action, and no rebuild while a run imports', async () => {
+  it('says in its details why a run cannot be imported, offering no import again, and no rebuild while a run imports', async () => {
     const { failure: _failure, ...refused } = {
       ...reset,
       id: `p2-${NOW_SECONDS - 5_000}-1004`,
@@ -534,14 +556,20 @@ describe('Recent runs screen', () => {
     expect(within(resetDetails).getByText(/No saves were kept/)).toBeTruthy();
     expect(within(resetDetails).queryByRole('button')).toBeNull();
     await user.keyboard('{Escape}');
-    const details = await openDetails(user, VICTORY);
-    const rebuild = within(details).getByRole('button', { name: 'Rebuild' });
+    for (const identity of [RESET, 'Profile 2 · Run 1004 · Attempt 2']) {
+      expect(rowAction(identity, `Rebuild ${identity}`)).toHaveProperty('disabled', true);
+      expect(rowAction(identity, `Import settings for ${identity}`)).toHaveProperty(
+        'disabled',
+        true,
+      );
+    }
+    const rebuild = rowAction(VICTORY, `Rebuild ${VICTORY}`);
     expect(rebuild).toHaveProperty('disabled', false);
     application.store.dispatch(recordingStatusChanged({ kind: 'importing', folder: '/saves' }));
     await waitFor(() => expect(rebuild).toHaveProperty('disabled', true));
   });
 
-  it('searches longer after a stalled import from its details, and cancels it from the header keeping the run', async () => {
+  it('searches longer after a stalled import from its import settings, and cancels it from the header keeping the run', async () => {
     const stalled: RecentRunEntry = {
       ...reset,
       record,
@@ -554,16 +582,15 @@ describe('Recent runs screen', () => {
       entries: [victory, stalled],
     });
     const before = rowShape(RESET);
-    const details = await openDetails(user, RESET);
-    // The details name the room that stopped the import, and the longer search's time.
-    expect(within(details).getByText(/Room 4/)).toBeTruthy();
+    // The details name the room that stopped the import; the settings, the longer search's time.
+    expect(within(await openDetails(user, RESET)).getByText(/Room 4/)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    const settings = await openSettings(user, RESET);
     expect(
-      within(details).getByText(
-        `Search longer — up to ${RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000} minutes`,
-      ),
+      within(settings).getByText(`Up to ${RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000} minutes`),
     ).toBeTruthy();
     expect(budgets).toEqual([]);
-    await user.click(within(details).getByRole('button', { name: 'Start' }));
+    await user.click(within(settings).getByRole('button', { name: 'Search longer' }));
     await waitFor(() => expect(budgets).toEqual([RUN_IMPORT_BUDGETS[1]]));
     progress({ rooms: 9, roomIndex: 4 });
     expect(
@@ -584,11 +611,7 @@ describe('Recent runs screen', () => {
     const stored = JSON.parse(host.recentRuns.files.get(stalled.id)!) as RecentRunEntry;
     expect(stored.record).toEqual(record);
     expect(stored).toMatchObject({ halt: { kind: 'cancelled' }, searchLevel: 1 });
-    const cancelled = await openDetails(user, RESET);
-    expect(within(cancelled).getByRole('button', { name: 'Retry' })).toHaveProperty(
-      'disabled',
-      false,
-    );
+    expect(rowAction(RESET, `Retry ${RESET}`)).toHaveProperty('disabled', false);
   });
 
   it('shows why recording stopped and starts again from the control', async () => {
@@ -693,8 +716,7 @@ describe('Recent runs screen', () => {
       user: Awaited<ReturnType<typeof renderRecentRuns>>['user'],
       settle: (result: RunImportResult) => void,
     ) {
-      const details = await openDetails(user, VICTORY);
-      await user.click(within(details).getByRole('button', { name: 'Rebuild' }));
+      await user.click(rowAction(VICTORY, `Rebuild ${VICTORY}`));
       await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Importing…'));
       settle({
         kind: 'imported',
@@ -705,6 +727,10 @@ describe('Recent runs screen', () => {
       });
       await waitFor(() => expect(chipOf(VICTORY).textContent).toBe('Imported'));
     }
+
+    const REPLACE = `Replace ${VICTORY} in library`;
+    const replaceOffered = () => !(rowAction(VICTORY, REPLACE) as HTMLButtonElement).disabled;
+    const confirmOf = () => screen.queryByRole('dialog', { name: 'Replace in library' });
 
     const biomesOfCopy = async (library: Awaited<ReturnType<typeof renderRecentRuns>>['library']) =>
       (await library.plans(catalog)).map((plan) => [plan.name, plan.route.biomes.length]);
@@ -717,14 +743,10 @@ describe('Recent runs screen', () => {
       expect((await application.projectOperations.libraryCopyStamps())[COPY]?.importStamp).toBe(
         recentRunImportStamp(victory),
       );
-      let details = await openDetails(user, VICTORY);
-      expect(within(details).getByRole('button', { name: 'Rebuild' })).toBeTruthy();
-      expect(within(details).queryByRole('button', { name: 'Replace in library' })).toBeNull();
-      await user.keyboard('{Escape}');
+      expect(replaceOffered()).toBe(false);
 
       await rebuildVictory(user, settle);
-      details = await openDetails(user, VICTORY);
-      expect(within(details).getByRole('button', { name: 'Replace in library' })).toBeTruthy();
+      await waitFor(() => expect(replaceOffered()).toBe(true));
     });
 
     it('replaces an unedited copy in one click, keeping its name, and Undo puts it back', async () => {
@@ -734,26 +756,19 @@ describe('Recent runs screen', () => {
       await addVictory(rendered);
       const added = await biomesOfCopy(library);
       await rebuildVictory(user, settle);
-      const details = await openDetails(user, VICTORY);
-      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
+      await waitFor(() => expect(replaceOffered()).toBe(true));
+      await user.click(rowAction(VICTORY, REPLACE));
       const toast = await screen.findByRole('status');
       expect(within(toast).getByText(`Replaced ${VICTORY} in the library`)).toBeTruthy();
       expect(await biomesOfCopy(library)).toEqual([[added[0]![0], 2]]);
       expect(await rendered.application.projectOperations.listLibrary()).toMatchObject({
         items: [{ folder: '' }],
       });
-      const reopened = await openDetails(user, VICTORY);
-      await waitFor(() =>
-        expect(within(reopened).queryByRole('button', { name: 'Replace in library' })).toBeNull(),
-      );
-      await user.keyboard('{Escape}');
+      await waitFor(() => expect(replaceOffered()).toBe(false));
 
       await user.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }));
       await waitFor(async () => expect(await biomesOfCopy(library)).toEqual(added));
-      const undone = await openDetails(user, VICTORY);
-      expect(
-        await within(undone).findByRole('button', { name: 'Replace in library' }),
-      ).toBeTruthy();
+      await waitFor(() => expect(replaceOffered()).toBe(true));
     });
 
     it('asks before replacing an edited copy; Cancel changes nothing', async () => {
@@ -772,20 +787,19 @@ describe('Recent runs screen', () => {
       await application.projectOperations.flush();
       const edited = await biomesOfCopy(library);
       await rebuildVictory(user, settle);
-      let details = await openDetails(user, VICTORY);
-      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
-      let confirm = await within(details).findByRole('group', { name: 'Replace in library' });
+      await waitFor(() => expect(replaceOffered()).toBe(true));
+      await user.click(rowAction(VICTORY, REPLACE));
+      let confirm = await screen.findByRole('dialog', { name: 'Replace in library' });
       await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
-      expect(within(details).queryByRole('group', { name: 'Replace in library' })).toBeNull();
+      await waitFor(() => expect(confirmOf()).toBeNull());
       expect(await biomesOfCopy(library)).toEqual(edited);
 
-      await user.click(within(details).getByRole('button', { name: 'Replace in library' }));
-      confirm = await within(details).findByRole('group', { name: 'Replace in library' });
+      await user.click(rowAction(VICTORY, REPLACE));
+      confirm = await screen.findByRole('dialog', { name: 'Replace in library' });
       await user.click(within(confirm).getByRole('button', { name: 'Replace' }));
       await screen.findByText(`Replaced ${VICTORY} in the library`);
       expect(await biomesOfCopy(library)).toEqual([['My run', 2]]);
-      details = await openDetails(user, VICTORY);
-      expect(within(details).queryByRole('button', { name: 'Replace in library' })).toBeNull();
+      await waitFor(() => expect(replaceOffered()).toBe(false));
     });
 
     it('offers replacing a copy added before copies were stamped, asking first', async () => {
@@ -806,11 +820,9 @@ describe('Recent runs screen', () => {
           within(rowOf(VICTORY)).getByRole('button', { name: `Open ${VICTORY}` }),
         ).toHaveProperty('disabled', false),
       );
-      const details = await openDetails(user, VICTORY);
-      await user.click(await within(details).findByRole('button', { name: 'Replace in library' }));
-      expect(
-        await within(details).findByRole('group', { name: 'Replace in library' }),
-      ).toBeTruthy();
+      await waitFor(() => expect(replaceOffered()).toBe(true));
+      await user.click(rowAction(VICTORY, REPLACE));
+      expect(await screen.findByRole('dialog', { name: 'Replace in library' })).toBeTruthy();
     });
   });
 });

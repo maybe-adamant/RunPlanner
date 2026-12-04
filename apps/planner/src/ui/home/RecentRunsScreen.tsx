@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { PreviousRuns } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
@@ -125,135 +125,202 @@ function GuessList({ groups }: { readonly groups: readonly RunGuessGroup[] }) {
   );
 }
 
-/** The retry's previous-run flags, collapsed until opened; each is prefilled from the plan. */
-function PreviousRunsChoice({
+const retryWord = (retry: RecentRunRetry) =>
+  retry.kind === 'retry' ? 'Retry' : retry.kind === 'longer' ? 'Search longer' : 'Rebuild';
+
+const minutesText = (minutes: number) => `Up to ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+
+/**
+ * The row's import again: a rebuild, a retry, or a longer search naming the time it can take;
+ * disabled when there is nothing to import, which the status says.
+ */
+function RetryAction({
   disabled,
+  identity,
+  onRetry,
+  retry,
+}: {
+  readonly disabled: boolean;
+  readonly identity: string;
+  readonly onRetry: () => void;
+  readonly retry: RecentRunRetry;
+}) {
+  const word = retryWord(retry);
+  return (
+    <IconActionButton
+      disabled={disabled || retry.kind === 'unavailable'}
+      hint={retry.kind === 'longer' ? `${word} · ${minutesText(retry.minutes)}` : word}
+      icon="reset"
+      label={`${word} ${identity}`}
+      onClick={onRetry}
+    />
+  );
+}
+
+/** The retry's previous-run flags, each prefilled from the plan, above the retry itself. */
+function RetrySettings({
+  disabled,
+  identity,
   onChoose,
+  onOpenChange,
+  onRetry,
+  open,
+  retry,
   setting,
 }: {
   readonly disabled: boolean;
+  readonly identity: string;
   readonly onChoose: (chosen: PreviousRuns) => void;
-  readonly setting: RunPreviousRunsSetting;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onRetry: () => void;
+  readonly open: boolean;
+  /** Settings open only for a run that can be imported again. */
+  readonly retry: RecentRunRetry;
+  /** The flags once read; null for a route that holds none. */
+  readonly setting: RunPreviousRunsSetting | null | undefined;
 }) {
   return (
-    <details className="recent-run-previous-runs">
-      <summary>
-        Previous runs
-        {setting.asRecorded ? null : <span className="home-muted"> · Changed</span>}
-      </summary>
-      <div className="recent-run-previous-runs-flags">
-        {setting.options.map((option) => (
-          <label key={option.key}>
-            <input
-              checked={option.on}
-              disabled={disabled}
-              onChange={() => onChoose(option.toggled)}
-              type="checkbox"
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
-      </div>
-      {setting.asRecorded ? null : (
-        <button
-          className="text-action"
-          disabled={disabled}
-          onClick={() => onChoose(setting.recorded)}
-          type="button"
+    <Popover.Root onOpenChange={onOpenChange} open={open}>
+      <Popover.Anchor asChild>
+        <span className="recent-run-action-slot">
+          <IconActionButton
+            disabled={(disabled && !open) || retry.kind === 'unavailable'}
+            hint="Import settings"
+            icon="settings"
+            label={`Import settings for ${identity}`}
+            onClick={() => onOpenChange(!open)}
+          />
+        </span>
+      </Popover.Anchor>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          aria-label={`Import settings for ${identity}`}
+          className="recent-run-details recent-run-settings"
+          collisionPadding={12}
+          sideOffset={6}
         >
-          Use recorded
-        </button>
-      )}
-    </details>
+          <h4 className="recent-run-settings-title">Previous runs</h4>
+          {setting === undefined ? (
+            <p className="home-muted recent-run-guesses-empty">Loading…</p>
+          ) : setting === null ? (
+            <p className="home-muted recent-run-guesses-empty">Nothing to set for this run.</p>
+          ) : (
+            <>
+              <div className="recent-run-previous-runs-flags">
+                {setting.options.map((option) => (
+                  <label key={option.key}>
+                    <input
+                      checked={option.on}
+                      disabled={disabled}
+                      onChange={() => onChoose(option.toggled)}
+                      type="checkbox"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              {setting.asRecorded ? null : (
+                <button
+                  className="text-action recent-run-settings-recorded"
+                  disabled={disabled}
+                  onClick={() => onChoose(setting.recorded)}
+                  type="button"
+                >
+                  Use recorded
+                </button>
+              )}
+            </>
+          )}
+          <div className="recent-run-details-action">
+            {retry.kind === 'longer' ? (
+              <span className="home-muted">{minutesText(retry.minutes)}</span>
+            ) : null}
+            <button
+              className="secondary-action action-compact"
+              disabled={disabled || setting === undefined}
+              onClick={onRetry}
+              type="button"
+            >
+              {retryWord(retry)}
+            </button>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
 /**
- * The details' actions: importing the run again as offered (a rebuild, a retry, or a longer
- * search), then `replace` when the library copy can take the run's import.
+ * Replaces the library copy with the run's import, asking first when the copy holds edits;
+ * disabled with `reason` as its hint when the copy can't take it.
  */
-function DetailsActions({
+function ReplaceAction({
+  confirming,
   disabled,
-  onRetry,
-  replace,
-  retry,
+  identity,
+  onCancel,
+  onReplace,
+  reason,
+  replaceable,
 }: {
+  readonly confirming: boolean;
   readonly disabled: boolean;
-  readonly onRetry: () => void;
-  readonly replace: ReactNode;
-  readonly retry: RecentRunRetry;
+  readonly identity: string;
+  readonly onCancel: () => void;
+  readonly onReplace: (confirmed: boolean) => void;
+  readonly reason: string | null;
+  readonly replaceable: boolean;
 }) {
-  switch (retry.kind) {
-    case 'rebuild':
-    case 'retry':
-      return (
-        <div className="recent-run-details-action">
+  return (
+    <Popover.Root onOpenChange={(shown) => (shown ? undefined : onCancel())} open={confirming}>
+      <Popover.Anchor asChild>
+        <span className="recent-run-action-slot">
           <IconActionButton
-            disabled={disabled}
-            hint={retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
-            icon="reset"
-            label={retry.kind === 'rebuild' ? 'Rebuild' : 'Retry'}
-            onClick={onRetry}
+            disabled={disabled || !replaceable}
+            hint={replaceable ? 'Replace in library' : (reason ?? 'Replace in library')}
+            icon="replace"
+            label={`Replace ${identity} in library`}
+            onClick={() => onReplace(false)}
           />
-          {replace}
-        </div>
-      );
-    case 'longer':
-      return (
-        <div className="recent-run-details-action">
-          <span>
-            Search longer — up to {retry.minutes} {retry.minutes === 1 ? 'minute' : 'minutes'}
-          </span>
-          <button
-            className="secondary-action action-compact"
-            disabled={disabled}
-            onClick={onRetry}
-            type="button"
-          >
-            Start
-          </button>
-          {replace}
-        </div>
-      );
-    case 'unavailable':
-      return (
-        <>
-          {retry.reason === null ? null : (
-            <p className="recent-run-details-reason">{retry.reason}</p>
-          )}
-          {replace === null ? null : <div className="recent-run-details-action">{replace}</div>}
-        </>
-      );
-  }
+        </span>
+      </Popover.Anchor>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          aria-label="Replace in library"
+          className="recent-run-details"
+          collisionPadding={12}
+          sideOffset={6}
+        >
+          <div className="recent-run-details-action">
+            <span>Any edits to the library plan will be lost.</span>
+            <button
+              className="danger-action action-compact"
+              disabled={disabled}
+              onClick={() => onReplace(true)}
+              type="button"
+            >
+              Replace
+            </button>
+            <button className="quiet-action action-compact" onClick={onCancel} type="button">
+              Cancel
+            </button>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
-/**
- * The row's status chip, which opens the run's guesses, reason, retry and library replace
- * unless it is importing.
- */
+/** The row's status chip, which opens why the import stopped and its guesses unless importing. */
 function RunStatus({
-  confirmingReplace,
   details,
-  disabled,
-  onCancelReplace,
-  onChoosePreviousRuns,
   onOpenChange,
-  onReplace,
-  onRetry,
-  previousRuns,
   row,
 }: {
-  /** The library copy holds edits, so its replace waits for a confirmation. */
-  readonly confirmingReplace: boolean;
   readonly details: readonly RunGuessGroup[] | null | undefined;
-  readonly disabled: boolean;
-  readonly onCancelReplace: () => void;
-  readonly onChoosePreviousRuns: (chosen: PreviousRuns) => void;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onReplace: (confirmed: boolean) => void;
-  readonly onRetry: () => void;
-  /** The retry's previous-run flags, once read, for a run whose route holds any. */
-  readonly previousRuns: RunPreviousRunsSetting | null;
   readonly row: RecentRunRow;
 }) {
   const { status } = row;
@@ -263,6 +330,7 @@ function RunStatus({
         <span className="recent-run-status-text">{status.label}</span>
       </span>
     );
+  const unavailable = row.retry.kind === 'unavailable' ? row.retry.reason : null;
   return (
     <Popover.Root onOpenChange={onOpenChange} open={details !== undefined}>
       <Popover.Trigger asChild>
@@ -282,59 +350,18 @@ function RunStatus({
           {status.reason === null ? null : (
             <p className="recent-run-details-reason">{status.reason}</p>
           )}
+          {unavailable === null ? null : <p className="recent-run-details-reason">{unavailable}</p>}
           {row.moddedNote === null ? null : (
             <p className="recent-run-details-reason">{row.moddedNote}</p>
           )}
-          {row.guesses === 0 ? null : details === null || details === undefined ? (
+          {row.guesses === 0 ? (
+            status.reason === null && unavailable === null && row.moddedNote === null ? (
+              <p className="home-muted recent-run-guesses-empty">No guesses.</p>
+            ) : null
+          ) : details === null || details === undefined ? (
             <p className="home-muted recent-run-guesses-empty">Loading…</p>
           ) : (
             <GuessList groups={details} />
-          )}
-          {confirmingReplace ? (
-            <div className="recent-run-details-action" role="group" aria-label="Replace in library">
-              <span>Any edits to the library plan will be lost.</span>
-              <button
-                className="danger-action action-compact"
-                disabled={disabled}
-                onClick={() => onReplace(true)}
-                type="button"
-              >
-                Replace
-              </button>
-              <button
-                className="quiet-action action-compact"
-                onClick={onCancelReplace}
-                type="button"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <>
-              {previousRuns === null || row.retry.kind === 'unavailable' ? null : (
-                <PreviousRunsChoice
-                  disabled={disabled}
-                  onChoose={onChoosePreviousRuns}
-                  setting={previousRuns}
-                />
-              )}
-              <DetailsActions
-                disabled={disabled}
-                onRetry={onRetry}
-                replace={
-                  row.replaceable ? (
-                    <IconActionButton
-                      disabled={disabled}
-                      hint="Replace in library"
-                      icon="replace"
-                      label="Replace in library"
-                      onClick={() => onReplace(false)}
-                    />
-                  ) : null
-                }
-                retry={row.retry}
-              />
-            </>
           )}
         </Popover.Content>
       </Popover.Portal>
@@ -387,18 +414,21 @@ export function RecentRunsScreen({
     readonly id: string;
     readonly groups: readonly RunGuessGroup[] | null;
   } | null>(null);
-  /** The open run's previous-run flags as read, and those chosen since it opened. */
-  const [previousRuns, setPreviousRuns] = useState<{
+  /**
+   * The run whose import settings are open, with its previous-run flags once read (null for a
+   * route that holds none) and those chosen since it opened.
+   */
+  const [settings, setSettings] = useState<{
     readonly id: string;
-    readonly read: RunPreviousRuns;
+    readonly read: RunPreviousRuns | null | undefined;
     readonly chosen: PreviousRuns | undefined;
   } | null>(null);
-  /** The run whose details were opened last, so a late read for another is dropped. */
-  const opened = useRef<string | null>(null);
-  const previousRunsOf = (id: string) =>
-    previousRuns?.id === id && details?.id === id
-      ? projectRunPreviousRuns(previousRuns.read, previousRuns.chosen)
-      : null;
+  const settingOf = (id: string) =>
+    settings?.id !== id || settings.read === undefined
+      ? undefined
+      : settings.read === null
+        ? null
+        : projectRunPreviousRuns(settings.read, settings.chosen);
 
   const view = projectRecentRunsView(
     catalog,
@@ -495,13 +525,14 @@ export function RecentRunsScreen({
       if (result.status === 'failure') setActionProblem(result.message);
     });
   };
+  /** Imports the run again, with the settings' flags when they are open, else those last used. */
   const rebuild = (row: RecentRunRow) => {
     if (row.retry.kind === 'unavailable') return;
     const { searchLevel } = row.retry;
-    const flags = previousRunsOf(row.id)?.choice;
+    const flags = settingOf(row.id)?.choice;
     // The open guesses belong to the plan being replaced.
     setDetails(null);
-    setPreviousRuns(null);
+    setSettings(null);
     setActionProblem(null);
     setRebuilding(row.id);
     // Only the chip follows a rebuild, so the row's other actions stay as they are.
@@ -511,28 +542,40 @@ export function RecentRunsScreen({
       .finally(() => setRebuilding(null));
   };
   const showDetails = (row: RecentRunRow, shown: boolean) => {
-    setConfirmingReplace(null);
-    setPreviousRuns(null);
-    opened.current = shown ? row.id : null;
     if (!shown) {
       setDetails((current) => (current?.id === row.id ? null : current));
       return;
     }
     setDetails({ id: row.id, groups: null });
-    if (row.guesses === 0 && row.retry.kind === 'unavailable') return;
+    if (row.guesses === 0) return;
     controller.readRun(row.id).then(
-      (entry) => {
+      (entry) =>
         setDetails((current) =>
           current?.id === row.id
             ? { id: row.id, groups: projectRunGuesses(catalog, entry) }
             : current,
-        );
-        const read = row.retry.kind === 'unavailable' ? null : readRunPreviousRuns(catalog, entry);
-        if (read !== null && opened.current === row.id)
-          setPreviousRuns({ id: row.id, read, chosen: undefined });
-      },
+        ),
       (error: unknown) => {
         setDetails(null);
+        setActionProblem(message(error));
+      },
+    );
+  };
+  const showSettings = (row: RecentRunRow, shown: boolean) => {
+    if (!shown) {
+      setSettings((current) => (current?.id === row.id ? null : current));
+      return;
+    }
+    setSettings({ id: row.id, read: undefined, chosen: undefined });
+    controller.readRun(row.id).then(
+      (entry) =>
+        setSettings((current) =>
+          current?.id === row.id
+            ? { ...current, read: readRunPreviousRuns(catalog, entry) }
+            : current,
+        ),
+      (error: unknown) => {
+        setSettings(null);
         setActionProblem(message(error));
       },
     );
@@ -651,30 +694,48 @@ export function RecentRunsScreen({
                 </td>
                 <td>
                   <RunStatus
-                    confirmingReplace={confirmingReplace === row.id}
                     details={details?.id === row.id ? details.groups : undefined}
-                    disabled={busy !== null || importUnderway}
-                    onCancelReplace={() => setConfirmingReplace(null)}
-                    onChoosePreviousRuns={(chosen) =>
-                      setPreviousRuns((current) =>
-                        current?.id === row.id ? { ...current, chosen } : current,
-                      )
-                    }
                     onOpenChange={(shown) => showDetails(row, shown)}
-                    onReplace={(confirmed) => replace(row, confirmed)}
-                    onRetry={() => rebuild(row)}
-                    previousRuns={previousRunsOf(row.id)}
                     row={row}
                   />
                 </td>
                 <td>
                   <div className="library-row-actions">
+                    <RetrySettings
+                      disabled={busy !== null || importUnderway}
+                      identity={row.identity}
+                      onChoose={(chosen) =>
+                        setSettings((current) =>
+                          current?.id === row.id ? { ...current, chosen } : current,
+                        )
+                      }
+                      onOpenChange={(shown) => showSettings(row, shown)}
+                      onRetry={() => rebuild(row)}
+                      open={settings?.id === row.id}
+                      retry={row.retry}
+                      setting={settingOf(row.id)}
+                    />
+                    <RetryAction
+                      disabled={busy !== null || importUnderway}
+                      identity={row.identity}
+                      onRetry={() => rebuild(row)}
+                      retry={row.retry}
+                    />
                     <IconActionButton
                       disabled={busy !== null || row.action.kind === 'none'}
                       hint="Open"
                       icon="openInEditor"
                       label={`Open ${row.identity}`}
                       onClick={() => open(row)}
+                    />
+                    <ReplaceAction
+                      confirming={confirmingReplace === row.id}
+                      disabled={busy !== null || importUnderway}
+                      identity={row.identity}
+                      onCancel={() => setConfirmingReplace(null)}
+                      onReplace={(confirmed) => replace(row, confirmed)}
+                      reason={row.replaceReason}
+                      replaceable={row.replaceable}
                     />
                     <IconActionButton
                       disabled={
@@ -687,6 +748,7 @@ export function RecentRunsScreen({
                         act(row.id, async () => {
                           const entry = await controller.deleteRun(row.id);
                           setDetails((current) => (current?.id === row.id ? null : current));
+                          setSettings((current) => (current?.id === row.id ? null : current));
                           if (entry !== null)
                             setDeleted((current) => [
                               ...current,

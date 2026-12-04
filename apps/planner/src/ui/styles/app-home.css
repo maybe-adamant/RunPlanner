@@ -1539,7 +1539,7 @@ button.home-slot-name {
 }
 
 .recent-runs-actions-column {
-  width: 8%;
+  width: 13%;
 }
 
 .recent-runs-table th:first-child {
@@ -1699,26 +1699,25 @@ button.recent-run-status[data-state='open'] {
   gap: 10px;
 }
 
-/* The retry's previous-run flags: a collapsed list above its action. */
-.recent-run-previous-runs {
-  display: grid;
-  gap: 6px;
+.recent-run-action-slot {
+  display: inline-grid;
 }
 
-.recent-run-previous-runs summary {
-  color: #d7d2ca;
-  cursor: pointer;
+.recent-run-settings {
+  min-width: 260px;
 }
 
-.recent-run-previous-runs[open] {
-  padding-bottom: 2px;
+.recent-run-settings-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .recent-run-previous-runs-flags {
   display: grid;
   grid-template-columns: repeat(2, max-content);
   gap: 4px 20px;
-  margin-top: 6px;
 }
 
 .recent-run-previous-runs-flags label {
@@ -1728,9 +1727,8 @@ button.recent-run-status[data-state='open'] {
   white-space: nowrap;
 }
 
-.recent-run-previous-runs .text-action {
+.recent-run-settings-recorded {
   justify-self: start;
-  margin-top: 4px;
 }
 
 .recent-run-guesses {

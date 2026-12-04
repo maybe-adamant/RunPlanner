@@ -15,6 +15,7 @@ export type ActionIconName =
   | 'replace'
   | 'reset'
   | 'resetAfter'
+  | 'settings'
   | 'shuffle'
   | 'trash'
   | 'undo'
@@ -66,6 +67,16 @@ export function ActionIcon({ name }: { readonly name: ActionIconName }) {
             <path d="M2 4.5h2.2c1 0 1.9.5 2.4 1.3l2.8 4.4c.5.8 1.4 1.3 2.4 1.3H14" />
             <path d="M2 11.5h2.2c1 0 1.9-.5 2.4-1.3l2.8-4.4c.5-.8 1.4-1.3 2.4-1.3H14" />
             <path d="m12 2.5 2 2-2 2M12 9.5l2 2-2 2" />
+          </>
+        );
+      // Three sliders, each line broken around its knob.
+      case 'settings':
+        return (
+          <>
+            <path d="M2.5 4.5h6m3 0h2M2.5 8h1.5m3 0h6.5M2.5 11.5h7m3 0h1" />
+            <circle cx="10" cy="4.5" r="1.5" />
+            <circle cx="5.5" cy="8" r="1.5" />
+            <circle cx="11" cy="11.5" r="1.5" />
           </>
         );
       case 'chevronLeft':
