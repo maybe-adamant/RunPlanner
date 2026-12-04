@@ -76,3 +76,4 @@
 - After a Well or Pool of Purging reroll, the room's next actions offer only the new stock.
 - A Pool of Purging reroll after a sale lists only the boons the game can show.
 - On the Ephyra board, a door can take a reward a later door already holds; the later door shows what to fix.
+- A Big or Triple Pom uses up one Yarn of Fate use, as in the game, and a planned run checks it when the Pom opens.

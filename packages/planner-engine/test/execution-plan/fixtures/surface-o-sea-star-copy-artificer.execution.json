@@ -6385,7 +6385,8 @@
                 "levelResolution": {
                   "offeredTargets": ["DoubleRewardBoon", "HephaestusCastBoon", "AresSprintBoon"],
                   "selectedTarget": "DoubleRewardBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -6969,5 +6970,5 @@
       }
     }
   ],
-  "planFingerprint": "2f5bc8de"
+  "planFingerprint": "5980a087"
 }

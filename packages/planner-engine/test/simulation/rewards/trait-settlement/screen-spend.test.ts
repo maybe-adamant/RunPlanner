@@ -230,6 +230,15 @@ describe('Pom screen spends', () => {
     expect(settled.findingEntries).toEqual([]);
     expect(settled.branch.state.stygianWell.yarnUses).toBe(1);
   });
+
+  it('publishes the Yarn a Pom screen opened with and whether its close spent one', () => {
+    const published = (rewardType: string, yarnUses: number) =>
+      selectedTraitOfferProducts(pomScreen(rewardType, yarnUses).branch, Object.freeze([]), catalog)
+        .selectedLevelResolutions[0]?.assessment.screenExpectation;
+    expect(published('StackUpgradeBig', 2)).toEqual({ yarnUses: 2, consumesYarn: true });
+    expect(published('StackUpgradeTriple', 0)).toEqual({ yarnUses: 0, consumesYarn: false });
+    expect(published('StackUpgrade', 1)).toEqual({ yarnUses: 1, consumesYarn: false });
+  });
 });
 
 // UseSwapTrait sticks once any build of the loot found an exchange

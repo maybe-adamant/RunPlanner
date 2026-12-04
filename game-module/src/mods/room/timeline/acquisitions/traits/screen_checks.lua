@@ -239,6 +239,13 @@ function checks.pomLevel(level, loot)
     return problems
 end
 
+-- A Pom screen's expectation (a Big or Triple Pom spends Yarn), then its level count.
+function checks.pomScreen(level, loot)
+    local problems = checks.expectation(type(level) == "table" and level.expectation or nil, loot)
+    for _, problem in ipairs(checks.pomLevel(level, loot)) do problems[#problems + 1] = problem end
+    return problems
+end
+
 -- Chaos rows pass native GetEligibleTransformingTrait (TraitLogic.lua:1700-1708).
 function checks.chaosRows(offer)
     local problems = {}

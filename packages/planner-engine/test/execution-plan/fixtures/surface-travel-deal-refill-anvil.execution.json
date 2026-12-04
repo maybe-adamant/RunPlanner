@@ -6038,7 +6038,8 @@
                 "levelResolution": {
                   "offeredTargets": ["AresSpecialBoon", "AresWeaponBoon", "HephaestusCastBoon"],
                   "selectedTarget": "AresSpecialBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -6968,7 +6969,8 @@
                 "levelResolution": {
                   "offeredTargets": ["AresSpecialBoon", "AresWeaponBoon", "HephaestusCastBoon"],
                   "selectedTarget": "AresSpecialBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -8019,7 +8021,8 @@
                 "levelResolution": {
                   "offeredTargets": ["AresSpecialBoon", "AresWeaponBoon", "HephaestusCastBoon"],
                   "selectedTarget": "AresSpecialBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -9947,5 +9950,5 @@
       }
     }
   ],
-  "planFingerprint": "6beb2a24"
+  "planFingerprint": "75d5499f"
 }

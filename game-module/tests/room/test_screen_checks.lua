@@ -221,6 +221,21 @@ function TestScreenChecks.testPomLevelAddsTheFatedBonusTheModuleMasksLater()
         { { checkpoint = "trait-screen-pom-level", expected = 3, observed = 2 } })
 end
 
+-- A Big Pom is not forced Common, so its build sets RarityBoosted and its close
+-- spends Yarn (UpgradeChoiceLogic.lua:1127-1129); a plain Pom is forced and keeps it.
+function TestScreenChecks.testPomScreenChecksItsYarnSpendAndLevel()
+    local bigPom = { Name = "StackUpgradeBig", StackNum = 2, RarityBoosted = true }
+    local pom = { Name = "StackUpgrade", StackNum = 1, ForceCommon = true, ForceCommonWithoutCurse = true }
+    lu.assertEquals(checks.pomScreen({ levelCount = 3, expectation = { yarnUses = 2, consumesYarn = true } },
+        bigPom), {})
+    lu.assertEquals(checks.pomScreen({ levelCount = 2, expectation = { yarnUses = 2, consumesYarn = false } },
+        pom), {})
+    lu.assertEquals(checkpoints(checks.pomScreen({ levelCount = 3,
+        expectation = { yarnUses = 1, consumesYarn = false } }, bigPom)),
+        { "trait-screen-yarn", "trait-screen-yarn-spend" })
+    lu.assertEquals(checks.pomScreen({ levelCount = 3 }, bigPom), {})
+end
+
 function TestScreenChecks.testChaosSpellAndEchoRowsUseTheirNativeFilters()
     lu.assertEquals(checks.chaosRows({ kind = "chaos", blessingKey = "Ineligible",
         curseOptions = { { curseKey = "Fine" } } }),

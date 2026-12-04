@@ -41,6 +41,8 @@ export interface LevelResolutionSettlementInput {
   readonly lifecyclePoint: string;
   readonly sequence: number;
   readonly findingChronology?: FindingChronology;
+  /** An ordinary acquisition: its Pom screen closes once it settles without a finding. */
+  readonly closesScreen: boolean;
 }
 
 export interface LevelResolutionSettlementProduct {
@@ -48,8 +50,8 @@ export interface LevelResolutionSettlementProduct {
   readonly findingEntries: readonly FindingRegionEntry[];
   /** A reroll the game refuses left the Pom screen open; nothing on it settled. */
   readonly blocked?: true;
-  /** The Pom's loot is `RarityBoosted`, so its screen's close spends Yarn. */
-  readonly rarityBoosted?: true;
+  /** The Pom screen closed, after spending its Yarn use when it had one. */
+  readonly closed?: true;
 }
 
 /**
@@ -100,7 +102,7 @@ export function settleReachedLevelResolution(
     effect.kind === 'visibleChoice'
       ? pomScreenTargetKeys(catalog, generation, source)
       : pomEligibleTargetKeys(catalog, generationBefore);
-  const evaluation = evaluateReachedLevelResolution(
+  const evaluated = evaluateReachedLevelResolution(
     address,
     levelResolution,
     effect.levelCount,
@@ -110,6 +112,15 @@ export function settleReachedLevelResolution(
     effect.kind === 'visibleChoice' ? 'choice' : 'random',
     effect.kind === 'randomTargetIfAvailable',
   );
+  // A Pom screen reads the Yarn held when it opens; a random level opens none.
+  const openYarnUses = branch.state.stygianWell.yarnUses;
+  const evaluation =
+    effect.kind === 'visibleChoice'
+      ? Object.freeze({
+          ...evaluated,
+          screenExpectation: Object.freeze({ yarnUses: openYarnUses }),
+        })
+      : evaluated;
   const generated = recordReachedLevelResolution(
     catalog,
     address,
@@ -197,33 +208,51 @@ export function settleReachedLevelResolution(
     sequence,
     input.findingChronology,
   );
-  const evaluated = Object.freeze({
+  const findingEntries = Object.freeze([...localFindings.values(), ...rerolled.findings]);
+  const blocked =
+    rerolled.blocked ||
+    rerolledFindings.some((finding) => finding.code === 'screenRerollUnavailable');
+  const closed =
+    input.closesScreen &&
+    !blocked &&
+    effect.kind === 'visibleChoice' &&
+    findingEntries.length === 0;
+  // The first-run room forces every loot Common (RoomLogic.lua:2095). A boosted
+  // Pom's close spends one Yarn use before it rebuilds the room's loot.
+  const consumesYarn =
+    closed &&
+    effect.rarityBoosted === true &&
+    source.firstRunTraitKeys === undefined &&
+    openYarnUses > 0;
+  const recorded = closed
+    ? Object.freeze({
+        ...evaluation,
+        screenExpectation: Object.freeze({ yarnUses: openYarnUses, consumesYarn }),
+      })
+    : evaluation;
+  const withEvaluation = Object.freeze({
     ...branch,
     levelResolutionEvaluations: Object.freeze([
       ...(branch.levelResolutionEvaluations ?? []),
-      evaluation,
+      recorded,
     ]),
   });
-  if (
-    rerolled.blocked ||
-    rerolledFindings.some((finding) => finding.code === 'screenRerollUnavailable')
-  )
-    return Object.freeze({
-      branch: evaluated,
-      findingEntries: Object.freeze([...localFindings.values(), ...rerolled.findings]),
-      blocked: true,
-    });
-  // The first-run room forces every loot Common (RoomLogic.lua:2095).
-  const rarityBoosted =
-    effect.kind === 'visibleChoice' &&
-    effect.rarityBoosted === true &&
-    source.firstRunTraitKeys === undefined;
+  if (blocked) return Object.freeze({ branch: withEvaluation, findingEntries, blocked: true });
+  const settledState = replaceSimulationTraitHistory(rerolled.branch.state, appliedHistory);
   return Object.freeze({
     branch: Object.freeze({
-      ...evaluated,
-      state: replaceSimulationTraitHistory(rerolled.branch.state, appliedHistory),
+      ...withEvaluation,
+      state: consumesYarn
+        ? Object.freeze({
+            ...settledState,
+            stygianWell: Object.freeze({
+              ...settledState.stygianWell,
+              yarnUses: settledState.stygianWell.yarnUses - 1,
+            }),
+          })
+        : settledState,
     }),
-    findingEntries: Object.freeze([...localFindings.values(), ...rerolled.findings]),
-    ...(rarityBoosted ? { rarityBoosted: true as const } : {}),
+    findingEntries,
+    ...(closed ? { closed: true as const } : {}),
   });
 }

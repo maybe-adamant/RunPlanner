@@ -6263,7 +6263,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "AresSpecialBoon", "HephaestusCastBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -7194,7 +7195,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "AresSpecialBoon", "HephaestusCastBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -8235,7 +8237,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "AresSpecialBoon", "HephaestusCastBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -10047,5 +10050,5 @@
       }
     }
   ],
-  "planFingerprint": "890cf18f"
+  "planFingerprint": "a58cb20a"
 }

@@ -572,6 +572,8 @@ export interface ExecutionLevelResolution {
   readonly offeredTargets: readonly string[];
   readonly selectedTarget: string | null;
   readonly levelCount: number;
+  /** A Pom screen's Yarn at open and whether its close spends one (Big and Triple Poms). */
+  readonly expectation?: Pick<ExecutionTraitScreenExpectation, 'yarnUses' | 'consumesYarn'>;
   /** Screens installed on each native reroll before these final rows, oldest first. */
   readonly rerolledScreens?: readonly ExecutionRerolledLevelScreen[];
 }

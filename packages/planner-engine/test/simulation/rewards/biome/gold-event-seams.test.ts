@@ -58,6 +58,7 @@ function settlePom(
     authoredLevelResolution: value,
     lifecyclePoint: 'roomRewardPickup',
     sequence,
+    closesScreen: true,
   })!;
   expect(settled.findingEntries).toEqual([]);
   return settled.branch;

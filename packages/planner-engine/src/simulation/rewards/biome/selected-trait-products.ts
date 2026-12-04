@@ -258,6 +258,9 @@ export function selectedTraitOfferProducts(
             emptyTargetAllowed: entry.trace.emptyTargetAllowed,
             eligibleTargetCount: entry.trace.eligibleTargetKeys.length,
             fallsBackToGold: levelScreenFallsBackToGold(entry.trace),
+            ...(entry.trace.screenExpectation === undefined
+              ? {}
+              : { screenExpectation: entry.trace.screenExpectation }),
           }),
           reached: true as const,
           chronologicalIndex: entry.chronologicalIndex,

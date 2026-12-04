@@ -215,7 +215,7 @@ function levels.attach(module, session, getState, report, room, seaStar, highlig
             return base(screen, loot, reroll, args)
         end
         -- The native level count is checked before the published count replaces it.
-        if initial and screenChecks.report(session, state, screenChecks.pomLevel(resolution(payload), loot)) then
+        if initial and screenChecks.report(session, state, screenChecks.pomScreen(resolution(payload), loot)) then
             report(runtime)
             return base(screen, loot, reroll, args)
         end

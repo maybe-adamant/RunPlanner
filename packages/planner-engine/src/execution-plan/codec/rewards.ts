@@ -692,7 +692,12 @@ function rerolledTraitScreen(value: unknown, label: string): ExecutionRerolledTr
 
 export function levelResolution(value: unknown, label: string): ExecutionLevelResolution {
   const record = object(value, label);
-  exact(record, ['offeredTargets', 'selectedTarget', 'levelCount'], ['rerolledScreens'], label);
+  exact(
+    record,
+    ['offeredTargets', 'selectedTarget', 'levelCount'],
+    ['expectation', 'rerolledScreens'],
+    label,
+  );
   return Object.freeze({
     offeredTargets: Object.freeze(stringArray(record.offeredTargets, `${label}.offeredTargets`, 3)),
     selectedTarget:
@@ -700,6 +705,14 @@ export function levelResolution(value: unknown, label: string): ExecutionLevelRe
         ? null
         : stringValue(record.selectedTarget, `${label}.selectedTarget`),
     levelCount: integer(record.levelCount, `${label}.levelCount`),
+    ...(record.expectation === undefined
+      ? {}
+      : {
+          expectation: screenExpectation(record.expectation, `${label}.expectation`, [
+            'yarnUses',
+            'consumesYarn',
+          ]),
+        }),
     ...rerolledScreens(record, label, (screen, screenLabel) => {
       const value = object(screen, screenLabel);
       exact(value, ['offeredTargets'], [], screenLabel);

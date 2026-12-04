@@ -152,6 +152,23 @@ function TestLevelAcquisitions.testUnheldOfferedTargetIsAMismatchBeforeNativeRer
     lu.assertEquals(#completions, 0)
 end
 
+-- The open check reads the Big Pom's own loot: its build set RarityBoosted, so
+-- its close spends the held Yarn the plan did not expect it to spend.
+function TestLevelAcquisitions.testBigPomScreenChecksItsYarnSpendAtOpen()
+    local row = levelRow("StackUpgradeBig", 2, "Target")
+    row.detail.levelResolution.offeredTargets = { "Target" }
+    row.detail.levelResolution.expectation = { yarnUses = 1, consumesYarn = false }
+    local loot = { Name = "StackUpgradeBig", StackNum = 2, RarityBoosted = true, UpgradeOptions = {} }
+    local callbacks, _, _, _, _, completions, mismatches = harness(row, loot)
+    local priorRun = _G.CurrentRun
+    _G.CurrentRun = { Hero = { Traits = { { Name = "TemporaryBoonRarityTrait", RemainingUses = 1 } } } }
+    callbacks.HandleLootPickup(nil, {}, function() end, {}, loot, {})
+    callbacks.CreateBoonLootButtons(nil, {}, function() end, {}, loot, false, {})
+    _G.CurrentRun = priorRun
+    lu.assertEquals(mismatches, { { "trait-screen-yarn-spend", false, true } })
+    lu.assertEquals(#completions, 0)
+end
+
 function TestLevelAcquisitions.testHeldTraitFailureIsANativeFaultNotAMismatch()
     local row = levelRow("StackUpgrade", 1, "Target")
     row.detail.levelResolution.offeredTargets = { "Target" }

@@ -5859,7 +5859,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "HephaestusCastBoon", "AresSprintBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -6531,5 +6532,5 @@
       }
     }
   ],
-  "planFingerprint": "26e43088"
+  "planFingerprint": "9313c1a7"
 }

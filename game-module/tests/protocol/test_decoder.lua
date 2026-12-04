@@ -3012,6 +3012,14 @@ function TestProtocol.testRerolledScreensAreStrictEarlierScreens()
     lu.assertNil(rewards.acquisitionRole(level, "role"))
     level.levelResolution.rerolledScreens = assert(json.decode('[]'))
     lu.assertNil(rewards.acquisitionRole(level, "role"))
+    level.levelResolution.rerolledScreens = nil
+    level.levelResolution.expectation = assert(json.decode('{"yarnUses":2,"consumesYarn":true}'))
+    lu.assertNotNil(rewards.acquisitionRole(level, "role"))
+    level.levelResolution.expectation = assert(json.decode('{"yarnUses":2,"consumesHymn":true}'))
+    lu.assertNil(rewards.acquisitionRole(level, "role"))
+    level.levelResolution.expectation = assert(json.decode('{}'))
+    lu.assertNil(rewards.acquisitionRole(level, "role"))
+    level.levelResolution.expectation = nil
     local gold = assert(json.decode('{"kind":"fallbackGold","giver":"Zeus","rerolledScreens":'
         .. '[{"options":[{"key":"A","effectiveLevel":2}],"rejected":"option1"},{"options":[]}]}'))
     lu.assertNotNil(rewards.traitOffer(gold, "gold"))

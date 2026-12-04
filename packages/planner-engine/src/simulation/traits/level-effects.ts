@@ -95,16 +95,20 @@ export interface ReachedLevelResolutionEvaluation {
   readonly effectKind: 'choice' | 'random';
   readonly emptyTargetAllowed: boolean;
   readonly findings: readonly LevelResolutionFindingCode[];
+  /** A Pom screen's Yarn at open and, once it closes, whether the close spent one. */
+  readonly screenExpectation?: LevelScreenExpectation;
   readonly reached: true;
   readonly chronologicalIndex: number;
 }
+
+export type LevelScreenExpectation = Pick<TraitScreenExpectation, 'yarnUses' | 'consumesYarn'>;
 
 export interface SelectedLevelResolutionAssessment {
   readonly address: LevelResolutionAddress;
   readonly value: AuthoredLevelResolution;
   readonly assessment: Pick<
     ReachedLevelResolutionEvaluation,
-    'findings' | 'levelCount' | 'emptyTargetAllowed'
+    'findings' | 'levelCount' | 'emptyTargetAllowed' | 'screenExpectation'
   > & {
     readonly eligibleTargetCount: number;
     /** The screen had no boon to level, so it settled as Fallback Gold. */
@@ -487,6 +491,7 @@ import {
 import { foldTraitHistoryEvents } from './history/fold';
 import type { TraitHistoryState, TraitLevelMutationEvent } from './history/model';
 import type { TraitAssessmentFinding, TraitOfferSourceContext } from './offer-domain';
+import type { TraitScreenExpectation } from './offers';
 import type { SimulationState } from '../state/model';
 import { circeResolutionDomain, manualArcanaGraspCost } from '../arcana-fear';
 

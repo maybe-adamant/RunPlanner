@@ -2544,7 +2544,8 @@
                 "levelResolution": {
                   "offeredTargets": ["AresWeaponBoon"],
                   "selectedTarget": "AresWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -7984,5 +7985,5 @@
       }
     }
   ],
-  "planFingerprint": "9ace6135"
+  "planFingerprint": "89f2b380"
 }

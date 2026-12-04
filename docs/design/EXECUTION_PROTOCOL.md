@@ -581,11 +581,14 @@ screens):
   untransacted fence, the unranked Travel Deal refill Well purchase, or an owner
   in another room, on the Hub board or at the route or biome start; any other
   endpoint is an `executionCoverageMissing` compile error.
-- **Screen checks.** Each published trait screen (traits, Gold fallback, and
-  Echo's last-run menu) carries an `expectation` of the order-sensitive state it
-  reads, each field present only where the screen reads it:
+- **Screen checks.** Each published trait screen (traits, Gold fallback, a Pom
+  level screen and Echo's last-run menu) carries an `expectation` of the
+  order-sensitive state it reads, each field present only where the screen
+  reads it:
   - god screens: remaining Sacrificial Hymn and Yarn uses when it opens, and
     whether closing it spends Hymn, Yarn or an Ordinary curse use;
+  - Pom level screens: remaining Yarn uses when it opens and whether closing
+    it spends Yarn, which only a Big or Triple Pom does;
   - Concave Stone uses and whether this giver can proc them;
   - the rarify uses its menu reads;
   - Echo's last-run menu: whether Proper Upbringing's floor is active.

@@ -1592,7 +1592,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "ZeusSpecialBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -5371,5 +5372,5 @@
       }
     }
   ],
-  "planFingerprint": "faaa6a61"
+  "planFingerprint": "5d0669e8"
 }

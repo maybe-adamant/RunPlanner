@@ -438,6 +438,7 @@ export function executionTimelineTransactions(
     const selected = matches[0];
     if (selected === undefined) return undefined;
     const levelCount = selected.assessment.levelCount;
+    const expectation = publishedScreenExpectation(selected.assessment.screenExpectation);
     return Object.freeze({
       offeredTargets: Object.freeze(
         selected.value.kind === 'choice' ? [...selected.value.offeredTraitKeys] : [],
@@ -447,6 +448,7 @@ export function executionTimelineTransactions(
           ? selected.value.selectedTraitKey
           : selected.value.targetTraitKey,
       levelCount,
+      ...(expectation === undefined ? {} : { expectation }),
       ...(selected.value.kind === 'choice'
         ? publishedRerolledScreens(selected.value.rerolledScreens, selected.address, (screen) =>
             Object.freeze({ offeredTargets: Object.freeze([...screen.offeredTraitKeys]) }),

@@ -493,6 +493,7 @@ describe('Pom level resolutions', () => {
         authoredLevelResolution: value,
         lifecyclePoint: 'roomRewardPickup',
         sequence,
+        closesScreen: true,
       })!;
     const source = settle(
       branch,

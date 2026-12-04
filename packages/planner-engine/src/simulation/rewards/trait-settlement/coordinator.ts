@@ -453,6 +453,7 @@ function settleLevelResolution(
     lifecyclePoint,
     sequence,
     ...(findingChronology === undefined ? {} : { findingChronology }),
+    closesScreen: mode.kind === 'ordinary',
   });
   if (levelResolution === undefined) return undefined;
   const owner = traitOwnerAddress(reward.origin);
@@ -467,43 +468,16 @@ function settleLevelResolution(
         }),
       },
     };
-  // Only a Pom screen this settlement reached closes; a skipped effect appends nothing.
-  const priorCount = branch.levelResolutionEvaluations?.length ?? 0;
-  const evaluations = levelResolution.branch.levelResolutionEvaluations ?? [];
-  const evaluated = evaluations.length > priorCount ? evaluations.at(-1) : undefined;
-  const completion =
-    mode.kind === 'ordinary' &&
-    levelResolution.findingEntries.length === 0 &&
-    evaluated?.effectKind === 'choice'
-      ? traitOfferRoomKey(reward.origin)
-      : undefined;
-  // A boosted Pom's close spends one Yarn use before it rebuilds the room's loot.
-  const settledBranch =
-    completion !== undefined &&
-    levelResolution.rarityBoosted === true &&
-    levelResolution.branch.state.stygianWell.yarnUses > 0
-      ? withoutOneYarnUse(levelResolution.branch)
-      : levelResolution.branch;
+  const completion = levelResolution.closed === true ? traitOfferRoomKey(reward.origin) : undefined;
   return {
     findingEmissions: entryEmissions(levelResolution.findingEntries),
     settled: {
-      branch: settledBranch,
+      branch: levelResolution.branch,
       ...(completion === undefined
         ? {}
         : { completion: Object.freeze({ kind: 'screenCompleted' as const, room: completion }) }),
     },
   };
-}
-
-function withoutOneYarnUse(branch: RewardBranchState): RewardBranchState {
-  const well = branch.state.stygianWell;
-  return Object.freeze({
-    ...branch,
-    state: Object.freeze({
-      ...branch.state,
-      stygianWell: Object.freeze({ ...well, yarnUses: well.yarnUses - 1 }),
-    }),
-  });
 }
 
 /** Evaluates and records the effective offer, with its offer-frontier findings. */

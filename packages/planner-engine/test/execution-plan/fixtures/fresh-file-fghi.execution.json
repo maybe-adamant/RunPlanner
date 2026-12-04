@@ -2540,7 +2540,8 @@
                 "levelResolution": {
                   "offeredTargets": ["ApolloWeaponBoon", "ApolloSpecialBoon"],
                   "selectedTarget": "ApolloWeaponBoon",
-                  "levelCount": 1
+                  "levelCount": 1,
+                  "expectation": { "yarnUses": 0, "consumesYarn": false }
                 }
               }
             ],
@@ -7565,5 +7566,5 @@
       }
     }
   ],
-  "planFingerprint": "8edfe744"
+  "planFingerprint": "5e136b87"
 }

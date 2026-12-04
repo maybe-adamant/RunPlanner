@@ -563,10 +563,15 @@ function rewards.acquisitionRole(value, label)
         local level, levelError = p.exact(
             record.levelResolution,
             { "offeredTargets", "selectedTarget", "levelCount" },
-            { "rerolledScreens" },
+            { "expectation", "rerolledScreens" },
             label .. ".levelResolution"
         )
         if not level then return nil, levelError end
+        if level.expectation ~= nil then
+            local _, expectationError = screenExpectation(level.expectation,
+                label .. ".levelResolution.expectation", { "yarnUses", "consumesYarn" })
+            if expectationError then return nil, expectationError end
+        end
         local screensOk, screensError = p.rerolledScreens(level, label .. ".levelResolution",
             function(screen, screenLabel)
                 local levelScreen, screenError = p.exact(screen, { "offeredTargets" }, {}, screenLabel)
