@@ -611,7 +611,9 @@ describe('rarity offer settlement contacts', () => {
         producerLifecycleKey: 'RoomReward',
         properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
-        traitContext: { boonRarityRoomOverride: room.boonRarityOverride },
+        offerBuild: {
+          room: { blockGiftBoons: false, boonRarityOverride: room.boonRarityOverride },
+        },
         traitOffersByAcquisitionRole: {
           self: {
             kind: 'traits',
@@ -1239,7 +1241,6 @@ describe('reached trait offer chronology', () => {
         properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitOffersByAcquisitionRole: hammerOffer,
-        traitContext: {},
       },
       1,
       facts,
@@ -1272,7 +1273,6 @@ describe('reached trait offer chronology', () => {
         properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         traitOffersByAcquisitionRole: boonOffer,
-        traitContext: {},
       },
       2,
       facts,

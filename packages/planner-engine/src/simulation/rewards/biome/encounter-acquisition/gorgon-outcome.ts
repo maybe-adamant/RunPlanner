@@ -1,4 +1,4 @@
-import type { Catalog, RoomDeclaration, TraitRarity } from '../../../../catalog-schema';
+import type { Catalog, TraitRarity } from '../../../../catalog-schema';
 import {
   createBiomeAddress,
   createEncounterPhaseAddress,
@@ -14,7 +14,7 @@ import {
   pendingGorgonRarityLevel,
 } from '../../../keepsakes/encounter-effects';
 import { deriveBoonRarityLedger } from '../../../traits/rarity';
-import { roomBoonRaritySource } from '../../../traits/offer-domain';
+import { traitOfferBuildSource, type RoomOfferFacts } from '../../../traits/offer-build';
 import { ownerRegion } from '../../../finding-regions';
 import {
   boonRarityFactsForOffer,
@@ -38,7 +38,7 @@ export function resolveGorgonCandidateRarity(inputs: {
   readonly branch: RewardBranchState | undefined;
   readonly providerKey: string;
   readonly rarityLevel: NonNullable<GorgonPhaseCandidateSupport['rarityLevel']>;
-  readonly room: Pick<RoomDeclaration, 'boonRarityOverride'>;
+  readonly room: RoomOfferFacts;
 }): TraitRarity | undefined {
   const sourceOverride = gorgonSourceRarityOverride(inputs.rarityLevel);
   const suppressTemporaryBoonRarity = inputs.rarityLevel > 1;
@@ -48,12 +48,18 @@ export function resolveGorgonCandidateRarity(inputs: {
     inputs.catalog,
     branch.state,
     inputs.providerKey,
-    {
-      resolvedProviderKey: inputs.providerKey,
-      boonRarityItemOverride: sourceOverride,
-      ...roomBoonRaritySource(inputs.room),
-      ...(suppressTemporaryBoonRarity ? { suppressTemporaryBoonRarity: true } : {}),
-    },
+    traitOfferBuildSource(
+      Object.freeze({
+        room: inputs.room,
+        source: Object.freeze({
+          providerKey: inputs.providerKey,
+          itemOverride: sourceOverride,
+          roomFactsRead: ['boonRarityOverride'] as const,
+          ...(suppressTemporaryBoonRarity ? { suppressTemporaryBoonRarity: true } : {}),
+        }),
+      }),
+      false,
+    ),
   );
   const facts = boonRarityFactsForOffer(inputs.catalog, branch.state, context);
   return (
@@ -121,7 +127,7 @@ export function applyGorgonOutcomeTransition(inputs: {
           branch: inputs.branch,
           providerKey: effect.providerKey,
           rarityLevel,
-          room: declaration,
+          room: room.offerFacts,
         });
   const candidate = Object.freeze({
     key: semanticAddressKey(origin),

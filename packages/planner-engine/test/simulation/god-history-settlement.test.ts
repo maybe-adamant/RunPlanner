@@ -70,7 +70,6 @@ function settlePoseidonDoor(branch: RewardBranchState, screen: AuthoredTraitOffe
         producerLifecycleKey: 'RoomReward',
         properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
-        traitContext: {},
         traitOffersByAcquisitionRole: { source: screen },
       },
       historySequence: 1,

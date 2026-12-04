@@ -352,7 +352,7 @@ export function generateArtificerReplacement(
           dispositionByAcquisitionRole: artificerReplacement.dispositionByAcquisitionRole,
           // A generated replacement stands on the screen its source presented.
           presentsMaterializedScreen: incoming.presentsMaterializedScreen,
-          traitContext: incoming.traitContext,
+          offerBuild: incoming.offerBuild,
           ...(incoming.timelineOwner === undefined
             ? {}
             : { timelineOwner: incoming.timelineOwner }),

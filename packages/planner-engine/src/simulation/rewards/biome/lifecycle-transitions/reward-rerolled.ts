@@ -75,7 +75,6 @@ export interface RerollTargetContext {
   readonly producerLifecycleKey: string;
   readonly resolvedStoreKey?: string;
   readonly binding?: CountedRewardBinding;
-  readonly traitContext?: OfferProcessingContext['reward']['traitContext'];
   /** Rewards the game's `rewardsChosen` lists before the press, as generated. */
   readonly peers: readonly OfferProcessingPeer[];
   /** Whether the native reroll counts the target's original reward among them. */
@@ -155,7 +154,6 @@ export function resolveRoomTarget(
       producerLifecycleKey: wheel.producerLifecycleKey,
       resolvedStoreKey: wheel.storeKey,
       binding: rewardWheelBinding(catalog, sourceDeclaration, wheel),
-      ...(offer.traitContext === undefined ? {} : { traitContext: offer.traitContext }),
       peers: Object.freeze(
         wheel.offers.map((candidate) =>
           Object.freeze({ origin: candidate.origin, offer: forGeneration(candidate).offer }),
@@ -188,7 +186,6 @@ export function resolveRoomTarget(
       producerLifecycleKey: cage.producerLifecycleKey,
       resolvedStoreKey: cage.resolvedStoreKey,
       binding: localRewardBinding(destination, cage),
-      ...(cage.traitContext === undefined ? {} : { traitContext: cage.traitContext }),
       // A cage reroll redraws one cage against that door's current cage rewards only.
       peers: Object.freeze(
         cages.map((candidate) =>
@@ -216,7 +213,6 @@ export function resolveRoomTarget(
       ? {}
       : { resolvedStoreKey: incoming.resolvedStoreKey }),
     ...(binding === undefined ? {} : { binding }),
-    ...(incoming.traitContext === undefined ? {} : { traitContext: incoming.traitContext }),
     peers: batchPeers,
     excludesOriginal: true,
     rerollable: doorRerollable(catalog, door.exit.allowReroll, destination, generated.offer),
@@ -275,7 +271,6 @@ export function hubTargetContext(
       ? {}
       : { resolvedStoreKey: incoming.resolvedStoreKey }),
     ...(binding === undefined ? {} : { binding }),
-    ...(incoming.traitContext === undefined ? {} : { traitContext: incoming.traitContext }),
     peers: Object.freeze(
       hub.board.targets.flatMap((target) => {
         const reward = target.room.incomingReward;
@@ -332,7 +327,6 @@ export function rerollOfferEvaluator(inputs: {
         ...(target.resolvedStoreKey === undefined
           ? {}
           : { resolvedStoreKey: target.resolvedStoreKey }),
-        ...(target.traitContext === undefined ? {} : { traitContext: target.traitContext }),
       }),
       ...(target.binding === undefined ? {} : { binding: target.binding }),
       historySequence,

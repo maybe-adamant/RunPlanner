@@ -1144,8 +1144,7 @@ describe('Chaos paired-trait history', () => {
       'reward',
       undefined,
       'selection',
-      undefined,
-      { boonRarityRoomOverride: { Rare: 1 } },
+      { room: { blockGiftBoons: false, boonRarityOverride: { Rare: 1 } } },
     );
     expect(first.findingEntries).not.toContainEqual(
       expect.objectContaining({

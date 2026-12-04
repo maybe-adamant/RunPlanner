@@ -32,7 +32,6 @@ import {
   shipWheelRoomRewardSource,
 } from './reward-wheel-lifecycle';
 import { createBiomeRewardFacts } from '../../facts';
-import { roomBoonRaritySource } from '../../../traits/offer-domain';
 import type { SimulationState } from '../../../state/model';
 
 export interface RewardWheelOfferPointMaterializationInputs {
@@ -140,10 +139,6 @@ export function applyRewardWheelOfferPointMaterialization(
         ? {}
         : { hexActivationsByAcquisitionRole: state.hexActivationsByAcquisitionRole }),
       dispositionByAcquisitionRole: state.dispositionByAcquisitionRole,
-      traitContext: Object.freeze({
-        blockGiftBoons: declaration.blockGiftBoons,
-        devotionNoDuo: offer.rewardType === 'Devotion',
-      }),
     });
   };
   const contextForWheel = (offer: CanonicalRewardWheel['offers'][number]) => ({
@@ -285,7 +280,7 @@ export function applyRewardWheelOfferPointMaterialization(
         acquisitionEvent?.kind === 'offerPointAcquired' &&
         acquisitionEvent.sequence <= reachedThrough
       ) {
-        const source = shipWheelRoomRewardSource(wheel, selectedOffer, offer);
+        const source = shipWheelRoomRewardSource(room, wheel, selectedOffer, offer);
         const settlement = settleOwnedAcquisitionSite(
           catalog,
           proposed,
@@ -374,10 +369,7 @@ export function applyRewardWheelOfferPointMaterialization(
           roomView,
           lifecycle,
           beforeFirstWheel: branch,
-          routeLoadout: Object.freeze({
-            ...routeLoadout,
-            ...roomBoonRaritySource(declaration),
-          }),
+          routeLoadout,
         });
   return Object.freeze({
     branch: next,

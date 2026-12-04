@@ -495,7 +495,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const second = settleEncounterTraitOffer(
@@ -507,7 +506,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const expected = semanticAddressKey(createTraitOfferAddress(traitOrigin, 'selection'));
@@ -550,7 +548,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const supply = settleEncounterTraitOffer(
@@ -562,7 +559,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     let history = supply.branch.state.traitHistory!;
@@ -773,7 +769,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     let history = supply.branch.state.traitHistory!;
@@ -805,7 +800,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const supplySettlement = settleEncounterTraitOffer(
@@ -817,7 +811,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const steadySettlement = settleEncounterTraitOffer(
@@ -829,7 +822,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const bridalSettlement = settleEncounterTraitOffer(
@@ -1064,7 +1056,6 @@ describe('Supply Chain lifecycle', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const supplyHistory = supplySettlement.branch.state.traitHistory!;
@@ -1440,7 +1431,6 @@ describe('targeted selected-trait child chronology', () => {
         'encounterCompleted',
         undefined,
         'source',
-        undefined,
         {},
       );
       const expectedChild = createTraitAcquisitionTargetAddress(traitOwner, 'option1');

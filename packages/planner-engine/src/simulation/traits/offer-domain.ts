@@ -42,18 +42,6 @@ export interface TraitOfferSourceContext {
 }
 
 /**
- * Loot created in a room without `IgnoreRoomRarityBonus` reads the room's
- * declared boon rarity override (RoomLogic.lua:2145-2149).
- */
-export function roomBoonRaritySource(
-  room: Pick<import('../../catalog-schema').RoomDeclaration, 'boonRarityOverride'>,
-): Pick<TraitOfferSourceContext, 'boonRarityRoomOverride'> {
-  return room.boonRarityOverride === undefined
-    ? Object.freeze({})
-    : Object.freeze({ boonRarityRoomOverride: room.boonRarityOverride });
-}
-
-/**
  * Loot spawned in a room with a boon rarity override is boosted
  * (`AddBoostedAnimation`, RoomLogic.lua:2145-2147).
  */
@@ -65,16 +53,6 @@ export function roomBoostsLoot(
     routeRoomDeclaration(catalog.rooms.byKey[room.gameName], room.origin.routeKey)
       ?.boonRarityOverride !== undefined
   );
-}
-
-/** The room's first-run offer rule as source policy on the route it names. */
-export function firstRunOfferSource(
-  room: Pick<import('../../catalog-schema').RoomDeclaration, 'firstRunOffer'>,
-  routeKey: string,
-): Pick<TraitOfferSourceContext, 'firstRunTraitKeys' | 'freshRarityOverride'> {
-  const rule = room.firstRunOffer;
-  if (rule === undefined || rule.routeKey !== routeKey) return Object.freeze({});
-  return Object.freeze({ firstRunTraitKeys: rule.traitKeys, freshRarityOverride: rule.rarity });
 }
 
 /**

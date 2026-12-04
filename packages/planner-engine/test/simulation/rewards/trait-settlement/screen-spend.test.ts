@@ -101,8 +101,7 @@ function encounterScreen(
     'encounterCompleted',
     undefined,
     'selection',
-    undefined,
-    encounterSource,
+    encounterSource === undefined ? undefined : { source: encounterSource },
   ).branch;
 }
 

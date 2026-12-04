@@ -1,3 +1,4 @@
+import type { TraitOfferBuild } from '../../traits/offer-build';
 import type {
   AcquisitionSiteAddress,
   SemanticAddress,
@@ -54,7 +55,8 @@ export interface AcquisitionSource {
   readonly screenProducedPickupsByAcquisitionRole?: Readonly<
     Record<string, readonly import('../../state/pending-resource-pickups').SpawnedPickup[]>
   >;
-  readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
+  /** Absent, the loot's builds read no room or source fact. */
+  readonly offerBuild?: TraitOfferBuild | undefined;
   /** Owning Room Action supplied by the reached transition, never reconstructed later. */
   readonly timelineOwner?: SemanticAddress;
 }

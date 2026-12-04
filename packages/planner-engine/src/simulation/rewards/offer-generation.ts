@@ -116,7 +116,6 @@ export interface OfferProcessingContext {
     readonly offer: ResolvedRewardOffer;
     readonly producerLifecycleKey: string;
     readonly requiredEntryKeys?: ReadonlySet<string>;
-    readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
     readonly resolvedStoreKey?: string;
   };
   readonly binding?: CountedRewardBinding;

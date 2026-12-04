@@ -1,3 +1,4 @@
+import { roomTraitOfferBuild } from '../../../traits/offer-build';
 import { routeRoomDeclaration } from '../../../../authored-project/route-profile';
 import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
@@ -48,6 +49,7 @@ export interface WheelLifecycleView {
  * candidate settlement so Vow of Forfeit cannot diverge between them.
  */
 export function shipWheelRoomRewardSource(
+  room: Pick<CanonicalAuthoredRoom, 'offerFacts'>,
   wheel: CanonicalRewardWheel,
   picked: CanonicalRewardWheel['offers'][number],
   offer: ResolvedRewardOffer = picked.offer,
@@ -61,6 +63,7 @@ export function shipWheelRoomRewardSource(
     roomRewardForfeitEligible: true,
     // A picked wheel offer is the materialized screen the player acted on.
     presentsMaterializedScreen: true,
+    offerBuild: roomTraitOfferBuild(room.offerFacts),
   });
 }
 
@@ -311,7 +314,7 @@ export function prepareShipLifecycleCandidateContext(
             pointKey: wheel.wheelKey,
             entryKey: 'picked',
             ...(timelineOwner === undefined ? {} : { timelineOwner }),
-            source: shipWheelRoomRewardSource(wheel, picked),
+            source: shipWheelRoomRewardSource(room, wheel, picked),
             historySequence: lifecycleView.acquisitionSequence,
           },
           (state) =>

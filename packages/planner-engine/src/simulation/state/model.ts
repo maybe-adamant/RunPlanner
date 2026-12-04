@@ -41,6 +41,8 @@ export interface PendingShopTravelRefillState {
 
 export type PendingShopPaidOffer = Omit<CanonicalShopOffer, 'offerOrigin'> & {
   readonly offerOrigin: TraitOfferOwnerAddress;
+  /** The bought item's build: its Shop room's facts and the item's own override. */
+  readonly offerBuild?: import('../traits/offer-build').TraitOfferBuild | undefined;
 };
 
 export interface PendingShopGoldMaterialization {

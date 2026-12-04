@@ -49,6 +49,7 @@ import {
 import { assembleRoomActionRoster, assembleRoomLifecycleTimeline } from '../../room-actions';
 import { terminalRoomActionKey } from '../../../authored-project/room-actions/order-assessment';
 import type { CanonicalAuthoredRoom } from '../model';
+import { roomOfferFacts } from '../../traits/offer-build';
 import {
   authoredMaterializer,
   materializeInfernalContractPedestal,
@@ -306,6 +307,7 @@ export function materializeAuthoredRoom(
     origin: createOccurrenceAddress(context.biome, context.occurrence.occurrenceId),
     occurrenceId: context.occurrence.occurrenceId,
     gameName: context.room.gameName,
+    offerFacts: roomOfferFacts(context.room, context.routePosition.routeKey),
     incomingRewardBinding: resolvedEntry.incomingRewardBinding,
     roomKind: context.room.kind,
     ...(anomalyReplacement === undefined ? {} : { anomalyReplacement }),

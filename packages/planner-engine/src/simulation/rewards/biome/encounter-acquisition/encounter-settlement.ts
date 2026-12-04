@@ -35,7 +35,7 @@ import {
   consumeGorgonAppearance,
 } from '../../../keepsakes/encounter-effects';
 import { expireMaxHealthCapAtBoss, refreshKeepsakeFatedStatus } from '../../../keepsakes/state';
-import { roomBoonRaritySource } from '../../../traits/offer-domain';
+import type { TraitOfferBuild } from '../../../traits/offer-build';
 import { consumeFigurine } from '../../../keepsakes/trait-effects';
 import {
   foldTraitHistoryEvents,
@@ -246,17 +246,20 @@ export function applyEncounterSettlementTransition(inputs: {
       resolvedPhase?.blocksGorgon !== true &&
       declaration.blocksGorgon !== true &&
       !inputs.gorgonPhaseBlocked;
-    const gorgonTraitContext = Object.freeze({
-      ...roomBoonRaritySource(declaration),
-      ...(inputs.gorgonCandidate?.boonRarityItemOverride === undefined
-        ? {}
-        : { boonRarityItemOverride: inputs.gorgonCandidate.boonRarityItemOverride }),
-      ...(inputs.gorgonCandidate?.rarity === undefined
-        ? {}
-        : { gorgonResolvedRarity: inputs.gorgonCandidate.rarity }),
-      ...(inputs.gorgonCandidate?.suppressTemporaryBoonRarity === true
-        ? { suppressTemporaryBoonRarity: true }
-        : {}),
+    const gorgonOfferBuild: TraitOfferBuild = Object.freeze({
+      room: room.offerFacts,
+      source: Object.freeze({
+        roomFactsRead: ['boonRarityOverride'] as const,
+        ...(inputs.gorgonCandidate?.boonRarityItemOverride === undefined
+          ? {}
+          : { itemOverride: inputs.gorgonCandidate.boonRarityItemOverride }),
+        ...(inputs.gorgonCandidate?.rarity === undefined
+          ? {}
+          : { gorgonResolvedRarity: inputs.gorgonCandidate.rarity }),
+        ...(inputs.gorgonCandidate?.suppressTemporaryBoonRarity === true
+          ? { suppressTemporaryBoonRarity: true }
+          : {}),
+      }),
     });
     if (eligible && result?.athenaTriggerConditionMet === true && result.athenaOffer === null) {
       const effect = catalog.keepsakes.values.find(
@@ -272,8 +275,7 @@ export function applyEncounterSettlementTransition(inputs: {
           'encounterCompleted',
           chronology(snapshot, room, event),
           'gorgonAthena',
-          undefined,
-          gorgonTraitContext,
+          gorgonOfferBuild,
           undefined,
           effect?.kind === 'gorgonAmulet' ? effect.providerKey : undefined,
         );
@@ -304,8 +306,7 @@ export function applyEncounterSettlementTransition(inputs: {
               'encounterCompleted',
               chronology(snapshot, room, event),
               'gorgonAthena',
-              undefined,
-              gorgonTraitContext,
+              gorgonOfferBuild,
             );
       if (settled !== undefined) {
         mergeTraitFindings(settled.findingEntries);
@@ -893,7 +894,11 @@ export function applyEncounterSettlementTransition(inputs: {
       { kind: 'occurrence', occurrenceId: room.occurrenceId },
       event.phaseKey,
     );
-    const encounterSource = roomBoonRaritySource(declaration);
+    // An encounter screen reads its room's rarity override alone.
+    const encounterBuild: TraitOfferBuild = Object.freeze({
+      room: room.offerFacts,
+      source: Object.freeze({ roomFactsRead: ['boonRarityOverride'] as const }),
+    });
     const provider = catalog.encounterDefinitions.byKey[encounterKey]?.traitOfferProducer?.giverKey;
     const settled =
       reached === undefined
@@ -907,8 +912,7 @@ export function applyEncounterSettlementTransition(inputs: {
             'encounterCompleted',
             chronology(snapshot, room, event),
             'selection',
-            undefined,
-            encounterSource,
+            encounterBuild,
             undefined,
             provider,
           );

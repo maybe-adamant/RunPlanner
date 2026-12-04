@@ -1,3 +1,4 @@
+import { traitOfferBuildSource } from '../../traits/offer-build';
 import { replaceSimulationTraitHistory } from '../../state/transitions';
 import {
   createAcquisitionEntryAddress,
@@ -434,7 +435,7 @@ export function applyProducerRoleHistory(
           catalog,
           materializedBranch.state,
           authoredAnvilResult,
-          incoming.traitContext ?? Object.freeze({}),
+          traitOfferBuildSource(incoming.offerBuild, incoming.offer.rewardType === 'Devotion'),
           temporaryHammerTraitKeys,
         );
         if (!assessment.legal) {

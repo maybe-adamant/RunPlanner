@@ -1,3 +1,4 @@
+import type { TraitOfferBuild } from '../../traits/offer-build';
 import { spawnPickups } from '../../state/pending-resource-pickups';
 import {
   placedPickupProperties,
@@ -228,7 +229,7 @@ export function settleShopAcquisitionSite(
         ...(offer.dispositionByAcquisitionRole === undefined
           ? {}
           : { dispositionByAcquisitionRole: offer.dispositionByAcquisitionRole }),
-        ...(offer.traitContext === undefined ? {} : { traitContext: offer.traitContext }),
+        offerBuild: offer.offerBuild,
         ...(purchaseActionOwner === undefined ? {} : { timelineOwner: purchaseActionOwner }),
       }),
     );
@@ -257,7 +258,7 @@ export function settleShopAcquisitionSite(
             producerKind: 'shop',
             properties: placedPickupProperties({ kind: 'purchase' }),
             presentsMaterializedScreen: true,
-            ...(offer.traitContext === undefined ? {} : { traitContext: offer.traitContext }),
+            offerBuild: offer.offerBuild,
           },
           context.facts,
           ownerRegion(createAcquisitionEntryAddress(site, offer.offerKey)),
@@ -350,12 +351,7 @@ export function settleShopAcquisitionSite(
             offerKey: entryKey,
             offerOrigin: inventory.offerOrigin,
             optionKey: exactOption.key,
-            traitContext: Object.freeze({
-              ...(inventory.traitContext ?? {}),
-              ...(option.boonRarityOverride === undefined
-                ? {}
-                : { boonRarityItemOverride: option.boonRarityOverride }),
-            }),
+            offerBuild: shopItemBuild(room, option.boonRarityOverride),
           });
           const bindings = option.acquisitionLifecycle.map((binding) =>
             Object.freeze({ role: binding.role, lifecyclePoint: binding.lifecyclePoint }),
@@ -421,9 +417,7 @@ export function settleShopAcquisitionSite(
               createdNotGiven: true,
               presentsMaterializedScreen: true,
               roleBindings: materialization.roleBindings,
-              ...(materialization.sourceOffer.traitContext === undefined
-                ? {}
-                : { traitContext: materialization.sourceOffer.traitContext }),
+              offerBuild: materialization.sourceOffer.offerBuild,
               historySequence,
               ...(actionOwnerForOffer(entryKey) === undefined
                 ? {}
@@ -522,7 +516,7 @@ export function settleShopAcquisitionSite(
                   ? {}
                   : { hexActivationsByAcquisitionRole: child.hexActivationsByAcquisitionRole }),
                 dispositionByAcquisitionRole: child.dispositionByAcquisitionRole,
-                ...(source.traitContext === undefined ? {} : { traitContext: source.traitContext }),
+                offerBuild: source.offerBuild,
                 ...(duplicateActionOwner === undefined
                   ? {}
                   : { timelineOwner: duplicateActionOwner }),
@@ -590,16 +584,10 @@ export function settleShopAcquisitionSite(
           : profile.groups.byKey[profile.slots.values[slotIndex]!.groupKey]?.options.byKey[
               optionKey
             ];
-      const paidOffer: PaidOffer =
-        shopOption?.boonRarityOverride === undefined
-          ? inventoryOffer
-          : Object.freeze({
-              ...inventoryOffer,
-              traitContext: Object.freeze({
-                ...(inventoryOffer.traitContext ?? {}),
-                boonRarityItemOverride: shopOption.boonRarityOverride,
-              }),
-            });
+      const paidOffer: PaidOffer = Object.freeze({
+        ...inventoryOffer,
+        offerBuild: shopItemBuild(room, shopOption?.boonRarityOverride),
+      });
       const prePurchaseTraits = execution.candidate.state.traitHistory;
       const gold = materializeShopGold({
         catalog,
@@ -645,7 +633,7 @@ export function settleShopAcquisitionSite(
             catalog,
             profile,
             branch: execution.candidate,
-            sourceOffer: inventoryOffer,
+            sourceOffer: paidOffer,
             slotIndex,
             excludedNames,
             requirements,
@@ -851,5 +839,16 @@ function closeShop(branch: RewardBranchState, shopKey: string): RewardBranchStat
     ...branch,
     state: Object.freeze({ ...branch.state, pendingShops: freezeRecord(pendingShops) }),
     pendingShopContinuations: freezeRecord(pendingShopContinuations),
+  });
+}
+
+/** A Shop item lies in its Shop room and carries its option's rarity override. */
+function shopItemBuild(
+  room: Pick<import('../../materialization').CanonicalAuthoredRoom, 'offerFacts'>,
+  itemOverride: import('../../../catalog-schema').BoonRarityOverride | undefined,
+): TraitOfferBuild {
+  return Object.freeze({
+    room: room.offerFacts,
+    ...(itemOverride === undefined ? {} : { source: Object.freeze({ itemOverride }) }),
   });
 }

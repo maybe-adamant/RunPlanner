@@ -224,7 +224,6 @@ function settleOrdinaryBoon(
           }),
         }),
         dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-        traitContext: {},
       },
     },
     (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
@@ -317,7 +316,6 @@ function convert(
         dispositionByAcquisitionRole: authored.dispositionByAcquisitionRole,
         artificerReplacementByAcquisitionRole: Object.freeze({ self: replacementReward }),
         artificerReplacementSiteByAcquisitionRole: Object.freeze({ self: replacementSite }),
-        traitContext: {},
       },
       deferArtificerReplacement: true,
     },
@@ -339,7 +337,6 @@ function convert(
         historySequence: index + 1,
         facts: (state) => factsWithHistory(facts(enteredBiomes), state.rewardHistory, new Set()),
         presentsMaterializedScreen: true,
-        traitContext: {},
       });
   if (!deferArtificerReplacement) mergeRewardFindingEmissions(findings, product.findingEmissions);
   return {
@@ -1070,7 +1067,6 @@ describe('The Artificer', () => {
             },
           },
           dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-          traitContext: {},
         },
       },
       devotionFacts,
@@ -1695,7 +1691,6 @@ describe('Sea Star on an Artificer replacement', () => {
         historySequence: 41,
         facts: (state) => factsWithHistory(facts(), state.rewardHistory, new Set()),
         presentsMaterializedScreen: true,
-        traitContext: {},
         authoredSeaStarDuplicateSiteKeys: new Set([
           seaStarDuplicateSiteKey(createAcquisitionRoleAddress(entry, 'self')),
         ]),
@@ -1732,7 +1727,6 @@ describe('Sea Star on an Artificer replacement', () => {
           self: replacement('MaxHealthDrop'),
         }),
         artificerReplacementSiteByAcquisitionRole: Object.freeze({ self: replacementSite }),
-        traitContext: {},
       });
     const resolution = { role: 'self', lifecyclePoint: 'roomRewardPickup' as const };
     expect(

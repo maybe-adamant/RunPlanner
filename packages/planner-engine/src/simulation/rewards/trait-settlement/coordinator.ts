@@ -57,6 +57,7 @@ import type {
   TraitOfferSourceContext,
 } from '../../traits/offer-domain';
 import { temporaryBoonRarityUses, limitedSwapUses } from '../../traits/offer-domain';
+import { traitOfferBuildSource, type TraitOfferBuild } from '../../traits/offer-build';
 import type { InitialOfferFinding } from '../../traits/authoring/initial-composition';
 import {
   optionIndex,
@@ -107,6 +108,8 @@ type TraitOfferAcquisitionMode =
       readonly levelResolution?: TraitOfferOptionLevelResolution;
       readonly sourceTraitAddress?: TraitOfferAddress;
       readonly sourceOptionKey: AuthoredTraitOfferTraits['selectedOptionKey'];
+      /** The residual shares its screen's one build. */
+      readonly screenSource: TraitOfferSourceContext;
     };
 
 interface ApplyTraitOfferOptions {
@@ -262,7 +265,8 @@ type TraitAcquisitionReward = {
   readonly producerKind?: CanonicalResolvedIncomingReward['producerKind'];
   readonly traitOffersByAcquisitionRole?: CanonicalResolvedIncomingReward['traitOffersByAcquisitionRole'];
   readonly levelResolutionsByAcquisitionRole?: CanonicalResolvedIncomingReward['levelResolutionsByAcquisitionRole'];
-  readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
+  /** Absent, the loot's builds read no room or source fact. */
+  readonly offerBuild?: TraitOfferBuild | undefined;
 };
 
 /** The fixed inputs every phase of one reached acquisition reads. */
@@ -355,13 +359,7 @@ function settleMissingOffer(
                       source: withBoonRarityFacts(
                         catalog,
                         generation,
-                        Object.freeze({
-                          ...sourceTraitContext,
-                          devotionNoDuo:
-                            sourceTraitContext.devotionNoDuo ??
-                            reward.offer?.rewardType === 'Devotion',
-                          resolvedProviderKey: giver,
-                        }),
+                        Object.freeze({ ...sourceTraitContext, resolvedProviderKey: giver }),
                       ),
                     }),
                   }),
@@ -379,19 +377,14 @@ function applyCallingCard(
   authored: AuthoredTraitOffer | undefined,
   sourceTraitContext: TraitOfferSourceContext,
 ) {
-  const { catalog, reward, mode } = inputs;
+  const { catalog, mode } = inputs;
   const authoredContext =
     authored === undefined
       ? undefined
       : withBoonRarityFacts(
           catalog,
           generation,
-          Object.freeze({
-            ...sourceTraitContext,
-            devotionNoDuo:
-              sourceTraitContext.devotionNoDuo ?? reward.offer?.rewardType === 'Devotion',
-            resolvedProviderKey: authored.giverKey,
-          }),
+          Object.freeze({ ...sourceTraitContext, resolvedProviderKey: authored.giverKey }),
         );
   const baseOffer =
     authored === undefined || authoredContext === undefined || mode.kind !== 'ordinary'
@@ -491,11 +484,7 @@ function evaluateAuthoredOffer(
   const evaluationContext = withBoonRarityFacts(
     catalog,
     generation,
-    Object.freeze({
-      ...sourceTraitContext,
-      devotionNoDuo: sourceTraitContext.devotionNoDuo ?? reward.offer?.rewardType === 'Devotion',
-      resolvedProviderKey: effectiveAuthored.giverKey,
-    }),
+    Object.freeze({ ...sourceTraitContext, resolvedProviderKey: effectiveAuthored.giverKey }),
   );
   const evaluation =
     echoLastRunBoon === undefined
@@ -1007,7 +996,7 @@ function settleConcaveStoneSecondary(
         traitOffersByAcquisitionRole: Object.freeze({
           concaveStoneSecondary: stone.secondary.offer,
         }),
-        traitContext: sourceTraitContext,
+        offerBuild: reward.offerBuild,
       },
       'concaveStoneSecondary',
       lifecyclePoint,
@@ -1017,6 +1006,7 @@ function settleConcaveStoneSecondary(
         mode: Object.freeze({
           kind: 'frozenConcaveStoneSecondary',
           sourceOptionKey: stone.secondary.sourceOptionKey,
+          screenSource: sourceTraitContext,
           ...(traitAddress === undefined ? {} : { sourceTraitAddress: traitAddress }),
           ...(stone.secondary.levelResolution === undefined
             ? {}
@@ -1080,11 +1070,10 @@ function applyTraitOfferForAcquisitionInternal(
     return settle({ branch });
   const authored = reward.traitOffersByAcquisitionRole?.[role];
   const before = branch.state.traitHistory;
-  const sourceTraitContext: TraitOfferSourceContext = Object.freeze({
-    ...(reward.traitContext ?? {}),
-    // Echo's own menus carry `IgnoreStackBoost`; its LastReward copy is a fresh provider loot.
-    ...(role === 'echoLastRunSelection' ? { stackBoostsSuppressed: true as const } : {}),
-  });
+  const sourceTraitContext =
+    inputs.mode.kind === 'frozenConcaveStoneSecondary'
+      ? inputs.mode.screenSource
+      : traitOfferBuildSource(reward.offerBuild, reward.offer?.rewardType === 'Devotion');
   if (authored === null) {
     const missing = settleMissingOffer(inputs, branch, generation, sourceTraitContext);
     findingEmissions.push(...missing.findingEmissions);
@@ -1221,7 +1210,10 @@ export function applyTraitOfferForAcquisition(
   findingChronology?: FindingChronology,
   options: ApplyTraitOfferOptions = {},
 ): TraitOfferAcquisitionSettlement {
-  const traitContext: TraitOfferSourceContext = Object.freeze({ ...(reward.traitContext ?? {}) });
+  const traitContext = traitOfferBuildSource(
+    reward.offerBuild,
+    reward.offer?.rewardType === 'Devotion',
+  );
   const product = applyTraitOfferForAcquisitionInternal(
     catalog,
     branch,
@@ -1411,7 +1403,7 @@ function applyEchoLastRunBoonForAcquisition(
   screenGiverKey: string,
   offer: AuthoredTraitOfferTraits,
   outcome: EchoLastRunBoonOutcome,
-  context: TraitOfferSourceContext,
+  offerBuild: TraitOfferBuild,
   lifecyclePoint: string,
   sequence: number,
   findingChronology?: FindingChronology,
@@ -1422,7 +1414,7 @@ function applyEchoLastRunBoonForAcquisition(
     {
       origin: address,
       traitOffersByAcquisitionRole: Object.freeze({ echoLastRunSelection: offer }),
-      traitContext: context,
+      offerBuild,
     },
     'echoLastRunSelection',
     lifecyclePoint,
@@ -1647,9 +1639,13 @@ function settleEchoLastRunBoon(
     offer.giverKey,
     nestedOffer,
     outcome,
+    // Echo's own menus carry `IgnoreStackBoost`; its LastReward copy is a fresh provider loot.
     Object.freeze({
-      freshRarityOverride: outcome.effectiveRarity,
-      ordinarySlotReplacement: 'forbidden',
+      source: Object.freeze({
+        freshRarityOverride: outcome.effectiveRarity,
+        ordinarySlotReplacement: 'forbidden' as const,
+        stackBoostsSuppressed: true,
+      }),
     }),
     lifecyclePoint,
     sequence,
@@ -1730,7 +1726,7 @@ function settleTraitsEncounterOffer(
   lifecyclePoint: string,
   sequence: number,
   findingChronology: FindingChronology | undefined,
-  routedTraitContext: TraitOfferSourceContext,
+  routedBuild: TraitOfferBuild,
   directTraitSetHistory: TraitHistoryState | undefined,
 ): EncounterOfferResult {
   const selected = offer.options[optionIndex(offer.selectedOptionKey)];
@@ -1745,7 +1741,7 @@ function settleTraitsEncounterOffer(
     {
       origin,
       traitOffersByAcquisitionRole: Object.freeze({ [acquisitionRole]: offer }),
-      traitContext: routedTraitContext,
+      offerBuild: routedBuild,
     },
     acquisitionRole,
     lifecyclePoint,
@@ -1764,7 +1760,7 @@ function settleTraitsEncounterOffer(
     lifecyclePoint,
     sequence,
     findingChronology,
-    routedTraitContext,
+    routedTraitContext: traitOfferBuildSource(routedBuild, false),
     applied,
     appliedEmissions: entryEmissions(appliedSettlement.findingEntries),
     appliedBlockedChild: appliedSettlement.blockedChild,
@@ -1809,18 +1805,16 @@ export function settleEncounterTraitOffer(
   lifecyclePoint: string,
   findingChronology?: FindingChronology,
   acquisitionRole = 'selection',
-  freshRarityOverride?: import('../../../catalog-schema').TraitRarity,
-  encounterSource?: TraitOfferSourceContext,
+  encounterBuild: TraitOfferBuild = Object.freeze({}),
   directTraitSetHistory?: TraitHistoryState,
   unresolvedProviderKey?: string,
 ): EncounterTraitOfferSettlement {
   const providerKey = offer?.giverKey ?? unresolvedProviderKey;
   if (providerKey === undefined)
     throw new Error('encounter trait offer settlement requires its known provider');
-  const routedTraitContext: TraitOfferSourceContext = Object.freeze({
-    ...(encounterSource ?? {}),
-    resolvedProviderKey: providerKey,
-    ...(freshRarityOverride === undefined ? {} : { freshRarityOverride }),
+  const routedBuild: TraitOfferBuild = Object.freeze({
+    ...encounterBuild,
+    source: Object.freeze({ ...encounterBuild.source, providerKey }),
   });
   if (offer === null) {
     const settlement = applyTraitOfferForAcquisition(
@@ -1829,7 +1823,7 @@ export function settleEncounterTraitOffer(
       {
         origin,
         traitOffersByAcquisitionRole: Object.freeze({ [acquisitionRole]: null }),
-        traitContext: routedTraitContext,
+        offerBuild: routedBuild,
       },
       acquisitionRole,
       lifecyclePoint,
@@ -1852,7 +1846,7 @@ export function settleEncounterTraitOffer(
           lifecyclePoint,
           sequence,
           findingChronology,
-          routedTraitContext,
+          routedBuild,
           directTraitSetHistory,
         )
       : (() => {
@@ -1863,7 +1857,7 @@ export function settleEncounterTraitOffer(
             {
               origin,
               traitOffersByAcquisitionRole: Object.freeze({ [acquisitionRole]: offer }),
-              traitContext: routedTraitContext,
+              offerBuild: routedBuild,
             },
             acquisitionRole,
             lifecyclePoint,

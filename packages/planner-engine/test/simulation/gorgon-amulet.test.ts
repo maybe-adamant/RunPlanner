@@ -242,7 +242,7 @@ describe('Gorgon Amulet lifecycle', () => {
           },
           providerKey: 'Athena',
           rarityLevel,
-          room: {},
+          room: { blockGiftBoons: false },
         }),
       ).toBe(expected);
     },
@@ -277,7 +277,7 @@ describe('Gorgon Amulet lifecycle', () => {
         }),
         providerKey: 'Athena',
         rarityLevel: 3,
-        room: {},
+        room: { blockGiftBoons: false },
       }),
     ).toBe('Common');
   });
@@ -309,7 +309,7 @@ describe('Gorgon Amulet lifecycle', () => {
         },
         providerKey: 'Athena',
         rarityLevel: 1,
-        room: {},
+        room: { blockGiftBoons: false },
       }),
     ).toBe('Rare');
     expect(
@@ -318,7 +318,7 @@ describe('Gorgon Amulet lifecycle', () => {
         branch,
         providerKey: 'Athena',
         rarityLevel: 4,
-        room: { boonRarityOverride: { Rare: 1 } },
+        room: { blockGiftBoons: false, boonRarityOverride: { Rare: 1 } },
       }),
     ).toBe('Rare');
   });
@@ -352,11 +352,12 @@ describe('Gorgon Amulet lifecycle', () => {
         'encounterCompleted',
         undefined,
         'gorgonAthena',
-        undefined,
         {
-          boonRarityItemOverride: gorgonSourceRarityOverride(rarityLevel),
-          gorgonResolvedRarity: rarity,
-          ...(rarityLevel > 1 ? { suppressTemporaryBoonRarity: true } : {}),
+          source: {
+            itemOverride: gorgonSourceRarityOverride(rarityLevel),
+            gorgonResolvedRarity: rarity,
+            ...(rarityLevel > 1 ? { suppressTemporaryBoonRarity: true } : {}),
+          },
         },
       );
       expect(settled.branch.state.stygianWell.yarnUses).toBe(expectedYarnUses);
@@ -526,7 +527,7 @@ describe('Gorgon Amulet lifecycle', () => {
         'encounterCompleted',
         undefined,
         'gorgonAthena',
-        rarity,
+        { source: { freshRarityOverride: rarity } },
       );
       expect(evaluated.branch.traitEvaluations?.at(-1)?.source).not.toHaveProperty(
         'athenaTriggerConditionMet',

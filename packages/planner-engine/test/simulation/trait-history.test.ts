@@ -275,7 +275,6 @@ describe('Selene Spell equipment chronology', () => {
       {
         ...source,
         presentsMaterializedScreen: true,
-        traitContext: {},
         hexActivationsByAcquisitionRole: { self: { selectedNodeKeys: ['1:2', '1:4', '2:2'] } },
       },
       1,

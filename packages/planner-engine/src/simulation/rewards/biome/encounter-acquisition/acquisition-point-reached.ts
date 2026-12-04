@@ -33,7 +33,7 @@ import { parseClockedTraitGeneratedPickupEntryKey } from '../../../../authored-p
 import { createUnresolvedPickupRewardState } from '../../../../authored-project/traits/state';
 import type { AuthoredRewardState } from '../../../../authored-project/model';
 import { traitOfferKeepsSpawnBuild } from '../../../state/pending-trait-offers';
-import { roomBoonRaritySource } from '../../../traits/offer-domain';
+import { roomTraitOfferBuild, type TraitOfferBuild } from '../../../traits/offer-build';
 import type { ResolvedRewardOffer } from '../../../../reward-kernel';
 import type { HistoryEvent, ProgressiveRoomHistoryViews } from '../../../history';
 import type { CanonicalAuthoredRoom } from '../../../materialization';
@@ -205,21 +205,24 @@ export function applyAcquisitionPointReachedTransition(
   // ignore it (TraitLogic.lua:1347), so any later build does not: a rebuild when
   // another screen closes, a rebuild at open after an invalidation, and a Mystery
   // Box's god built at unwrap. A rushed item is never marked.
-  const deliveryTraitContext = (
+  const deliveryOfferBuild = (
     due: HermesDeliveryDueContact,
     state: SimulationState,
     entry: import('../../../../authored-project/addresses').AcquisitionEntryAddress,
     reward: AuthoredRewardState | null,
-  ) => {
+  ): TraitOfferBuild => {
     const readsRoomOverride =
       // Guards the game's rule only: no Shrine-hosting room declares a rarity override.
       due.cause === 'rush' ||
       Object.keys(reward?.traitOffersByAcquisitionRole ?? {}).some((role) =>
         traitOfferKeepsSpawnBuild(state, createTraitOfferAddress(entry, role)),
       );
-    return readsRoomOverride && declaration.boonRarityOverride !== undefined
-      ? { traitContext: roomBoonRaritySource(declaration) }
-      : {};
+    return Object.freeze({
+      room: room.offerFacts,
+      source: Object.freeze({
+        roomFactsRead: readsRoomOverride ? (['boonRarityOverride'] as const) : [],
+      }),
+    });
   };
   const hermesDeliveryProducerFrontier = (input: {
     readonly address: import('../../../../authored-project/addresses').AcquisitionEntryAddress;
@@ -227,7 +230,7 @@ export function applyAcquisitionPointReachedTransition(
     readonly beforeEntry: RewardBranchState | undefined;
     readonly acquisitionView: NonNullable<ProgressiveRoomHistoryViews['entry']>;
     readonly atomicRegion: string;
-    readonly traitContext: ReturnType<typeof deliveryTraitContext>;
+    readonly offerBuild: TraitOfferBuild;
   }): RewardProducerFrontier => {
     const addressKey = semanticAddressKey(input.address);
     return Object.freeze({
@@ -262,7 +265,7 @@ export function applyAcquisitionPointReachedTransition(
           requiredEntryKeys: new Set([input.address.entryKey]),
           producerLifecycleKey: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
           entryProperties: hermesDeliveryPickupProperties,
-          ...input.traitContext,
+          offerBuild: input.offerBuild,
           historySequence: event.sequence,
           atomicRegion: input.atomicRegion,
           facts: (state) => factsAt(input.acquisitionView, state),
@@ -373,6 +376,7 @@ export function applyAcquisitionPointReachedTransition(
             ...localReward,
             properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: true,
+            offerBuild: roomTraitOfferBuild(room.offerFacts),
           }),
         ),
         ...(localActionOwner === undefined ? {} : { timelineOwner: localActionOwner }),
@@ -568,12 +572,7 @@ export function applyAcquisitionPointReachedTransition(
           candidate.reference.siteKey === event.siteKey &&
           candidate.reference.entryKey === event.entryKey,
       )?.owner;
-      const traitContext = deliveryTraitContext(
-        due.due,
-        inputs.sourceBranch.state,
-        entry,
-        retained,
-      );
+      const offerBuild = deliveryOfferBuild(due.due, inputs.sourceBranch.state, entry, retained);
       const settled = settlePickupAcquisitionSite(catalog, inputs.sourceBranch, {
         siteOwner: room.origin,
         site: site.address,
@@ -583,7 +582,7 @@ export function applyAcquisitionPointReachedTransition(
         requiredEntryKeys: new Set([event.entryKey]),
         producerLifecycleKey: HERMES_SHRINE_DELIVERY_PRODUCER_KEY,
         entryProperties: hermesDeliveryPickupProperties,
-        ...traitContext,
+        offerBuild,
         historySequence: event.sequence,
         facts: (state) => factsAt(acquisitionView, state),
         findingChronology: chronology,
@@ -625,7 +624,7 @@ export function applyAcquisitionPointReachedTransition(
             beforeEntry: inputs.sourceBranch,
             acquisitionView,
             atomicRegion: ownerRegion(entry),
-            traitContext,
+            offerBuild,
           }),
         ]),
         roleFrontiers: settled.roleFrontiers,
@@ -665,7 +664,10 @@ export function applyAcquisitionPointReachedTransition(
         facts: (state) => factsAt(acquisitionView, state),
         presentsMaterializedScreen: true,
         // The Gift spawns the replacement as new room loot (GiftLogic.lua:29).
-        traitContext: roomBoonRaritySource(declaration),
+        offerBuild: Object.freeze({
+          room: room.offerFacts,
+          source: Object.freeze({ roomFactsRead: ['boonRarityOverride'] as const }),
+        }),
         findingChronology: chronology,
         authoredSeaStarDuplicateSiteKeys,
       });

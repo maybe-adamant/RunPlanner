@@ -395,7 +395,6 @@ describe('Narcissus pickup producer', () => {
         'encounterCompleted',
         undefined,
         'selection',
-        undefined,
         {},
         undefined,
         'Narcissus',
@@ -423,7 +422,6 @@ describe('Narcissus pickup producer', () => {
         'encounterCompleted',
         undefined,
         'selection',
-        undefined,
         {},
       );
       expect(

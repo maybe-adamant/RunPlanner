@@ -1,3 +1,4 @@
+import { roomTraitOfferBuild } from '../../../traits/offer-build';
 import { roomRunsCages } from '../../../encounters/model';
 import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
@@ -107,10 +108,6 @@ export function materializeFieldsOptionalOfferPoint(
         ? {}
         : { hexActivationsByAcquisitionRole: state.hexActivationsByAcquisitionRole }),
       dispositionByAcquisitionRole: state.dispositionByAcquisitionRole,
-      traitContext: Object.freeze({
-        blockGiftBoons: declaration.blockGiftBoons,
-        devotionNoDuo: offer.rewardType === 'Devotion',
-      }),
     });
   };
   const contextFor = (reward: CanonicalFieldsOptionalReward) => ({
@@ -227,6 +224,7 @@ export function materializeFieldsOptionalOfferPoint(
             offer,
             properties: placedPickupProperties({ kind: 'drop' }),
             presentsMaterializedScreen: true,
+            offerBuild: roomTraitOfferBuild(room.offerFacts),
           }),
           historySequence: acquisitionEvent.sequence,
           authoredSeaStarDuplicateSiteKeys: inputs.authoredSeaStarDuplicateSiteKeys,

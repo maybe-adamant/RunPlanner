@@ -39,7 +39,7 @@ import type {
   AuthoredLevelResolution,
   AuthoredTraitOffer,
 } from '../../authored-project/traits/state';
-import type { TraitOfferSourceContext } from '../traits/offer-domain';
+import type { RoomOfferFacts } from '../traits/offer-build';
 import type { ResolvedRewardOffer } from '../../reward-kernel/model';
 import type {
   MaterializedEncounterPhase,
@@ -98,7 +98,6 @@ export interface CanonicalResolvedIncomingReward extends CanonicalRerollableRewa
   readonly hexActivationsByAcquisitionRole?:
     import('../../authored-project/model').HexActivationsByAcquisitionRole | undefined;
   readonly dispositionByAcquisitionRole?: import('../../authored-project/model').AuthoredRewardState['dispositionByAcquisitionRole'];
-  readonly traitContext?: TraitOfferSourceContext;
   readonly resolvedStoreKey?: string;
   /**
    * An Anomaly always creates and consumes its retained offer. Its authored
@@ -121,7 +120,6 @@ export interface CanonicalShopOffer {
     import('../../authored-project/model').AnvilResultsByAcquisitionRole | undefined;
   readonly hexActivationsByAcquisitionRole?:
     import('../../authored-project/model').HexActivationsByAcquisitionRole | undefined;
-  readonly traitContext?: TraitOfferSourceContext;
 }
 
 /** The entered Preboss's Contract pedestal item, drawn from its own one-slot store profile. */
@@ -163,7 +161,6 @@ export interface CanonicalLocalReward extends CanonicalRerollableReward {
   readonly levelResolutionsByAcquisitionRole?:
     Readonly<Record<string, AuthoredLevelResolution>> | undefined;
   readonly dispositionByAcquisitionRole?: import('../../authored-project/model').AuthoredRewardState['dispositionByAcquisitionRole'];
-  readonly traitContext?: TraitOfferSourceContext;
   readonly resolvedStoreKey: string;
 }
 
@@ -178,7 +175,6 @@ export interface CanonicalFieldsOptionalReward {
   readonly levelResolutionsByAcquisitionRole?:
     Readonly<Record<string, AuthoredLevelResolution>> | undefined;
   readonly dispositionByAcquisitionRole?: import('../../authored-project/model').AuthoredRewardState['dispositionByAcquisitionRole'];
-  readonly traitContext?: TraitOfferSourceContext;
   readonly resolvedStoreKey: 'FieldsOptionalRewards';
 }
 
@@ -190,7 +186,6 @@ export interface CanonicalRewardWheelOffer extends CanonicalRerollableReward {
   readonly levelResolutionsByAcquisitionRole?:
     Readonly<Record<string, AuthoredLevelResolution>> | undefined;
   readonly dispositionByAcquisitionRole?: import('../../authored-project/model').AuthoredRewardState['dispositionByAcquisitionRole'];
-  readonly traitContext?: TraitOfferSourceContext;
   readonly picked: boolean;
 }
 
@@ -221,6 +216,8 @@ export interface CanonicalAuthoredRoom {
   readonly origin: OccurrenceAddress;
   readonly occurrenceId: OccurrenceId;
   readonly gameName: string;
+  /** What a trait-offer build reads from this room, for every loot lying in it. */
+  readonly offerFacts: RoomOfferFacts;
   /** Context-resolved incoming producer binding retained for reward generation. */
   readonly incomingRewardBinding: import('../../reward-kernel/bindings').RewardProducerBinding;
   /** Declaration-owned room classification retained for downstream products. */
@@ -324,7 +321,6 @@ export interface CanonicalAuthoredRoom {
     | 'traitOffersByAcquisitionRole'
     | 'levelResolutionsByAcquisitionRole'
     | 'dispositionByAcquisitionRole'
-    | 'traitContext'
   >;
   readonly localRewards?: readonly CanonicalLocalReward[];
   readonly unresolvedLocalRewards?: readonly Omit<
@@ -333,7 +329,6 @@ export interface CanonicalAuthoredRoom {
     | 'traitOffersByAcquisitionRole'
     | 'levelResolutionsByAcquisitionRole'
     | 'dispositionByAcquisitionRole'
-    | 'traitContext'
   >[];
   readonly fieldsOptionalRewards?: readonly CanonicalFieldsOptionalReward[];
   readonly fieldsSpatial?: FieldsSpatialState;
@@ -345,7 +340,6 @@ export interface CanonicalAuthoredRoom {
     | 'traitOffersByAcquisitionRole'
     | 'levelResolutionsByAcquisitionRole'
     | 'dispositionByAcquisitionRole'
-    | 'traitContext'
   >[];
   readonly rewardWheels?: readonly CanonicalRewardWheel[];
   readonly entryState?: CanonicalShopEntryState;

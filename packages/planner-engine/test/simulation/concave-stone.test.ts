@@ -1,3 +1,4 @@
+import type { TraitOfferBuild } from '../../src/simulation/traits/offer-build';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   createBiomeAddress,
@@ -79,7 +80,7 @@ function branchWithStone(
 function settle(
   value: AuthoredTraitOfferTraits,
   rank: 'Common' | 'Rare' | 'Epic' | 'Heroic' = 'Common',
-  traitContext: Record<string, unknown> = {},
+  offerBuild: TraitOfferBuild = {},
   traitHistory = createTraitHistoryState(),
 ) {
   const branch = branchWithStone(rank, traitHistory);
@@ -89,7 +90,7 @@ function settle(
     {
       origin,
       traitOffersByAcquisitionRole: Object.freeze({ self: value }),
-      traitContext: Object.freeze(traitContext),
+      offerBuild,
     },
     'self',
     'traitAcquired',
@@ -108,7 +109,6 @@ function settleWithKeepsakes(
     {
       origin,
       traitOffersByAcquisitionRole: Object.freeze({ self: value }),
-      traitContext: Object.freeze({}),
     },
     'self',
     'traitAcquired',

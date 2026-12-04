@@ -65,7 +65,6 @@ describe('trait offer context deduplication', () => {
       'encounterCompleted',
       undefined,
       'first',
-      undefined,
       {},
     );
     const second = settleEncounterTraitOffer(
@@ -77,7 +76,6 @@ describe('trait offer context deduplication', () => {
       'encounterCompleted',
       undefined,
       'second',
-      undefined,
       {},
     );
     expect(second.branch.state.traitHistory.equippedTraits.ApolloWeaponBoon).toBeDefined();

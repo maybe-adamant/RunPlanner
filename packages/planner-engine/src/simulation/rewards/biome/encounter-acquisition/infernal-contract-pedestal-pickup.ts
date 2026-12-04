@@ -1,3 +1,4 @@
+import { roomTraitOfferBuild } from '../../../traits/offer-build';
 import type { Catalog, RoomDeclaration } from '../../../../catalog-schema';
 import { storeSpawnPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import {
@@ -135,7 +136,7 @@ export function settleInfernalContractPedestalPickup(inputs: {
           producerKind: 'shop',
           properties: storeSpawnPickupProperties(),
           presentsMaterializedScreen: true,
-          ...(pedestal.traitContext === undefined ? {} : { traitContext: pedestal.traitContext }),
+          offerBuild: roomTraitOfferBuild(room.offerFacts),
         },
         facts,
         region,
@@ -176,9 +177,7 @@ export function settleInfernalContractPedestalPickup(inputs: {
               ...(pedestal.dispositionByAcquisitionRole === undefined
                 ? {}
                 : { dispositionByAcquisitionRole: pedestal.dispositionByAcquisitionRole }),
-              ...(pedestal.traitContext === undefined
-                ? {}
-                : { traitContext: pedestal.traitContext }),
+              offerBuild: roomTraitOfferBuild(room.offerFacts),
               ...(timelineOwner === undefined ? {} : { timelineOwner }),
             }),
           ),

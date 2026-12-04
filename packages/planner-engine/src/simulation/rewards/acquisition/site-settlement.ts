@@ -1,3 +1,4 @@
+import { roomTraitOfferBuild, type TraitOfferBuild } from '../../traits/offer-build';
 import { staticallyExcludedCandidateResult } from '../producer-frontiers';
 import { reachedRewardOfferExclusion, sourceSupportReason } from '../offer-exclusions';
 import {
@@ -121,7 +122,11 @@ export function settleProducerAcquisitionSite(
     ...withRoomStoredSourceProducts(
       catalog,
       room,
-      Object.freeze({ ...incoming, presentsMaterializedScreen: true }),
+      Object.freeze({
+        ...incoming,
+        presentsMaterializedScreen: true,
+        offerBuild: roomTraitOfferBuild(room.offerFacts),
+      }),
     ),
     ...(timelineOwner === undefined ? {} : { timelineOwner }),
     ...(incoming.producerLifecycleKey === 'RoomReward'
@@ -262,7 +267,7 @@ export function settleOwnedAcquisitionSite(
         facts,
         // The replacement settles on the same screen its source presented.
         presentsMaterializedScreen: source.presentsMaterializedScreen,
-        ...(source.traitContext === undefined ? {} : { traitContext: source.traitContext }),
+        offerBuild: source.offerBuild,
         ...(atomicRegion === undefined ? {} : { atomicRegion }),
         ...(findingChronology === undefined ? {} : { findingChronology }),
         ...(request.authoredSeaStarDuplicateSiteKeys === undefined
@@ -309,7 +314,8 @@ export function settleAcquisitionResolvedReward(
     readonly createdNotGiven?: true;
     /** Whether this settlement presents a materialized reward screen (see {@link AcquisitionSource}). */
     readonly presentsMaterializedScreen: boolean;
-    readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
+    /** Absent, the loot's builds read no room or source fact. */
+    readonly offerBuild?: TraitOfferBuild | undefined;
     readonly timelineOwner?: SemanticAddress;
     readonly historySequence: number;
     readonly directTraitSetBranch?: RewardBranchState;
@@ -413,7 +419,7 @@ export function settleAcquisitionResolvedReward(
           : { hexActivationsByAcquisitionRole: request.reward.hexActivationsByAcquisitionRole }),
         dispositionByAcquisitionRole: request.reward.dispositionByAcquisitionRole,
         presentsMaterializedScreen: request.presentsMaterializedScreen,
-        ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+        offerBuild: request.offerBuild,
       }),
       ...(request.timelineOwner === undefined ? {} : { timelineOwner: request.timelineOwner }),
       historySequence: request.historySequence,
@@ -455,7 +461,8 @@ export function settleArtificerReplacementAcquisition(
     readonly facts: RewardFactsFactory;
     /** Whether this settlement presents a materialized reward screen (see {@link AcquisitionSource}). */
     readonly presentsMaterializedScreen: boolean;
-    readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
+    /** Absent, the loot's builds read no room or source fact. */
+    readonly offerBuild?: TraitOfferBuild | undefined;
     readonly atomicRegion?: string;
     readonly findingChronology?: FindingChronology;
     readonly authoredSeaStarDuplicateSiteKeys?: ReadonlySet<string>;
@@ -542,7 +549,7 @@ export function settleArtificerReplacementAcquisition(
           : { hexActivationsByAcquisitionRole: replacement.hexActivationsByAcquisitionRole }),
         dispositionByAcquisitionRole: replacement.dispositionByAcquisitionRole,
         presentsMaterializedScreen: request.presentsMaterializedScreen,
-        ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+        offerBuild: request.offerBuild,
         ...(request.timelineOwner === undefined ? {} : { timelineOwner: request.timelineOwner }),
       }),
       Object.freeze({ ...binding, historySequence: request.historySequence }),
@@ -598,7 +605,8 @@ export function settlePickupAcquisitionSite(
     readonly facts: RewardFactsFactory;
     /** Whether this settlement presents a materialized reward screen (see {@link AcquisitionSource}). */
     readonly presentsMaterializedScreen: boolean;
-    readonly traitContext?: CanonicalResolvedIncomingReward['traitContext'];
+    /** Absent, the loot's builds read no room or source fact. */
+    readonly offerBuild?: TraitOfferBuild | undefined;
     /**
      * Atomic chronology owner when a materialized pickup is reached through a
      * different authored action, such as a rushed Hermes Shrine purchase.
@@ -728,7 +736,7 @@ export function settlePickupAcquisitionSite(
             ? {}
             : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
           presentsMaterializedScreen: request.presentsMaterializedScreen,
-          ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+          offerBuild: request.offerBuild,
           ...(candidateTimelineOwner === undefined
             ? {}
             : { timelineOwner: candidateTimelineOwner }),
@@ -815,7 +823,7 @@ export function settlePickupAcquisitionSite(
         historySequence: request.historySequence,
         facts: request.facts,
         presentsMaterializedScreen: request.presentsMaterializedScreen,
-        ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+        offerBuild: request.offerBuild,
         ...(request.atomicRegion === undefined ? {} : { atomicRegion: request.atomicRegion }),
         ...(request.findingChronology === undefined
           ? {}
@@ -863,7 +871,7 @@ export function settlePickupAcquisitionSite(
             ? {}
             : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
           presentsMaterializedScreen: request.presentsMaterializedScreen,
-          ...(request.traitContext === undefined ? {} : { traitContext: request.traitContext }),
+          offerBuild: request.offerBuild,
           ...(entryTimelineOwner === undefined ? {} : { timelineOwner: entryTimelineOwner }),
           dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
           artificerReplacementByAcquisitionRole: Object.freeze(

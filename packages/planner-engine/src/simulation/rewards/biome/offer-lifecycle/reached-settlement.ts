@@ -101,7 +101,7 @@ export function applyReachedOfferSettlement(
         source: withRoomStoredSourceProducts(
           catalog,
           room,
-          shipWheelRoomRewardSource(wheel, picked),
+          shipWheelRoomRewardSource(room, wheel, picked),
         ),
         ...(timelineOwner === undefined ? {} : { timelineOwner }),
         historySequence: event.sequence,

@@ -55,10 +55,6 @@ function incomingCandidateForOffer(
   return Object.freeze({
     ...incoming,
     ...state,
-    traitContext: Object.freeze({
-      ...incoming.traitContext,
-      devotionNoDuo: offer.rewardType === 'Devotion',
-    }),
   });
 }
 
@@ -287,10 +283,6 @@ export function generateIncomingReward(
           ? {}
           : { hexActivationsByAcquisitionRole: state.hexActivationsByAcquisitionRole }),
         dispositionByAcquisitionRole: state.dispositionByAcquisitionRole,
-        traitContext: Object.freeze({
-          blockGiftBoons: context.declaration.blockGiftBoons,
-          devotionNoDuo: offer.rewardType === 'Devotion',
-        }),
       });
     };
     if (event.source === 'hubTarget') {

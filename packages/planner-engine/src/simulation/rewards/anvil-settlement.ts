@@ -1,3 +1,4 @@
+import { traitOfferBuildSource, type TraitOfferBuild } from '../traits/offer-build';
 import type { Catalog } from '../../catalog-schema';
 import type { AuthoredAnvilResult, AuthoredRewardState } from '../../authored-project/model';
 import type { ResolvedTraitOfferSource } from '../traits/offer-domain';
@@ -59,7 +60,8 @@ interface AnvilAcquisitionFrontier {
   readonly beforeRole: RewardBranchState | undefined;
   readonly source: {
     readonly offer: ResolvedRewardOffer;
-    readonly traitContext?: ResolvedTraitOfferSource | undefined;
+    /** Absent, the loot's builds read no room or source fact. */
+    readonly offerBuild?: TraitOfferBuild | undefined;
     readonly dispositionByAcquisitionRole?: AuthoredRewardState['dispositionByAcquisitionRole'];
   };
 }
@@ -253,7 +255,10 @@ export function createAnvilCandidateCapability(
   )
     return undefined;
   const { state } = branch;
-  const source = frontier.source.traitContext ?? Object.freeze({});
+  const source = traitOfferBuildSource(
+    frontier.source.offerBuild,
+    frontier.source.offer.rewardType === 'Devotion',
+  );
   const temporaryHammerTraitKeys = new Set(
     state.keepsakes.experimentalHammers
       .filter((hammer) => hammer.active)

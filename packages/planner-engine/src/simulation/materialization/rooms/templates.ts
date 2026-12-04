@@ -41,11 +41,6 @@ import type {
   CanonicalInfernalContractPedestal,
   BiomeMaterializationLoadout,
 } from '../model';
-import {
-  firstRunOfferSource,
-  roomBoonRaritySource,
-  type TraitOfferSourceContext,
-} from '../../traits/offer-domain';
 import type { ResolvedRewardOffer } from '../../../reward-kernel/model';
 import { resolveAcquisitionRole } from '../../../reward-kernel/history';
 import type { ResolvedRoutePosition } from '../../../authored-project/route-context';
@@ -203,19 +198,12 @@ export function enteredRewardStore(
 }
 
 /**
- * Source description only: the reached simulation state supplies player and
- * run facts when assessment joins this descriptor.
- *
  * The loadout check is a deliberate reachability precondition, not a read: a
  * materialized reward may only exist where the route resolves a loadout
  * (authored, or fixed by its save profile), and an incomplete project must fail here rather than publish a
- * reward screen built on an unauthored loadout. It stays after the loadout
- * stopped feeding the returned description.
+ * reward screen built on an unauthored loadout.
  */
-function traitContextForOffer(
-  context: AuthoredRoomMaterializationContext,
-  offer: ResolvedRewardOffer,
-): TraitOfferSourceContext {
+function requireRewardLoadout(context: AuthoredRoomMaterializationContext): void {
   if (
     context.loadout === undefined ||
     context.loadout.weaponKey?.length === 0 ||
@@ -223,12 +211,6 @@ function traitContextForOffer(
   ) {
     fail(`${context.room.gameName} reward materialization requires a route loadout`);
   }
-  return Object.freeze({
-    blockGiftBoons: context.room.blockGiftBoons,
-    ...roomBoonRaritySource(context.room),
-    devotionNoDuo: offer.rewardType === 'Devotion',
-    ...firstRunOfferSource(context.room, context.routePosition.routeKey),
-  });
 }
 
 /** A room reward is bought from its Shop, or dropped free, unduplicable if its encounter spawns it so. */
@@ -266,6 +248,7 @@ function materializedIncomingReward(
     ...(storeKey === undefined ? {} : { resolvedStoreKey: storeKey }),
   });
   if (authoredReward === null) return Object.freeze({ unresolvedIncomingReward: base });
+  requireRewardLoadout(context);
   const acquired: ReturnType<typeof acquiredReward> =
     offerOrigin === undefined
       ? acquiredReward(
@@ -307,7 +290,6 @@ function materializedIncomingReward(
         ? {}
         : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
       dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-      traitContext: traitContextForOffer(context, reward.offer),
     }),
   });
 }
@@ -349,6 +331,7 @@ function fixedIncomingReward(
   producerLifecycleKey: string,
   offer: ResolvedRewardOffer,
 ): CanonicalResolvedIncomingReward {
+  requireRewardLoadout(context);
   const storeKey = resolvedStoreKey(context.room, context.batchStoreKey);
   return Object.freeze({
     origin: createIncomingRewardAddress(context.biome, context.occurrence.occurrenceId),
@@ -359,7 +342,6 @@ function fixedIncomingReward(
     offer,
     traitOffersByAcquisitionRole: Object.freeze({}),
     dispositionByAcquisitionRole: Object.freeze({}),
-    traitContext: traitContextForOffer(context, offer),
     ...(storeKey === undefined ? {} : { resolvedStoreKey: storeKey }),
   });
 }
@@ -547,6 +529,7 @@ function materializeFieldsCombat(
   const cageRerolls = context.rerolledOwners;
   const localRewards = cageLeaves.flatMap(({ base, reward: firstDraw }) => {
     if (firstDraw === null) return [];
+    requireRewardLoadout(context);
     const { reward, products } = acquiredReward(
       context.catalog,
       context.biome.routeKey,
@@ -566,27 +549,25 @@ function materializeFieldsCombat(
           ? {}
           : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
         dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-        traitContext: traitContextForOffer(context, reward.offer),
       }),
     ];
   });
-  const fieldsOptionalRewards = optionalLeaves.flatMap(({ base, reward }) =>
-    reward === null
-      ? []
-      : [
-          Object.freeze({
-            ...base,
-            offer: reward.offer,
-            traitOffersByAcquisitionRole: reward.traitOffersByAcquisitionRole,
-            levelResolutionsByAcquisitionRole: reward.levelResolutionsByAcquisitionRole,
-            ...(reward.hexActivationsByAcquisitionRole === undefined
-              ? {}
-              : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
-            dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-            traitContext: traitContextForOffer(context, reward.offer),
-          }),
-        ],
-  );
+  const fieldsOptionalRewards = optionalLeaves.flatMap(({ base, reward }) => {
+    if (reward === null) return [];
+    requireRewardLoadout(context);
+    return [
+      Object.freeze({
+        ...base,
+        offer: reward.offer,
+        traitOffersByAcquisitionRole: reward.traitOffersByAcquisitionRole,
+        levelResolutionsByAcquisitionRole: reward.levelResolutionsByAcquisitionRole,
+        ...(reward.hexActivationsByAcquisitionRole === undefined
+          ? {}
+          : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
+        dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
+      }),
+    ];
+  });
   return Object.freeze({
     activeEncounterSlotKeys: Object.freeze([
       passive.key,
@@ -704,11 +685,6 @@ export function materializeShipCombatState(
             ? {}
             : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
           dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-          traitContext: Object.freeze({
-            blockGiftBoons: room.blockGiftBoons,
-            ...roomBoonRaritySource(room),
-            devotionNoDuo: reward.offer.rewardType === 'Devotion',
-          }),
         }),
       ];
     });
@@ -760,6 +736,7 @@ function materializeShopEntry(
     fail(`${context.room.gameName} references unknown shop profile ${shop.profileKey}`);
   }
   const travelState = shop.travelDealRefill;
+  if (travelState !== undefined && travelState.reward !== null) requireRewardLoadout(context);
   const materializedTravel =
     travelState === undefined || travelState.reward === null
       ? undefined
@@ -783,7 +760,6 @@ function materializeShopEntry(
             : {
                 hexActivationsByAcquisitionRole: travelState.reward.hexActivationsByAcquisitionRole,
               }),
-          traitContext: traitContextForOffer(context, travelState.reward.offer),
         });
   return Object.freeze({
     kind: 'shop',
@@ -803,6 +779,7 @@ function materializeShopEntry(
             slot.key,
           ),
         });
+        if (authored.reward !== null) requireRewardLoadout(context);
         return authored.reward === null
           ? []
           : [
@@ -814,7 +791,6 @@ function materializeShopEntry(
                 levelResolutionsByAcquisitionRole:
                   authored.reward.levelResolutionsByAcquisitionRole,
                 dispositionByAcquisitionRole: authored.reward.dispositionByAcquisitionRole,
-                traitContext: traitContextForOffer(context, authored.reward.offer),
                 ...(authored.reward.anvilResultsByAcquisitionRole === undefined
                   ? {}
                   : {
@@ -863,6 +839,7 @@ export function materializeInfernalContractPedestal(
     fail(`${context.room.gameName} has no single-slot Infernal Contract profile`);
   const reward = authored.reward;
   if (reward === null) return null;
+  requireRewardLoadout(context);
   return Object.freeze({
     offerKey: INFERNAL_CONTRACT_ENTRY_KEY,
     offerOrigin: createInfernalContractPedestalAddress(
@@ -880,7 +857,6 @@ export function materializeInfernalContractPedestal(
       ? {}
       : { hexActivationsByAcquisitionRole: reward.hexActivationsByAcquisitionRole }),
     dispositionByAcquisitionRole: reward.dispositionByAcquisitionRole,
-    traitContext: traitContextForOffer(context, reward.offer),
   });
 }
 

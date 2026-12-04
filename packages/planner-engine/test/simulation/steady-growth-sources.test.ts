@@ -93,7 +93,6 @@ function acquire(
     'encounterCompleted',
     undefined,
     'selection',
-    undefined,
     {},
   ).branch;
 }

@@ -41,6 +41,15 @@ engine work only. Below, `A#x` links the audit section `#x`.
    - Ordinary forces Hermes;
    - NPC Yarn and Favor match the engine, and a delivery can come due in
      `C_Boss01`.
+9. **Wheel Devotion** is pinned in slice 3 by a catalog assertion that a
+   reward-wheel room declares fewer than two exits.
+10. **Big and Triple Pom Yarn expectation** is published in slice 6, with the
+    game module's spend check adjusted in the same slice if needed.
+11. **Slice 1 is pure movement.** It reproduces today's gaps (C10-C12) until
+    slice 3; plan and candidate equivalence stay byte-identical, while the
+    simulation digest rebaselines only for the canonical shape (room offer
+    facts on the room, no `traitContext` on rewards).
+12. **No open-time Pom stale-target build.**
 
 ## 1. Engine cases
 
@@ -210,7 +219,7 @@ The batch ends with one `npm run check`.
 
 | #   | Status   |
 | --- | -------- |
-| 1   | proposed |
+| 1   | delivered, in review |
 | 2   | proposed |
 | 3   | proposed |
 | 4   | proposed |

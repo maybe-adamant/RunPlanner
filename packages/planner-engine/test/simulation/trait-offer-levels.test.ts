@@ -425,7 +425,7 @@ describe('Persephone effective offer levels', () => {
     expect(result).toEqual({ effectiveLevel: 1, findings: [] });
   });
 
-  it('suppresses both boosts through the exact Echo last-run selection settlement role', () => {
+  it("suppresses both boosts on a loot carrying Echo's IgnoreStackBoost", () => {
     const settled = applyTraitOfferForAcquisition(
       catalog,
       pomBranch(),
@@ -434,7 +434,7 @@ describe('Persephone effective offer levels', () => {
         traitOffersByAcquisitionRole: Object.freeze({
           echoLastRunSelection: offer(5),
         }),
-        traitContext: Object.freeze({}),
+        offerBuild: { source: { stackBoostsSuppressed: true } },
       },
       'echoLastRunSelection',
       'traitAcquired',
@@ -452,7 +452,6 @@ describe('Persephone effective offer levels', () => {
         producerLifecycleKey: 'EchoLastReward',
         producerKind: 'freeReward',
         traitOffersByAcquisitionRole: Object.freeze({ self: offer(5) }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',
@@ -521,7 +520,6 @@ describe('Persephone effective offer levels', () => {
               rejectedOptionKey: 'option3' as const,
             }),
           }),
-          traitContext: Object.freeze({}),
         },
         'self',
         'traitAcquired',
@@ -544,7 +542,6 @@ describe('Persephone effective offer levels', () => {
         producerLifecycleKey: 'ordinaryShop',
         producerKind: 'shop',
         traitOffersByAcquisitionRole: Object.freeze({ self: offer(5) }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',
@@ -572,7 +569,6 @@ describe('Persephone effective offer levels', () => {
       {
         origin: owner,
         traitOffersByAcquisitionRole: Object.freeze({ self: offer(5) }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',
@@ -613,7 +609,6 @@ describe('Persephone effective offer levels', () => {
       {
         origin: owner,
         traitOffersByAcquisitionRole: Object.freeze({ self: value }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',
@@ -647,7 +642,6 @@ describe('Persephone effective offer levels', () => {
       {
         origin: owner,
         traitOffersByAcquisitionRole: Object.freeze({ self: hephaestusPremiumOffer() }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',
@@ -694,7 +688,6 @@ describe('Persephone effective offer levels', () => {
       {
         origin: owner,
         traitOffersByAcquisitionRole: Object.freeze({ self: value }),
-        traitContext: Object.freeze({}),
       },
       'self',
       'traitAcquired',

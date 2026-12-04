@@ -123,7 +123,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
       undefined,
       'Circe',
@@ -221,7 +220,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const active = applied.branch.state.arcanaFear.arcana.active;
@@ -258,7 +256,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     expect(red.branch.state.arcanaFear).toBe(exhausted);
@@ -307,7 +304,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     expect(repeated.branch.state.arcanaFear).toBe(disabled.state);
@@ -468,7 +464,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     const child = createCirceResolutionAddress(circeOwner, 'option1');
@@ -498,7 +493,6 @@ describe('Circe selected trait acquisition', () => {
       'encounterCompleted',
       undefined,
       'selection',
-      undefined,
       {},
     );
     expect(paired.branch.state.arcanaFear.arcana.active).toEqual(

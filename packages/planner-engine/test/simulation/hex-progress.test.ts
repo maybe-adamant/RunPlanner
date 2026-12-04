@@ -722,7 +722,6 @@ describe('finite Hex progress', () => {
           producerLifecycleKey: 'RoomReward',
           properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
-          traitContext: {},
           hexActivationsByAcquisitionRole: shallowestPathActivation(initial, 3),
         },
       },

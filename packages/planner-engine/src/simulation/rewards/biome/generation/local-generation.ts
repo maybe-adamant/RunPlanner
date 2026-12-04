@@ -1,3 +1,4 @@
+import { roomTraitOfferBuild } from '../../../traits/offer-build';
 import { roomRunsCages } from '../../../encounters/model';
 import { placedPickupProperties } from '../../../../authored-project/acquisition/pickup-properties';
 import type { Catalog } from '../../../../catalog-schema';
@@ -49,10 +50,6 @@ function localCandidateForOffer(
   return Object.freeze({
     ...localReward,
     ...state,
-    traitContext: Object.freeze({
-      ...localReward.traitContext,
-      devotionNoDuo: offer.rewardType === 'Devotion',
-    }),
   });
 }
 
@@ -182,6 +179,7 @@ export function generateLocalRewards(
                   ...candidate,
                   properties: placedPickupProperties({ kind: 'drop' }),
                   presentsMaterializedScreen: true,
+                  offerBuild: roomTraitOfferBuild(context.room.offerFacts),
                 }),
                 historySequence: acquisition.event.sequence,
                 authoredSeaStarDuplicateSiteKeys: inputs.authoredSeaStarDuplicateSiteKeys,
@@ -273,10 +271,6 @@ export function generateLocalRewards(
               ? {}
               : { hexActivationsByAcquisitionRole: state.hexActivationsByAcquisitionRole }),
             dispositionByAcquisitionRole: state.dispositionByAcquisitionRole,
-            traitContext: Object.freeze({
-              blockGiftBoons: context.declaration.blockGiftBoons,
-              devotionNoDuo: offer.rewardType === 'Devotion',
-            }),
           });
           const candidateFindings = new Map<string, FindingRegionEntry>();
           const candidateContext: OfferProcessingContext = Object.freeze({
@@ -318,6 +312,7 @@ export function generateLocalRewards(
                   ...candidate,
                   properties: placedPickupProperties({ kind: 'drop' }),
                   presentsMaterializedScreen: true,
+                  offerBuild: roomTraitOfferBuild(context.room.offerFacts),
                 }),
                 historySequence: acquisition.event.sequence,
                 authoredSeaStarDuplicateSiteKeys: inputs.authoredSeaStarDuplicateSiteKeys,
