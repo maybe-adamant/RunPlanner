@@ -725,6 +725,8 @@ export interface FindingLabels extends EncounterIssueNames {
   readonly challengeSwitchKind: ChallengeSwitchKindName;
   /** A room of the open project, by its biome and occurrence. */
   readonly room?: (biomeKey: string, occurrenceId: string) => string | undefined;
+  /** A reward type's name. */
+  readonly rewardType?: (rewardType: string) => string | undefined;
   /** A Timeline row's label, in the room holding the owner. */
   readonly roomAction?: (owner: SemanticAddress, actionKey: string) => string | undefined;
   /** An event point named with its phase, in the room holding the owner. */
@@ -790,10 +792,17 @@ export function catalogFindingLabels(catalog: Catalog): FindingLabels {
       choices.get(`${decisionKey}\u0000${choiceKey}`),
 
     eliteAttribute: (key: string) => eliteAttributes.get(key),
+    rewardType: (key: string) => catalog.rewards.rewardTypes.byKey[key]?.label,
     challengeSwitchKind: (kind: ChallengeSwitchKind) => challengeSwitchKindLabel(catalog, kind),
   });
   labelsByCatalog.set(catalog, labels);
   return labels;
+}
+
+/** A reward's name within a sentence: "a Trial", but "Selene's Gift". */
+export function rewardInSentence(label: string): string {
+  if (/^\p{Lu}\S*'s /u.test(label)) return label;
+  return /^[AEIOU]/.test(label) ? `an ${label}` : `a ${label}`;
 }
 
 /** The catalog's names, and the open project's rooms by occurrence. */
@@ -1258,6 +1267,17 @@ export function presentFinding(
     }
   }
   if (finding.code === 'targetRoomUnavailable' && 'anomalyReplacement' in finding.evidence) {
+    const anomaly = finding.evidence.anomalyReplacement;
+    const rewardType =
+      typeof anomaly === 'object' && anomaly !== null && 'excludedIncomingRewardType' in anomaly
+        ? anomaly.excludedIncomingRewardType
+        : undefined;
+    if (typeof rewardType === 'string') {
+      return Object.freeze({
+        title: `Anomaly can't hold ${rewardInSentence(labels?.rewardType?.(rewardType) ?? rewardType)}`,
+        description: "Change the door's reward, or restore the door.",
+      });
+    }
     return Object.freeze({ title: 'Anomaly cannot occur here' });
   }
   if (

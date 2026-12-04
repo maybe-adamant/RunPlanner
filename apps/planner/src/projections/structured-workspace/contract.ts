@@ -389,7 +389,10 @@ export interface WorkspaceCommandsIntent<Command extends ProjectCommand = Projec
 }
 
 type WorkspaceTargetRoomCommandIntent = WorkspaceCommandIntent<
-  Extract<ProjectCommand, { readonly kind: 'CreateTarget' | 'ReplaceOccurrenceRoom' }>
+  Extract<
+    ProjectCommand,
+    { readonly kind: 'CreateTarget' | 'ReplaceOccurrenceRoom' | 'ReplaceAnomalyReplacedRoom' }
+  >
 >;
 
 type WorkspaceDecisionEntryRoomCommandIntent = WorkspaceCommandIntent<
@@ -529,6 +532,8 @@ export type WorkspaceRoomPickerControl =
             readonly kind: 'existing';
             readonly occurrence: OccurrenceAddress;
             readonly selectedGameName: string;
+            /** On an Anomaly door, the room it replaced, chosen among the replaceable rooms. */
+            readonly anomalyReplaceableGameNames?: readonly string[];
           }
         | { readonly kind: 'missing' };
     }

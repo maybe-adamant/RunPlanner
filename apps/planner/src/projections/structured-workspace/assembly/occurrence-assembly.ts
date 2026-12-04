@@ -1027,20 +1027,20 @@ export function assembleWorkspaceOccurrence(
               `${semanticAddressKey(address)} Anomaly has no replacement provenance`,
             );
           }
+          const choice = (gameName: string) => {
+            const map = requireRoom(input.catalog, gameName);
+            const roomNumber = candidateRoomNumber(input.catalog, address.biomeKey, map);
+            return Object.freeze({
+              label: map.label,
+              roomIcon: candidateRoomIcon(input.catalog, address.biomeKey, map),
+              ...(roomNumber === undefined ? {} : { roomNumber }),
+              value: map.gameName,
+            });
+          };
           return {
             anomaly: Object.freeze({
-              mapChoices: Object.freeze(
-                input.anomalyReplacementRoomGameNames.map((gameName) => {
-                  const map = requireRoom(input.catalog, gameName);
-                  const roomNumber = candidateRoomNumber(input.catalog, address.biomeKey, map);
-                  return Object.freeze({
-                    label: map.label,
-                    roomIcon: candidateRoomIcon(input.catalog, address.biomeKey, map),
-                    ...(roomNumber === undefined ? {} : { roomNumber }),
-                    value: map.gameName,
-                  });
-                }),
-              ),
+              mapChoices: Object.freeze(input.anomalyReplacementRoomGameNames.map(choice)),
+              replacedRoom: choice(occurrence.anomalyReplacement.replacedRoomGameName),
               success: occurrence.state.success,
             }),
           };

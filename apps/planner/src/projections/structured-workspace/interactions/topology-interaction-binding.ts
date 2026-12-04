@@ -548,13 +548,20 @@ export function bindTopologyInteractions(input: {
 
     const selectedGameName =
       control.target.kind === 'existing' ? control.target.selectedGameName : undefined;
-    const targetGameNames = new Set(ordinaryRooms.map((room) => room.gameName));
+    // An Anomaly door's own room stays among the rooms an Anomaly may replace.
+    const anomalyReplaceable =
+      control.target.kind === 'existing' ? control.target.anomalyReplaceableGameNames : undefined;
+    const targetRooms =
+      anomalyReplaceable === undefined
+        ? ordinaryRooms
+        : ordinaryRooms.filter((room) => anomalyReplaceable.includes(room.gameName));
+    const targetGameNames = new Set(targetRooms.map((room) => room.gameName));
     let model: ContextualPickerModel<RoomDeclaration> | undefined;
     rooms.set(
       key,
       Object.freeze({
         choices: Object.freeze(
-          ordinaryRooms.map((room) =>
+          targetRooms.map((room) =>
             Object.freeze({
               category: roomPickerCandidateCategory(control.address.biomeKey, room),
               gameName: room.gameName,
@@ -572,7 +579,10 @@ export function bindTopologyInteractions(input: {
             return Object.freeze({
               command: Object.freeze({
                 gameName,
-                kind: 'ReplaceOccurrenceRoom' as const,
+                kind:
+                  anomalyReplaceable === undefined
+                    ? ('ReplaceOccurrenceRoom' as const)
+                    : ('ReplaceAnomalyReplacedRoom' as const),
                 occurrence: control.target.occurrence,
               }),
               focus: Object.freeze({ owner: control.address, timing: 'after' as const }),
@@ -594,7 +604,7 @@ export function bindTopologyInteractions(input: {
         load(): ContextualPickerModel<RoomDeclaration> {
           if (model !== undefined) return model;
           model = contextualPicker.project(
-            candidates.roomTargets(control.address, ordinaryRooms),
+            candidates.roomTargets(control.address, targetRooms),
             (option) =>
               Object.freeze({
                 category: roomPickerCandidateCategory(control.address.biomeKey, option.value),

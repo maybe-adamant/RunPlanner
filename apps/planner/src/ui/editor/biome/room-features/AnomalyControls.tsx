@@ -1,8 +1,12 @@
 import type {
   WorkspaceEncounterPhase,
+  WorkspacePhysicalTarget,
   WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
-import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
+import {
+  authoredProjectCommandDispatched,
+  authoredProjectCommandsDispatched,
+} from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { declaredChoicesPicker } from '@planner/projections/contextual/contextualPicker';
@@ -14,7 +18,11 @@ import {
 import { roomKindIcon } from '../roomIcon';
 import { RoomOptionFace } from '../RoomNumberIcon';
 import { WordOutcomePicker } from '../NemesisEventEditor';
-import { semanticAddressKey } from '@run-planner/engine/authored-project';
+import {
+  semanticAddressKey,
+  type OccurrenceAddress,
+  type TargetAddress,
+} from '@run-planner/engine/authored-project';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { anomalyIcon } from '@planner/ui/artwork/doors/doorArtwork';
 import { exitDoorIcon } from '@planner/ui/artwork/roomArtwork';
@@ -148,15 +156,52 @@ export function DoorChangeAction({
   );
 }
 
-/** Turns a picked door's room into an Anomaly. */
-export function MakeAnomalyAction({ onMake }: { readonly onMake: () => void }) {
+/**
+ * Turns a door's room into an Anomaly, asking which Anomaly room it becomes. Shown wherever the
+ * door may hold one; disabled with the engine's reason where it cannot now.
+ */
+export function MakeAnomalyPicker({
+  occurrence,
+  takeover,
+  target,
+}: {
+  readonly occurrence: OccurrenceAddress;
+  readonly takeover: NonNullable<WorkspacePhysicalTarget['anomalyTakeover']>;
+  readonly target: TargetAddress;
+}) {
+  const dispatch = useAppDispatch();
   return (
-    <DoorChangeAction
-      badge="→"
-      data-command="SwitchTargetToAnomaly"
-      icon={anomalyIcon}
-      name="Make Anomaly"
-      onClick={onMake}
+    <ContextualPicker
+      ariaLabel="Make Anomaly"
+      choiceLabel="Anomaly room"
+      {...(takeover.blockedReason === undefined ? {} : { disabledHint: takeover.blockedReason })}
+      id={`make-anomaly-${semanticAddressKey(target)}`}
+      itemFace={(item) => {
+        const choice = takeover.mapChoices.find((candidate) => candidate.value === item.value);
+        return (
+          <RoomOptionFace label={item.label} number={choice?.roomNumber} room={choice?.roomIcon} />
+        );
+      }}
+      label=""
+      layout="inline"
+      model={declaredChoicesPicker(
+        takeover.mapChoices.map((choice) => ({ ...choice, key: choice.value })),
+        undefined,
+      )}
+      onSelect={(gameName) =>
+        // The door becomes an Anomaly and takes its room in one edit.
+        dispatch(
+          authoredProjectCommandsDispatched([
+            { kind: 'SwitchTargetToAnomaly', target },
+            { kind: 'ReplaceAnomalyMap', occurrence, gameName },
+          ]),
+        )
+      }
+      placeholder="Make Anomaly"
+      triggerBadge="→"
+      triggerHint="Make Anomaly"
+      triggerIcon={anomalyIcon}
+      triggerSize="icon"
     />
   );
 }

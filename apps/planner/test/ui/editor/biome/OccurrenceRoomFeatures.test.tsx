@@ -118,7 +118,7 @@ describe('OccurrenceRoomFeatures', () => {
     expect(screen.queryByRole('button', { name: 'Reward' })).toBeNull();
   });
 
-  it('splits Anomaly room outcome from door map and revert controls as exact commands', async () => {
+  it('splits Anomaly room outcome from its door room, map and revert controls as exact commands', async () => {
     const { occurrenceId, project } = authoredAnomalyProject();
     const application = createApplication();
     const dispatch = vi.spyOn(application.store, 'dispatch');
@@ -147,7 +147,11 @@ describe('OccurrenceRoomFeatures', () => {
       application,
     );
     expect(screen.getByLabelText('Reward')).toBeTruthy();
-    const map = screen.getByRole('button', { name: /^Door \d+ room\b/ });
+    // The door keeps its own room; the Anomaly's map sits in its own control.
+    expect(
+      screen.getByRole('button', { name: /^Door \d+ room\b/ }).getAttribute('aria-label'),
+    ).toContain('Combat 01');
+    const map = screen.getByRole('button', { name: /^Door \d+ Anomaly\b/ });
     const restore = screen.getByRole('button', { name: 'Restore door' });
     expect(map.getAttribute('aria-label')).toContain('Anomaly 01');
     expect(screen.queryByRole('button', { name: /^Anomaly outcome/ })).toBeNull();

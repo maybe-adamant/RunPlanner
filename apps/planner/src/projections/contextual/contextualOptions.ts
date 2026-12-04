@@ -868,8 +868,12 @@ function findingExplanation(catalog: Catalog, finding: SemanticFinding): Candida
     case 'persephoneLevelBonusUnavailable':
       return { kind: 'trait', message: 'Choose an available Persephone roll.' };
     case 'targetRoomUnavailable':
+      // An option that leaves the door's Anomaly impossible, such as a reward it cannot hold.
       return 'anomalyReplacement' in finding.evidence
-        ? { kind: 'room', message: 'An Anomaly cannot occur here.' }
+        ? {
+            kind: 'room',
+            message: `${presentFinding(finding, catalogFindingLabels(catalog)).title}.`,
+          }
         : {
             kind: 'room',
             message: 'This room is not among the rooms that can be offered for this door.',

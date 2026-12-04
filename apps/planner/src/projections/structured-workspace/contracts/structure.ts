@@ -55,6 +55,8 @@ import type { WorkspaceFountainRarityControl } from './timeline';
 
 export interface WorkspaceAnomalyControl {
   readonly mapChoices: readonly WorkspaceRoomChoice[];
+  /** The door's own room, which the Anomaly replaced. */
+  readonly replacedRoom: WorkspaceRoomChoice;
   /** Null while whether its capture was cleared is unanswered. */
   readonly success: boolean | null;
 }
@@ -106,9 +108,14 @@ export interface WorkspacePhysicalTarget {
   readonly nextPath: 'continuesSpine' | 'deadLeaf';
   /** Occurrence workbench identity; door UI and decision rails consume `door`. */
   readonly room: WorkspaceRoomSummary;
-  /** A declaration-owned target capability, not a React eligibility result. */
+  /**
+   * Where the door's room may become an Anomaly: the maps it may become, and
+   * the engine's reason when this door cannot hold one now.
+   */
   readonly anomalyTakeover?: {
     readonly label: string;
+    readonly mapChoices: readonly WorkspaceRoomChoice[];
+    readonly blockedReason?: string;
   };
 }
 

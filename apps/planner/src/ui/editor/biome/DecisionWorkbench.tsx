@@ -9,6 +9,7 @@ import {
   type WorkspaceMarker,
   type WorkspaceMissingPhysicalTarget,
   type WorkspacePhysicalTarget,
+  type WorkspaceRoomChoice,
   type WorkspaceTakeoverBatchNode,
   type WorkspaceOrdinaryBatchNode,
   type WorkspaceMixedBatchNode,
@@ -18,8 +19,6 @@ import {
   type WorkspaceTopologyRemovalInteraction,
   type StructuredWorkspaceProjection,
 } from '@planner/projections/structured-workspace';
-import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
-import { useAppDispatch } from '@planner/state/store';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
   PlanFeedbackScope,
@@ -39,7 +38,7 @@ import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { CandidatePicker } from './CandidatePicker';
 import {
   AnomalyRoomControl,
-  MakeAnomalyAction,
+  MakeAnomalyPicker,
   RevertAnomalyAction,
 } from './room-features/AnomalyControls';
 import { DoorFlowScope, DoorPicker, type DoorFlow } from './VerbPicker';
@@ -99,7 +98,7 @@ function DoorRoomTrigger({
   readonly interactions: WorkspaceInteractionCatalog;
   readonly placeholder?: string;
   /** The room a pending flow leads the door to, shown in place of the published one. */
-  readonly shown?: WorkspacePhysicalTarget['door']['room'];
+  readonly shown?: Pick<WorkspaceRoomChoice, 'label' | 'roomIcon' | 'roomNumber'>;
 }) {
   const interaction = requireWorkspaceInteraction(interactions.rooms, interactionKey);
   const findingTarget = useFindingTarget();
@@ -514,7 +513,6 @@ function BatchExitCells({
   readonly pending?: PendingDoor | undefined;
 }) {
   const findingAnchor = useFindingAnchor();
-  const dispatch = useAppDispatch();
   const { target } = exit;
   const published = exit.kind === 'target' ? exit.target : undefined;
   // The room's picker where it is chosen here, from the published plan.
@@ -527,9 +525,8 @@ function BatchExitCells({
         : undefined;
     }
     const room = exit.target.door.room;
-    return node.targetInteraction === 'replaceable' &&
-      room.roomPicker !== undefined &&
-      room.anomaly === undefined
+    // An Anomaly door's picker edits the room the Anomaly replaced.
+    return node.targetInteraction === 'replaceable' && room.roomPicker !== undefined
       ? workspaceInteractionKey(room.roomPicker.address)
       : undefined;
   })();
@@ -546,17 +543,11 @@ function BatchExitCells({
   const replaceWithAnomaly =
     published === undefined ||
     pending !== undefined ||
-    !published.selected ||
     published.anomalyTakeover === undefined ? null : (
-      <MakeAnomalyAction
-        onMake={() =>
-          dispatch(
-            authoredProjectCommandDispatched({
-              kind: 'SwitchTargetToAnomaly',
-              target: targetAddress(published.marker),
-            }),
-          )
-        }
+      <MakeAnomalyPicker
+        occurrence={published.door.room.address}
+        takeover={published.anomalyTakeover}
+        target={targetAddress(published.marker)}
       />
     );
   const reward =
@@ -584,8 +575,11 @@ function BatchExitCells({
         door === undefined ? undefined : (
           <PlanFeedbackScope plan={plan}>
             {replaceWithAnomaly}
-            {pending !== undefined || door.room.anomaly === undefined ? null : (
-              <RevertAnomalyAction room={door.room} />
+            {door.room.anomaly === undefined ? null : (
+              <>
+                <AnomalyRoomControl ariaLabel={`Door ${target.index} Anomaly`} room={door.room} />
+                {pending !== undefined ? null : <RevertAnomalyAction room={door.room} />}
+              </>
             )}
           </PlanFeedbackScope>
         )
@@ -624,14 +618,17 @@ function BatchExitCells({
               interactionKey={roomInteractionKey}
               interactions={interactions}
               {...(exit.kind === 'missing' ? { placeholder: 'Choose room' } : {})}
-              {...(pending === undefined ? {} : { shown: pending.target.door.room })}
+              {...(pending === undefined
+                ? {}
+                : {
+                    shown:
+                      pending.target.door.room.anomaly?.replacedRoom ?? pending.target.door.room,
+                  })}
             />
           ) : door === undefined ? (
             exit.kind === 'missing' && exit.target.authoring.kind !== 'ready' ? (
               <DoorRoomWaiting index={target.index} />
             ) : null
-          ) : door.room.anomaly !== undefined ? (
-            <AnomalyRoomControl ariaLabel={`Door ${target.index} room`} room={door.room} />
           ) : (
             <FixedRoomChip
               label={door.room.label}

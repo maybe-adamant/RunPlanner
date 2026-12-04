@@ -2143,61 +2143,85 @@ describe('DecisionWorkbench', () => {
     ).toBe(target.room.gameName);
   });
 
-  it('selects an Anomaly-capable target before taking it over', async () => {
+  // The golden G door whose original room is G_Combat12, past the Anomaly depth floor.
+  const anomalySource = { kind: 'occurrence' as const, occurrenceId: goldenGOccurrenceId(4, 1) };
+  const anomalyDoor = createTargetAddress(goldenGBiome, anomalySource, 'exit2');
+  const anomalyDecision = createExitDecisionAddress(goldenGBiome, anomalySource);
+  const anomalyCapableDoor = (project: ProjectDocument) => {
+    const application = createApplication();
+    application.store.dispatch(authoredProjectReplaced(project));
+    const target = workspaceBiome(application, 'Underworld', 'G')
+      .nodes.flatMap((node) =>
+        node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch' ? node.targets : [],
+      )
+      .find(
+        (candidate) =>
+          semanticAddressKey(candidate.marker.address) === semanticAddressKey(anomalyDoor),
+      );
+    application.dispose();
+    if (target?.anomalyTakeover === undefined) throw new Error('Anomaly-capable door is missing');
+    return target;
+  };
+
+  it('asks for the Anomaly room and makes the door an Anomaly in one edit', async () => {
     const project = createCompleteFGProject();
-    // The golden fixture is deliberately complete enough to include several
-    // ordinary G batches; locate the declaration-projected target rather than
-    // duplicating target eligibility in this UI fixture.
-    const initial = createApplication();
-    initial.store.dispatch(authoredProjectReplaced(project));
-    const initialBiome = workspaceBiome(initial, 'Underworld', 'G');
-    const node = initialBiome.nodes.find(
-      (item): item is DecisionWorkbenchNode =>
-        (item.kind === 'ordinaryBatch' || item.kind === 'mixedBatch') &&
-        item.targets.some((target) => target.anomalyTakeover !== undefined),
-    );
-    initial.dispose();
-    if (node === undefined) throw new Error('golden G fixture has no Anomaly-capable target');
-    const target = node.targets.find((item) => item.anomalyTakeover !== undefined);
-    if (target === undefined) throw new Error('Anomaly-capable target is missing');
+    const target = anomalyCapableDoor(project);
+    const choice = target.anomalyTakeover!.mapChoices[1]!;
     const application = createApplication();
     const dispatch = vi.spyOn(application.store, 'dispatch');
     const view = renderDecisionWorkbench(
       project,
       'Underworld',
       'G',
-      subjectForOwner(node.owner),
+      subjectForOwner(anomalyDecision),
       application,
     );
-    if (!target.selected) {
-      await pickExit(view.user, `Door ${target.index}`);
-      expandDoors();
-      await waitFor(() =>
-        expect(screen.getAllByRole('button', { name: 'Make Anomaly' })).toHaveLength(1),
-      );
-    }
-    const targetCard = doorRow(`Door ${target.index}`);
-    expect(screen.getAllByRole('button', { name: 'Make Anomaly' })).toHaveLength(1);
-    await view.user.click(within(targetCard).getByRole('button', { name: 'Make Anomaly' }));
-    const anomalyCard = screen
-      .getAllByLabelText(/ room offer$/)
-      .find((card) => within(card).queryByRole('button', { name: 'Restore door' }));
-    if (anomalyCard === undefined) throw new Error('Authored Anomaly target card is missing');
-    expect(within(anomalyCard).getByRole('button', { name: /^Door \d+ room\b/ })).toBeTruthy();
-    const commands = dispatch.mock.calls
-      .map(([action]) => action)
-      .filter(authoredProjectCommandDispatched.match)
-      .map((action) => action.payload);
-    expect(commands).toHaveLength(target.selected ? 1 : 2);
-    if (!target.selected) {
-      expect(commands[0]).toMatchObject({
-        kind: 'SetExitSelection',
-        value: { kind: 'normal', exitKey: target.exitKey },
-      });
-    }
-    expect(commands.at(-1)).toEqual({
-      kind: 'SwitchTargetToAnomaly',
-      target: target.marker.address,
+    expandDoors();
+    const row = doorRow(`Door ${target.index}`);
+    await view.user.click(within(row).getByRole('button', { name: 'Make Anomaly' }));
+    await view.user.click(screen.getByRole('option', { name: choice.label }));
+
+    expect(
+      dispatch.mock.calls
+        .map(([action]) => action)
+        .filter(authoredProjectCommandsDispatched.match)
+        .map((action) => action.payload),
+    ).toEqual([
+      [
+        { kind: 'SwitchTargetToAnomaly', target: anomalyDoor },
+        { kind: 'ReplaceAnomalyMap', occurrence: target.room.address, gameName: choice.value },
+      ],
+    ]);
+    const anomaly = doorRow(`Door ${target.index}`);
+    expect(
+      within(anomaly)
+        .getByRole('button', { name: /^Door \d+ room\b/ })
+        .getAttribute('aria-label'),
+    ).toContain('Combat 12');
+    expect(
+      within(anomaly)
+        .getByRole('button', { name: /^Door \d+ Anomaly\b/ })
+        .getAttribute('aria-label'),
+    ).toContain(choice.label);
+    expect(within(anomaly).getByRole('button', { name: 'Restore door' })).toBeTruthy();
+  });
+
+  it("disables Make Anomaly on a door whose reward the Anomaly can't hold, saying why", () => {
+    const project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'ReplaceIncomingReward',
+      reward: createIncomingRewardAddress(
+        goldenGBiome,
+        anomalyCapableDoor(createCompleteFGProject()).room.occurrenceId,
+      ),
+      value: { rewardType: 'SpellDrop' },
     });
+    const target = anomalyCapableDoor(project);
+    renderDecisionWorkbench(project, 'Underworld', 'G', subjectForOwner(anomalyDecision));
+    expandDoors();
+    const make = within(doorRow(`Door ${target.index}`)).getByRole('button', {
+      name: 'Make Anomaly',
+    });
+    expect((make as HTMLButtonElement).disabled).toBe(true);
+    expect(hintOf(make)).toBe(target.anomalyTakeover!.blockedReason);
   });
 });

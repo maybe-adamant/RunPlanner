@@ -110,6 +110,13 @@ function codeControl(finding: SemanticFinding): WorkspaceFindingControl | undefi
       finding.code === 'concaveStoneResultUnavailable')
   )
     return 'concaveStoneTarget';
+  // An Anomaly its door cannot hold is judged at its room and repaired by restoring the door.
+  if (
+    finding.origin.kind === 'occurrence' &&
+    finding.code === 'targetRoomUnavailable' &&
+    'anomalyReplacement' in finding.evidence
+  )
+    return 'revertAnomaly';
   return undefined;
 }
 

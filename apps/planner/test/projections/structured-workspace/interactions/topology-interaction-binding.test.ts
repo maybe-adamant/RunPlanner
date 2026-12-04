@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeProjectDocument } from '@run-planner/engine/authored-project';
 
 import * as support from '@planner-test/support/structured-workspace/interaction-binding.test-support';
+import { goldenAnomalyDoor, goldenAnomalyDoorRoom } from '@planner-test/support/anomaly-door';
 
 const {
   bind,
@@ -453,6 +454,34 @@ describe('structured workspace interaction binding', () => {
       focus: { owner, timing: 'before' },
     });
     expect(allocations).toBe(1);
+  });
+
+  it("binds an Anomaly door's room picker to its original room among the replaceable rooms", () => {
+    const project = applyProjectCommand(createCompleteFGProject(), catalog, {
+      kind: 'SwitchTargetToAnomaly',
+      target: goldenAnomalyDoor,
+    });
+    const interaction = bind(project, 'Underworld', 'G').interactions.rooms.get(
+      semanticAddressKey(goldenAnomalyDoor),
+    );
+    if (interaction?.kind !== 'targetRoom') throw new Error('missing Anomaly door room picker');
+    const layout = catalog.biomeLayouts.byKey.G!.progression;
+    if (layout.kind !== 'generated' || layout.anomalyReplacement === undefined)
+      throw new Error('G declares no Anomaly replacement');
+    const replaceable = layout.anomalyReplacement.replaceableTargetRoomGameNames;
+
+    expect(interaction.selected?.gameName).toBe('G_Combat12');
+    expect(interaction.choices.length).toBeGreaterThan(0);
+    expect(interaction.choices.every((choice) => replaceable.includes(choice.gameName))).toBe(true);
+    expect(() => interaction.intentFor('G_Shop01')).toThrow('outside the target-room domain');
+    expect(interaction.intentFor('G_Combat13')).toEqual({
+      command: {
+        kind: 'ReplaceAnomalyReplacedRoom',
+        occurrence: goldenAnomalyDoorRoom(project),
+        gameName: 'G_Combat13',
+      },
+      focus: { owner: goldenAnomalyDoor, timing: 'after' },
+    });
   });
 
   it('repairs a retained wrong-depth Summit room through the common target picker', () => {

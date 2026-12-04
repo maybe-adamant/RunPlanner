@@ -2176,6 +2176,7 @@ function doorRoomOf(command: ProjectCommand): OccurrenceAddress | undefined {
         command.occurrenceId,
       );
     case 'ReplaceOccurrenceRoom':
+    case 'ReplaceAnomalyReplacedRoom':
       return command.occurrence;
     default:
       return undefined;

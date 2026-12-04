@@ -27,6 +27,7 @@ import {
   indexFindingsByRepairTarget,
   indexTraitDialogFindings,
 } from '@planner/projections/structured-workspace/navigation/finding-highlights';
+import { rewardExcludedAnomaly } from '@planner-test/support/anomaly-door';
 
 it('groups exact, redirected child, and per-slot findings by the same completed destination used for navigation', () => {
   const biome = createBiomeAddress('Underworld', 'F');
@@ -310,4 +311,18 @@ it('marks a refused Nemesis family at its type picker, and her row by its move c
     title: `Talk to Nemesis before taking ${catalog.traits.byKey.ReserveManaHitShieldBoon!.label}`,
   });
   expect(presentFinding(entry, labels).title).toBe('Nemesis cannot offer this event type here');
+});
+
+it('marks an Anomaly its door cannot hold on Restore, keeping its navigation at the Anomaly room', () => {
+  const { finding, room } = rewardExcludedAnomaly('SpellDrop');
+  const destination: WorkspaceInspectorDestination = {
+    focusAddress: room,
+    focusKey: semanticAddressKey(room),
+    nodeKey: 'anomaly-room',
+    ownerAddress: room,
+    region: 'structure',
+  };
+  expect(findingRepairTarget(finding, new Map([[semanticAddressKey(room), destination]]))).toBe(
+    findingControlKey(room, 'revertAnomaly'),
+  );
 });

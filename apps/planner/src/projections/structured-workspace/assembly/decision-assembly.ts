@@ -35,6 +35,7 @@ import {
   targetContinuation,
 } from '@run-planner/engine/simulation';
 
+import { rewardInSentence } from '@planner/projections/evaluationProjection';
 import { requireWorkspaceRoom } from './catalog-room';
 import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
 import { olympusExitTypeLabel } from '@planner/projections/roomSelectorProjection';
@@ -454,6 +455,44 @@ function batchDoorsOpen(
   });
 }
 
+type AnomalyTakeoverSupport = NonNullable<
+  Extract<
+    NonNullable<WorkspaceBiomeSource['evaluation']>,
+    { readonly roomGeneration: unknown }
+  >['roomGeneration']['ordinary']['ordinaryBatches'][number]['targets'][number]['anomaly']
+>;
+
+/** Why a door cannot become an Anomaly now, one sentence per condition the engine failed. */
+function anomalyBlockedReason(catalog: Catalog, support: AnomalyTakeoverSupport): string {
+  return support.failedConditions
+    .flatMap((condition) => {
+      switch (condition) {
+        case 'minimumBiomeDepthCache':
+          return ["An Anomaly can't appear this early."];
+        case 'sourceEncounterExcluded':
+          return ["An Anomaly can't follow this room's encounter."];
+        case 'enteredReplacementCap':
+          return ['This run already entered an Anomaly.'];
+        case 'incomingRewardExcluded': {
+          const rewardType = support.excludedIncomingRewardType;
+          const label =
+            rewardType === undefined
+              ? undefined
+              : catalog.rewards.rewardTypes.byKey[rewardType]?.label;
+          return [
+            label === undefined
+              ? "An Anomaly can't hold this door's reward."
+              : `An Anomaly can't hold ${rewardInSentence(label)}.`,
+          ];
+        }
+        case 'sourceRoomExcluded':
+        case 'sourceRouteExcluded':
+          return [];
+      }
+    })
+    .join(' ');
+}
+
 function projectAuthoredTargetWithOverlay(
   input: WorkspaceDecisionAssemblyBaseInput,
   decision: AuthoredBatchDecision,
@@ -505,16 +544,45 @@ function projectAuthoredTargetWithOverlay(
     (declaredExit === undefined ? ('unavailable' as const) : ('available' as const));
   const fallbackContinuation: WorkspacePhysicalTarget['nextPath'] = targetContinuation(selected);
   const markerForTarget = input.markerDestinations.marker(address);
-  const anomalyTakeoverAvailable =
+  const anomalySupport =
     input.source.evaluation !== undefined && 'roomGeneration' in input.source.evaluation
-      ? input.source.evaluation.roomGeneration.ordinary.ordinaryBatches.some((batch) =>
-          batch.targets.some(
-            (target) =>
-              semanticAddressKey(target.origin) === semanticAddressKey(address) &&
-              target.anomaly?.selectedPossible,
+      ? input.source.evaluation.roomGeneration.ordinary.ordinaryBatches
+          .flatMap((batch) => batch.targets)
+          .find((target) => semanticAddressKey(target.origin) === semanticAddressKey(address))
+          ?.anomaly
+      : undefined;
+  const anomalyDescriptor =
+    source.layout.progression.kind === 'generated'
+      ? source.layout.progression.anomalyReplacement
+      : undefined;
+  const anomalyTakeover =
+    anomalySupport === undefined ||
+    anomalyDescriptor === undefined ||
+    occurrence.state.kind !== 'counted' ||
+    occurrence.anomalyReplacement !== undefined ||
+    // A source the declaration never lets hold an Anomaly offers none.
+    anomalySupport.failedConditions.some(
+      (condition) => condition === 'sourceRoomExcluded' || condition === 'sourceRouteExcluded',
+    )
+      ? undefined
+      : Object.freeze({
+          label: 'Anomaly',
+          mapChoices: Object.freeze(
+            anomalyDescriptor.replacementRoomGameNames.map((gameName) => {
+              const room = requireWorkspaceRoom(input.catalog, gameName);
+              const roomNumber = candidateRoomNumber(input.catalog, source.biome.biomeKey, room);
+              return Object.freeze({
+                label: room.label,
+                roomIcon: candidateRoomIcon(input.catalog, source.biome.biomeKey, room),
+                ...(roomNumber === undefined ? {} : { roomNumber }),
+                value: room.gameName,
+              });
+            }),
           ),
-        )
-      : false;
+          ...(anomalySupport.selectedPossible
+            ? {}
+            : { blockedReason: anomalyBlockedReason(input.catalog, anomalySupport) }),
+        });
   const roomPicker: WorkspaceRoomPickerControl | undefined =
     batchKind === 'takeoverBatch'
       ? undefined
@@ -524,7 +592,14 @@ function projectAuthoredTargetWithOverlay(
           target: Object.freeze({
             kind: 'existing' as const,
             occurrence: createOccurrenceAddress(source.biome, occurrence.occurrenceId),
-            selectedGameName: occurrence.gameName,
+            // An Anomaly door's own room is the one the Anomaly replaced.
+            selectedGameName:
+              occurrence.anomalyReplacement?.replacedRoomGameName ?? occurrence.gameName,
+            ...(occurrence.anomalyReplacement === undefined || anomalyDescriptor === undefined
+              ? {}
+              : {
+                  anomalyReplaceableGameNames: anomalyDescriptor.replaceableTargetRoomGameNames,
+                }),
           }),
         });
   const occurrenceAssembly = input.assembleOccurrence(
@@ -581,11 +656,7 @@ function projectAuthoredTargetWithOverlay(
       retained: evaluatedTarget === undefined || physicalState === 'unavailable',
       nextPath: evaluatedTarget?.continuation ?? fallbackContinuation,
       room: door.room,
-      ...(occurrence.state.kind === 'counted' &&
-      occurrence.anomalyReplacement === undefined &&
-      anomalyTakeoverAvailable
-        ? { anomalyTakeover: Object.freeze({ label: 'Anomaly' }) }
-        : {}),
+      ...(anomalyTakeover === undefined ? {} : { anomalyTakeover }),
     }),
   });
 }
@@ -1208,19 +1279,6 @@ function assembleBatchDecision(
             targetInteraction: 'replaceable' as const,
           });
   redirectDecisionFocus(input.markerDestinations, batch);
-  // An impossible Anomaly is repaired by restoring its remembered room; navigation stays on the door.
-  if (batch.source.kind !== 'hubDecision') {
-    for (const target of batch.targets) {
-      if (batch.kind !== 'takeoverBatch' && target.door.room.anomaly !== undefined)
-        input.markerDestinations.redirectToContext(
-          target.marker,
-          target.marker,
-          batch.key,
-          target.door.room.marker,
-          'revertAnomaly',
-        );
-    }
-  }
   if (completedHubExitStage) {
     const workbench = projectedTargets[0]?.node;
     if (workbench === undefined) {

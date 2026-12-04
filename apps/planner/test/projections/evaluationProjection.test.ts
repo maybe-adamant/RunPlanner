@@ -40,6 +40,7 @@ import {
   simulateProject,
 } from '@run-planner/engine/simulation';
 import { createFreshFileRouteProject } from '@run-planner/test-fixtures/fresh-file';
+import { rewardExcludedAnomaly } from '@planner-test/support/anomaly-door';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -125,6 +126,17 @@ describe('evaluation presentation', () => {
         evidence: { anomalyReplacement: { kind: 'sourceUnavailable' } },
       }),
     ).toEqual({ title: 'Anomaly cannot occur here' });
+  });
+
+  it.each([
+    ['Devotion', "Anomaly can't hold a Trial"],
+    ['SpellDrop', "Anomaly can't hold Selene's Gift"],
+  ] as const)('names the %s an Anomaly cannot hold and its other repair', (rewardType, title) => {
+    const { finding: anomaly } = rewardExcludedAnomaly(rewardType);
+    expect(presentFinding(anomaly, catalogFindingLabels(catalog))).toEqual({
+      title,
+      description: "Change the door's reward, or restore the door.",
+    });
   });
 
   it('says why the game cannot show a trait offer screen, naming its traits', () => {

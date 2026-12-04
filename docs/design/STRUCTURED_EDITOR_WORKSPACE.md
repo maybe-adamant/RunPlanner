@@ -1126,9 +1126,16 @@ Selecting a decision shows all of its exits together as one table with a
 row per exit: its door name (a door number, with any door
 type such as Indoor muted beneath it, or Contract or Chaos Gate), its room, its
 reward, an action zone, and its map, pinned last at the table's right edge.
-The zone holds the row's actions and notices (an Anomaly replacement or
-restoration, each an icon of what the door becomes with an action badge, a
-reroll repair, a hidden reward's tag) without moving the reward or the map. Normal doors, takeover doors and additional exits (Chaos Gate,
+The zone holds the row's actions and notices (a reroll repair, a hidden
+reward's tag) without moving the reward or the map. An Anomaly door's room
+cell keeps the door's own room, the one the game chose first, edited with the
+ordinary room picker and carrying that room's findings; its Anomaly column
+holds the Anomaly's room picker and Restore, an icon of the ordinary door with
+an action badge, which carries the Anomaly's own finding. Any other door the
+Anomaly could replace shows Make Anomaly there, which asks for the Anomaly
+room and makes the change as one edit; it is disabled with the engine's
+reason where the door cannot hold an Anomaly now, and absent where its source
+room never offers one. Normal doors, takeover doors and additional exits (Chaos Gate,
 Infernal Contract) share these columns, and the table keeps a working width
 rather than stretching across the panel. A row shows its room and reward as
 icons, each named on hover, while the room picker's list keeps full names; a

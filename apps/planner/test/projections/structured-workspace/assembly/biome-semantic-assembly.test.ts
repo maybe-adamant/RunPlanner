@@ -36,6 +36,8 @@ import {
   createGoldenFGHIProject,
   goldenFBiome,
   goldenFOccurrenceId,
+  goldenGBiome,
+  goldenGOccurrenceId,
   goldenIBiome,
 } from '@run-planner/test-fixtures/underworld';
 import {
@@ -141,47 +143,6 @@ function emptyNProject(): ProjectDocument {
     routeKey: 'Surface',
     configuredBiomeCount: 1,
     projectId: 'empty-n-semantic-assembly',
-  });
-}
-
-function withBelowDepthAnomalyTakeovers(source: WorkspaceBiomeSource): WorkspaceBiomeSource {
-  const evaluation = source.evaluation;
-  if (evaluation === undefined || !('roomGeneration' in evaluation)) {
-    throw new Error('Anomaly workspace witness requires evaluated generation.');
-  }
-  return Object.freeze({
-    ...source,
-    evaluation: Object.freeze({
-      ...evaluation,
-      roomGeneration: Object.freeze({
-        ...evaluation.roomGeneration,
-        ordinary: Object.freeze({
-          ...evaluation.roomGeneration.ordinary,
-          ordinaryBatches: Object.freeze(
-            evaluation.roomGeneration.ordinary.ordinaryBatches.map((batch) =>
-              Object.freeze({
-                ...batch,
-                targets: Object.freeze(
-                  batch.targets.map((target) =>
-                    target.anomaly === undefined
-                      ? target
-                      : Object.freeze({
-                          ...target,
-                          anomaly: Object.freeze({
-                            ...target.anomaly,
-                            selectedPossible: false,
-                            sourceBiomeDepthCache: target.anomaly.minimumBiomeDepthCache - 1,
-                            failedConditions: Object.freeze(['minimumBiomeDepthCache'] as const),
-                          }),
-                        }),
-                  ),
-                ),
-              }),
-            ),
-          ),
-        }),
-      }),
-    }),
   });
 }
 
@@ -373,58 +334,73 @@ describe('structured workspace biome semantic assembly', () => {
     ).toBe(node.key);
   });
 
-  it('publishes only engine-available Anomaly takeovers while retaining authored Anomaly controls', () => {
-    const project = createGoldenFGHIProject();
-    const source = biomeSource(project, 'Underworld', 'G');
-    const available = assembleWorkspaceBiomeSemantics(catalog, source);
-    const decision = available.nodes.find(
-      (
-        node,
-      ): node is Extract<
-        (typeof available.nodes)[number],
-        { readonly kind: 'ordinaryBatch' | 'mixedBatch' }
-      > =>
-        (node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch') &&
-        node.targets.some((target) => target.anomalyTakeover !== undefined),
+  it("publishes a door's Anomaly takeover with its maps, the engine's reason it is blocked, and an Anomaly door's original room", () => {
+    // The golden G door whose original room is G_Combat12, past the Anomaly depth floor.
+    const door = createTargetAddress(
+      goldenGBiome,
+      { kind: 'occurrence', occurrenceId: goldenGOccurrenceId(4, 1) },
+      'exit2',
     );
-    if (decision === undefined) throw new Error('Anomaly-capable G target is missing');
-    const target = decision.targets.find((candidate) => candidate.anomalyTakeover !== undefined);
-    if (target === undefined) throw new Error('Anomaly takeover control is missing');
-
-    const unavailable = assembleWorkspaceBiomeSemantics(
-      catalog,
-      withBelowDepthAnomalyTakeovers(source),
-    );
-    const unavailableDecision = unavailable.nodes.find(
-      (
-        node,
-      ): node is Extract<
-        (typeof unavailable.nodes)[number],
-        { readonly kind: 'ordinaryBatch' | 'mixedBatch' }
-      > =>
-        (node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch') && node.key === decision.key,
-    );
-    expect(
-      unavailableDecision?.targets.find((candidate) => candidate.exitKey === target.exitKey),
-    ).not.toHaveProperty('anomalyTakeover');
-
-    const takenOver = applyProjectCommand(project, catalog, {
-      kind: 'SwitchTargetToAnomaly',
-      target: target.marker.address as Extract<
-        typeof target.marker.address,
-        { readonly kind: 'target' }
-      >,
-    });
-    const retained = assembleWorkspaceBiomeSemantics(
-      catalog,
-      withBelowDepthAnomalyTakeovers(biomeSource(takenOver, 'Underworld', 'G')),
-    );
-    const retainedTarget = retained.nodes
-      .flatMap((node) =>
-        node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch' ? node.targets : [],
+    const descriptor = catalog.biomeLayouts.byKey.G!.progression;
+    if (descriptor.kind !== 'generated' || descriptor.anomalyReplacement === undefined)
+      throw new Error('G declares no Anomaly replacement');
+    const doorTarget = (project: ProjectDocument) => {
+      const target = assembleWorkspaceBiomeSemantics(
+        catalog,
+        biomeSource(project, 'Underworld', 'G'),
       )
-      .find((candidate) => candidate.room.occurrenceId === target.room.occurrenceId);
-    expect(retainedTarget?.room.anomaly).toBeDefined();
+        .nodes.flatMap((node) =>
+          node.kind === 'ordinaryBatch' || node.kind === 'mixedBatch' ? node.targets : [],
+        )
+        .find(
+          (candidate) => semanticAddressKey(candidate.marker.address) === semanticAddressKey(door),
+        );
+      if (target === undefined) throw new Error('golden G door is missing');
+      return target;
+    };
+
+    const ordinary = doorTarget(createCompleteFGProject());
+    expect(ordinary.anomalyTakeover).toEqual({
+      label: 'Anomaly',
+      mapChoices: descriptor.anomalyReplacement.replacementRoomGameNames.map((gameName) =>
+        expect.objectContaining({ value: gameName }),
+      ),
+    });
+
+    const withReward = (rewardType: 'SpellDrop' | 'Devotion') =>
+      applyProjectCommand(createCompleteFGProject(), catalog, {
+        kind: 'ReplaceIncomingReward',
+        reward: createIncomingRewardAddress(goldenGBiome, ordinary.room.occurrenceId),
+        value:
+          rewardType === 'Devotion'
+            ? {
+                rewardType,
+                payload: { kind: 'DevotionPair', gods: ['AphroditeUpgrade', 'ApolloUpgrade'] },
+              }
+            : { rewardType },
+      });
+    expect(doorTarget(withReward('Devotion')).anomalyTakeover?.blockedReason).toBe(
+      "An Anomaly can't hold a Trial.",
+    );
+    expect(doorTarget(withReward('SpellDrop')).anomalyTakeover?.blockedReason).toBe(
+      "An Anomaly can't hold Selene's Gift.",
+    );
+
+    const anomaly = doorTarget(
+      applyProjectCommand(createCompleteFGProject(), catalog, {
+        kind: 'SwitchTargetToAnomaly',
+        target: door,
+      }),
+    );
+    expect(anomaly).not.toHaveProperty('anomalyTakeover');
+    expect(anomaly.room.anomaly?.replacedRoom).toMatchObject({ value: 'G_Combat12' });
+    expect(anomaly.room.roomPicker).toMatchObject({
+      address: door,
+      target: {
+        selectedGameName: 'G_Combat12',
+        anomalyReplaceableGameNames: descriptor.anomalyReplacement.replaceableTargetRoomGameNames,
+      },
+    });
   });
 
   it('projects an internal Dream resource selection as unavailable while retaining its removal control', () => {
