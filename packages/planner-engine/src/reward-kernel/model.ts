@@ -23,7 +23,15 @@ export type SourceSupportPolicyKey =
 export type SaveFileGodHistory = 'closed' | 'mature';
 
 export type LevelResolutionEffect =
-  | { readonly kind: 'visibleChoice'; readonly levelCount: 1 | 2 | 3 }
+  | {
+      readonly kind: 'visibleChoice';
+      readonly levelCount: 1 | 2 | 3;
+      /**
+       * The loot is not forced Common by its name, so every build that reads
+       * temporary rarity sets `RarityBoosted` and its close spends Yarn.
+       */
+      readonly rarityBoosted?: true;
+    }
   | { readonly kind: 'randomTarget'; readonly levelCount: 1 }
   | {
       readonly kind: 'randomTargetIfAvailable';

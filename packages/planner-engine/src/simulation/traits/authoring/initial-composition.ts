@@ -193,6 +193,18 @@ export function initialOfferCoreOnlyKeys(
   return Object.freeze([...new Set(seeds.flat())]);
 }
 
+/**
+ * Whether a build of this giver's loot finds an exchange: a priority trait
+ * that `GetReplacementTraits` would offer (UpgradeChoiceLogic.lua:795-823).
+ */
+export function initialOfferFindsReplacement(input: InitialOfferInput): boolean {
+  const giver = input.catalog.traitGivers.byKey[input.giverKey];
+  if (giver?.providerKind !== 'olympian' && giver?.providerKind !== 'hermes') return false;
+  return giver.priorityTraitKeys.some(
+    (key) => input.declarationEligible(key) && input.replacementFor(key) !== undefined,
+  );
+}
+
 function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
   const {
     catalog,
@@ -289,6 +301,16 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
     forcedCommon: forceCommon,
     blockRarities: offerSource.blockRarities ?? [],
   };
+}
+
+/**
+ * The pools of a screen a reroll built (`RerollBoonLoot`, UpgradeChoiceLogic.lua:707-715):
+ * it passes the previous chances but never `BlockRarities`, so a forced Common
+ * reroll empties the table and loses the spawn build's present zero entries.
+ */
+function rerollPools(pools: InitialOfferPools): InitialOfferPools {
+  if (!pools.forcedCommon || pools.blockRarities.length === 0) return pools;
+  return { ...pools, chances: {}, blockRarities: [] };
 }
 
 type Selection = readonly InitialOfferOption[];
@@ -764,8 +786,9 @@ export function assessInitialOfferSupport(
   if (pools === undefined)
     return Object.freeze({ applies: false, legal: true, findings: Object.freeze([]) });
   const offer = input.offer;
+  const rerolled = offer.kind !== 'chaos' && (offer.rerolledScreens?.length ?? 0) > 0;
   return screenSupport(
-    pools,
+    rerolled ? rerollPools(pools) : pools,
     offer.kind === 'traits' ? offer.options : [],
     offer.kind === 'chaos' ? undefined : offer.rerolledScreens?.at(-1),
     input.explainFailure,
@@ -792,7 +815,7 @@ export function assessRerolledScreensSupport(
       pools === undefined || screen === null
         ? undefined
         : screenSupport(
-            pools,
+            index === 0 ? pools : rerollPools(pools),
             screen.options,
             index === 0 ? undefined : screens[index - 1],
             explainFailure,
@@ -838,13 +861,14 @@ export function guessRerolledScreens(
   const pools = preparePools(input);
   if (pools === undefined || count < 1) return undefined;
   const wanted = new Map(finalOptions.map((option) => [option.traitKey, option.rarity]));
+  const rerolled = rerollPools(pools);
   const linkBan = poolKeys(pools).find(
     (banned) =>
       findOutcome(
-        pools,
+        rerolled,
         (option) =>
           wanted.has(option.traitKey) &&
-          (pools.rarityFree || wanted.get(option.traitKey) === option.rarity),
+          (rerolled.rarityFree || wanted.get(option.traitKey) === option.rarity),
         (selected) => selected.length === finalOptions.length,
         banned,
       ) !== undefined,
@@ -861,7 +885,7 @@ export function guessRerolledScreens(
     let next: Selection | undefined;
     for (const banned of bans) {
       next = findOutcome(
-        pools,
+        index === 0 ? pools : rerolled,
         () => true,
         (selected) => !last || selected.some((option) => option.traitKey === linkBan),
         banned,

@@ -330,6 +330,22 @@ describe('reward compiler acquisition and producer lifecycle normalizers', () =>
     expect(roomReward?.rewardTypes.byKey.Story?.acquisitionLifecycle).toEqual([]);
   });
 
+  it('marks only the Poms not forced Common by name as rarity boosted', () => {
+    const effect = (gameName: string) =>
+      rewardKernelCatalog.acquisitions.byKey[gameName]?.levelResolutionEffect;
+    expect(effect('StackUpgrade')).toEqual({ kind: 'visibleChoice', levelCount: 1 });
+    expect(effect('StackUpgradeBig')).toEqual({
+      kind: 'visibleChoice',
+      levelCount: 2,
+      rarityBoosted: true,
+    });
+    expect(effect('StackUpgradeTriple')).toEqual({
+      kind: 'visibleChoice',
+      levelCount: 3,
+      rarityBoosted: true,
+    });
+  });
+
   it('normalizes the exact Narcissus pickup and Mystery unwrap lifecycle', () => {
     expect(
       rewardKernelCatalog.producerLifecycles.byKey.NarcissusPickup?.rewardTypes.values.map(

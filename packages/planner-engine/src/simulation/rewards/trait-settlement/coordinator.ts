@@ -5,6 +5,7 @@ import {
   applyTraitOfferContextTransition,
   openPendingTraitOffer,
   traitOfferBuildInForce,
+  traitOfferEarlierBuildStates,
   traitOfferGenerationState,
   traitOfferRoomKey,
   type TraitOfferContextTransition,
@@ -40,7 +41,6 @@ import {
 import {
   advanceChaosClock,
   assessTraitOfferBeforeRarification,
-  boonRarityFactsForOffer,
   echoPomGreatestLevelTraitKeys,
   evaluateReachedEchoLastRunBoonOffer,
   evaluateReachedTraitOffer,
@@ -57,7 +57,8 @@ import type {
   ResolvedTraitOfferSource,
   TraitOfferSourceContext,
 } from '../../traits/offer-domain';
-import { temporaryBoonRarityUses, limitedSwapUses } from '../../traits/offer-domain';
+import { limitedSwapUses } from '../../traits/offer-domain';
+import { traitOfferSpendMarks } from '../../traits/build-marks';
 import {
   traitOfferBuildSource,
   type TraitOfferBuild,
@@ -131,7 +132,7 @@ export type TraitOfferScreenCompletion = Extract<
 
 type TraitOfferAcquisitionSettlement = Omit<
   TraitOfferSettlementProduct,
-  'findingEmissions' | 'evaluation'
+  'findingEmissions' | 'evaluation' | 'builds'
 > & {
   /** The immediately preceding same-occurrence trait mutations. */
   readonly priorTraitMutations?: readonly PriorTraitMutation[];
@@ -210,6 +211,8 @@ interface TraitOfferSettlementProduct {
   readonly completion?: TraitOfferScreenCompletion;
   /** The evaluation this acquisition appended to the branch's trait trace. */
   readonly evaluation: ReachedTraitOfferEvaluation | undefined;
+  /** The states of every build of the opened loot, the one in force last. */
+  readonly builds: readonly SimulationState[];
 }
 
 function regionEntryEmission(entry: FindingRegionEntry): TraitFindingEmission {
@@ -236,7 +239,7 @@ function entryEmissions(entries: readonly FindingRegionEntry[]): readonly TraitF
 
 function settlementOf(
   product: TraitOfferSettlementProduct,
-): Omit<TraitOfferSettlementProduct, 'findingEmissions' | 'evaluation'> {
+): Omit<TraitOfferSettlementProduct, 'findingEmissions' | 'evaluation' | 'builds'> {
   return Object.freeze({
     branch: product.branch,
     ...(product.blockedChild === undefined ? {} : { blockedChild: product.blockedChild }),
@@ -286,7 +289,10 @@ interface TraitAcquisitionInputs {
   readonly options: ApplyTraitOfferOptions;
 }
 
-type SettledAcquisition = Omit<TraitOfferSettlementProduct, 'findingEmissions' | 'evaluation'>;
+type SettledAcquisition = Omit<
+  TraitOfferSettlementProduct,
+  'findingEmissions' | 'evaluation' | 'builds'
+>;
 
 /** Opening a loot reads the options of the build in force. */
 function openReachedOffer(
@@ -294,6 +300,7 @@ function openReachedOffer(
   reachedBranch: RewardBranchState,
 ): {
   readonly generation: SimulationState;
+  readonly earlierBuilds: readonly SimulationState[];
   readonly inForce?: TraitOfferBuildInForce;
   readonly branch: RewardBranchState;
 } {
@@ -306,11 +313,12 @@ function openReachedOffer(
         ? createLevelResolutionAddress(openedOwner, role)
         : createTraitOfferAddress(openedOwner, role);
   if (openedAddress === undefined)
-    return { generation: reachedBranch.state, branch: reachedBranch };
+    return { generation: reachedBranch.state, earlierBuilds: [], branch: reachedBranch };
   const state = openPendingTraitOffer(reachedBranch.state, openedAddress);
   const inForce = traitOfferBuildInForce(reachedBranch.state, openedAddress);
   return {
     generation: traitOfferGenerationState(reachedBranch.state, openedAddress),
+    earlierBuilds: traitOfferEarlierBuildStates(reachedBranch.state, openedAddress),
     ...(inForce === undefined ? {} : { inForce }),
     branch:
       state === reachedBranch.state ? reachedBranch : Object.freeze({ ...reachedBranch, state }),
@@ -469,15 +477,33 @@ function settleLevelResolution(
     evaluated?.effectKind === 'choice'
       ? traitOfferRoomKey(reward.origin)
       : undefined;
+  // A boosted Pom's close spends one Yarn use before it rebuilds the room's loot.
+  const settledBranch =
+    completion !== undefined &&
+    levelResolution.rarityBoosted === true &&
+    levelResolution.branch.state.stygianWell.yarnUses > 0
+      ? withoutOneYarnUse(levelResolution.branch)
+      : levelResolution.branch;
   return {
     findingEmissions: entryEmissions(levelResolution.findingEntries),
     settled: {
-      branch: levelResolution.branch,
+      branch: settledBranch,
       ...(completion === undefined
         ? {}
         : { completion: Object.freeze({ kind: 'screenCompleted' as const, room: completion }) }),
     },
   };
+}
+
+function withoutOneYarnUse(branch: RewardBranchState): RewardBranchState {
+  const well = branch.state.stygianWell;
+  return Object.freeze({
+    ...branch,
+    state: Object.freeze({
+      ...branch.state,
+      stygianWell: Object.freeze({ ...well, yarnUses: well.yarnUses - 1 }),
+    }),
+  });
 }
 
 /** Evaluates and records the effective offer, with its offer-frontier findings. */
@@ -1065,13 +1091,14 @@ function applyTraitOfferForAcquisitionInternal(
     options,
   });
   const findingEmissions: TraitFindingEmission[] = [];
+  const { generation, earlierBuilds, inForce, branch } = openReachedOffer(inputs, reachedBranch);
   const settle = (product: SettledAcquisition): TraitOfferSettlementProduct =>
     Object.freeze({
       ...product,
       findingEmissions: Object.freeze(findingEmissions),
       evaluation: product.branch.traitEvaluations?.[reachedBranch.traitEvaluations?.length ?? 0],
+      builds: Object.freeze([...earlierBuilds, generation]),
     });
-  const { generation, inForce, branch } = openReachedOffer(inputs, reachedBranch);
   // Aspect of Selene routes a later Spell Drop directly to Path settlement.
   // The concrete acquisition retains its history identity; its base-spell child
   // stays absent and must neither block nor change trait history.
@@ -1265,23 +1292,19 @@ export function applyTraitOfferForAcquisition(
             acquisitionRole: priorMutation.acquisitionRole,
           }),
         ]);
-  const closedContext = withBoonRarityFacts(
-    catalog,
-    branch.state,
-    Object.freeze({ ...traitContext, resolvedProviderKey: authored.giverKey }),
-  );
-  const consumesYarn =
-    temporaryBoonRarityUses(branch.state, traitContext) > 0 &&
-    boonRarityFactsForOffer(catalog, branch.state, closedContext) !== undefined;
-  // Hymn is spent only by a screen whose options were built while Hymn was held.
+  // The close spends from the loot's flags, set by any of its builds, while the
+  // charge is still held (UpgradeChoiceLogic.lua:1127-1142).
+  // Each reroll is another build, at the state where the screen opened.
+  const builds =
+    rerolledScreenCount(authored) > 0 ? [...product.builds, branch.state] : product.builds;
+  const marks = traitOfferSpendMarks(catalog, authored.giverKey, traitContext, builds);
+  const consumesYarn = branch.state.stygianWell.yarnUses > 0 && marks.rarityBoosted;
+  // A screen the game could not show keeps its Hymn for the repaired screen.
   const consumesHymn =
-    evaluation !== undefined &&
-    limitedSwapUses(evaluation.generationState) > 0 &&
     limitedSwapUses(branch.state) > 0 &&
-    traitOfferGenerationLegal(evaluation) &&
-    [evaluation, ...(evaluation.rerolledScreens ?? [])].some((screen) =>
-      screen.assessments.some((assessment) => assessment.replacementTransition !== undefined),
-    );
+    marks.usesSwap &&
+    evaluation !== undefined &&
+    traitOfferGenerationLegal(evaluation);
   const tagged = withScreenSpend(branch, settlement.branch, {
     hymn: consumesHymn,
     yarn: consumesYarn,

@@ -4,11 +4,21 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   createBiomeAddress,
   createEncounterPhaseAddress,
+  createIncomingRewardAddress,
   createOccurrenceId,
   type AuthoredTraitOffer,
 } from '@run-planner/engine/authored-project';
 
-import { settleEncounterTraitOffer } from '../../../../src/simulation/rewards/trait-settlement/coordinator';
+import {
+  applyTraitOfferForAcquisition,
+  settleEncounterTraitOffer,
+} from '../../../../src/simulation/rewards/trait-settlement/coordinator';
+import {
+  applyTraitOfferContextTransition,
+  spawnPendingTraitOffers,
+  traitOfferRoomKey,
+} from '../../../../src/simulation/state/pending-trait-offers';
+import { replaceSimulationTraitHistory } from '../../../../src/simulation/state/transitions';
 import { selectedTraitOfferProducts } from '../../../../src/simulation/rewards/biome/selected-trait-products';
 import type { RewardBranchState } from '../../../../src/simulation/rewards/branch-primitives';
 import {
@@ -158,5 +168,143 @@ describe('encounter god screen spends', () => {
         suppressTemporaryBoonRarity: true,
       }).state.stygianWell.yarnUses,
     ).toBe(1);
+  });
+});
+
+/** A held trait picked from its god's screen at the given rarity. */
+function heldHistory(giverKey: string, traitKey: string, rarity: 'Common' | 'Epic') {
+  return foldTraitHistoryEvents(catalog, [
+    Object.freeze({
+      kind: 'traitOffer' as const,
+      owner: biome,
+      acquisitionRole: 'seed',
+      sequence: 0,
+      giverKey,
+      options: Object.freeze([{ traitKey, rarity }] as const),
+      selectedOptionKey: 'option1' as const,
+      acquisitionPoint: 'seed',
+    }),
+  ]);
+}
+
+function withTraits(branch: RewardBranchState, history: TraitHistoryState): RewardBranchState {
+  return Object.freeze({ ...branch, state: replaceSimulationTraitHistory(branch.state, history) });
+}
+
+const doorReward = createIncomingRewardAddress(biome, createOccurrenceId('spend-room'));
+
+// Only the exact name StackUpgrade is forced Common, so a Big or Triple Pom is
+// RarityBoosted and its close spends Yarn (UpgradeChoiceLogic.lua:1127-1129).
+describe('Pom screen spends', () => {
+  const pomScreen = (rewardType: string, yarnUses: number) =>
+    applyTraitOfferForAcquisition(
+      catalog,
+      withTraits(branchWith({ yarnUses }), heldHistory('Apollo', 'ApolloWeaponBoon', 'Common')),
+      {
+        origin: doorReward,
+        offer: Object.freeze({ rewardType }),
+        producerLifecycleKey: 'RoomReward',
+        levelResolutionsByAcquisitionRole: Object.freeze({
+          self: Object.freeze({
+            kind: 'choice' as const,
+            offeredTraitKeys: Object.freeze(['ApolloWeaponBoon']),
+            selectedTraitKey: 'ApolloWeaponBoon',
+          }),
+        }),
+      },
+      'self',
+      'roomRewardPickup',
+      1,
+    );
+
+  it('spends one Yarn use on a Big or Triple Pom screen', () => {
+    for (const rewardType of ['StackUpgradeBig', 'StackUpgradeTriple']) {
+      const settled = pomScreen(rewardType, 2);
+      expect(settled.findingEntries, rewardType).toEqual([]);
+      expect(settled.branch.state.stygianWell.yarnUses, rewardType).toBe(1);
+    }
+  });
+
+  it('spends no Yarn on a Pom forced Common by name', () => {
+    const settled = pomScreen('StackUpgrade', 1);
+    expect(settled.findingEntries).toEqual([]);
+    expect(settled.branch.state.stygianWell.yarnUses).toBe(1);
+  });
+});
+
+// UseSwapTrait sticks once any build of the loot found an exchange
+// (TraitLogic.lua:1796-1800), so the close spends Hymn after a rebuild without one.
+describe('Hymn spent from an earlier build', () => {
+  // A door Apollo boon spawns with the encounter's reward, while Hymn is held and
+  // Zeus's Epic Attack can still be exchanged. Steady Growth's interval at the same
+  // encounter end promotes it to Heroic and resets the boon, so it opens without
+  // an exchange.
+  const apollo = Object.freeze({
+    kind: 'traits',
+    giverKey: 'Apollo',
+    options: Object.freeze([
+      Object.freeze({ traitKey: 'ApolloSpecialBoon', rarity: 'Common' }),
+      Object.freeze({ traitKey: 'ApolloCastBoon', rarity: 'Common' }),
+      Object.freeze({ traitKey: 'ApolloSprintBoon', rarity: 'Common' }),
+    ]),
+    selectedOptionKey: 'option1',
+  }) as AuthoredTraitOffer;
+  const epic = heldHistory('Zeus', 'ZeusWeaponBoon', 'Epic');
+  const heroic = foldTraitHistoryEvents(catalog, [
+    ...epic.events,
+    Object.freeze({
+      kind: 'rarityMutation' as const,
+      owner: biome,
+      acquisitionRole: 'steadyGrowth' as const,
+      sequence: 1,
+      acquisitionPoint: 'encounterEndEffectsApplied' as const,
+      sourceTraitKey: 'BoonGrowthBoon',
+      targetTraitKey: 'ZeusWeaponBoon',
+      oldRarity: 'Epic' as const,
+      newRarity: 'Heroic' as const,
+    }),
+  ]);
+  const opened = (spawnHistory: TraitHistoryState) => {
+    const spawnBranch = withTraits(branchWith({ hymnUses: 1 }), spawnHistory);
+    const spawned = spawnPendingTraitOffers(catalog, spawnBranch.state, [
+      Object.freeze({
+        origin: doorReward,
+        offer: Object.freeze({ rewardType: 'Boon' }),
+        traitOffersByAcquisitionRole: Object.freeze({ source: apollo }),
+      }),
+    ]);
+    const reset = applyTraitOfferContextTransition(replaceSimulationTraitHistory(spawned, heroic), {
+      kind: 'invalidated',
+      room: traitOfferRoomKey(doorReward)!,
+      source: 'steadyGrowthInterval',
+    });
+    return applyTraitOfferForAcquisition(
+      catalog,
+      Object.freeze({ ...spawnBranch, state: reset }),
+      {
+        origin: doorReward,
+        offer: Object.freeze({ rewardType: 'Boon' }),
+        traitOffersByAcquisitionRole: Object.freeze({ source: apollo }),
+      },
+      'source',
+      'roomRewardPickup',
+      2,
+    );
+  };
+
+  it('spends Hymn when the spawn build found an exchange the open rebuild did not', () => {
+    const settled = opened(epic);
+    expect(settled.findingEntries).toEqual([]);
+    expect(
+      settled.branch.traitEvaluations?.at(-1)?.assessments.map((a) => a.replacementTransition),
+    ).toEqual([undefined, undefined, undefined]);
+    expect(settled.branch.state.stygianWell.hymnUses).toBe(0);
+    expect(settled.branch.traitEvaluations?.at(-1)?.screenSpend?.hymn).toBe(true);
+  });
+
+  it('keeps Hymn when no build of the boon found an exchange', () => {
+    const settled = opened(heroic);
+    expect(settled.findingEntries).toEqual([]);
+    expect(settled.branch.state.stygianWell.hymnUses).toBe(1);
   });
 });

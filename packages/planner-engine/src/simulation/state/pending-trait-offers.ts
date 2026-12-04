@@ -232,17 +232,24 @@ export function closePendingTraitOfferRoom(state: SimulationState, room: string)
   return state.pendingTraitOffers[room] === undefined ? state : withRoom(state, room, undefined);
 }
 
-/** A rebuild keeps the loot's marks and drops its spawn arguments. */
+/** A rebuild keeps the loot's marks and earlier builds and drops its spawn arguments. */
 function rebuiltRecord(
   record: PendingTraitOfferRecord,
   build: 'closeRebuild' | 'openRebuild',
   context: PendingTraitOfferContext,
+  earlierBuilds: readonly PendingTraitOfferContext[] | undefined,
 ): PendingTraitOfferRecord {
   return Object.freeze({
     context,
     build,
     ...(record.marks === undefined ? {} : { marks: record.marks }),
+    ...(earlierBuilds === undefined ? {} : { earlierBuilds }),
   });
+}
+
+/** The builds a record holds before `context`'s: an open rebuild has not built yet. */
+function realizedBuilds(record: PendingTraitOfferRecord): readonly PendingTraitOfferContext[] {
+  return Object.freeze([...(record.earlierBuilds ?? []), record.context]);
 }
 
 export function applyTraitOfferContextTransition(
@@ -260,7 +267,7 @@ export function applyTraitOfferContextTransition(
         Object.fromEntries(
           Object.entries(records).map(([key, record]) => [
             key,
-            rebuiltRecord(record, 'closeRebuild', context),
+            rebuiltRecord(record, 'closeRebuild', context, realizedBuilds(record)),
           ]),
         ),
       );
@@ -274,7 +281,7 @@ export function applyTraitOfferContextTransition(
             key,
             record.build === 'openRebuild'
               ? record
-              : rebuiltRecord(record, 'openRebuild', record.context),
+              : rebuiltRecord(record, 'openRebuild', record.context, record.earlierBuilds),
           ]),
         ),
       );
@@ -307,6 +314,20 @@ export function traitOfferBuildInForce(
       ? { ignoresRoomRarity: true as const }
       : {}),
   });
+}
+
+/**
+ * The states of an earlier-spawned, unopened loot's builds before the one in
+ * force, oldest first; empty for loot built as it opens.
+ */
+export function traitOfferEarlierBuildStates(
+  state: SimulationState,
+  address: SemanticAddress,
+): readonly SimulationState[] {
+  const record = pendingRecord(state, address);
+  if (record === undefined) return Object.freeze([]);
+  const earlier = record.build === 'openRebuild' ? realizedBuilds(record) : record.earlierBuilds;
+  return Object.freeze((earlier ?? []).map((context) => Object.freeze({ ...state, ...context })));
 }
 
 /**

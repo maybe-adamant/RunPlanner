@@ -48,6 +48,8 @@ export interface LevelResolutionSettlementProduct {
   readonly findingEntries: readonly FindingRegionEntry[];
   /** A reroll the game refuses left the Pom screen open; nothing on it settled. */
   readonly blocked?: true;
+  /** The Pom's loot is `RarityBoosted`, so its screen's close spends Yarn. */
+  readonly rarityBoosted?: true;
 }
 
 /**
@@ -211,11 +213,17 @@ export function settleReachedLevelResolution(
       findingEntries: Object.freeze([...localFindings.values(), ...rerolled.findings]),
       blocked: true,
     });
+  // The first-run room forces every loot Common (RoomLogic.lua:2095).
+  const rarityBoosted =
+    effect.kind === 'visibleChoice' &&
+    effect.rarityBoosted === true &&
+    source.firstRunTraitKeys === undefined;
   return Object.freeze({
     branch: Object.freeze({
       ...evaluated,
       state: replaceSimulationTraitHistory(rerolled.branch.state, appliedHistory),
     }),
     findingEntries: Object.freeze([...localFindings.values(), ...rerolled.findings]),
+    ...(rarityBoosted ? { rarityBoosted: true as const } : {}),
   });
 }

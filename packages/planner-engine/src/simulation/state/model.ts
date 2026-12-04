@@ -91,6 +91,12 @@ export interface PendingTraitOfferRecord {
   /** Present only while the spawn build is in force. */
   readonly spawnArguments?: import('../traits/offer-build').TraitOfferSpawnArguments;
   readonly marks?: import('../traits/offer-build').TraitOfferMarks;
+  /**
+   * The states of the loot's builds before the one `context` holds, oldest
+   * first; absent before its first rebuild. Its close spends from the flags of
+   * every build since spawn.
+   */
+  readonly earlierBuilds?: readonly PendingTraitOfferContext[];
 }
 
 export interface SimulationState {

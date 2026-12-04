@@ -180,7 +180,9 @@ const rawAcquisitions = [
     gameName: 'StackUpgradeBig',
     kind: 'loot',
     historyProjection: 'lootAndUse',
-    levelResolutionEffect: { kind: 'visibleChoice', levelCount: 2 },
+    // Only the exact name StackUpgrade is forced Common (RoomLogic.lua:2100-2101),
+    // so this loot rolls BoonData chances and sets RarityBoosted (TraitLogic.lua:1777-1779).
+    levelResolutionEffect: { kind: 'visibleChoice', levelCount: 2, rarityBoosted: true },
     goldConversionEligible: true,
     goldifyValue: 400,
     ...lastReward('StackUpgradeBig'),
@@ -189,7 +191,9 @@ const rawAcquisitions = [
     gameName: 'StackUpgradeTriple',
     kind: 'loot',
     historyProjection: 'lootAndUse',
-    levelResolutionEffect: { kind: 'visibleChoice', levelCount: 3 },
+    // Only the exact name StackUpgrade is forced Common (RoomLogic.lua:2100-2101),
+    // so this loot rolls BoonData chances and sets RarityBoosted (TraitLogic.lua:1777-1779).
+    levelResolutionEffect: { kind: 'visibleChoice', levelCount: 3, rarityBoosted: true },
     goldConversionEligible: true,
     goldifyValue: 500,
     ...lastReward('StackUpgradeTriple'),

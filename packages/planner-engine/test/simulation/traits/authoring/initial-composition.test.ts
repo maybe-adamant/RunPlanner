@@ -23,7 +23,8 @@ import {
 import { traitOfferGenerationInput } from '../../../../src/simulation/traits/authoring/assessment';
 import { createTestArcanaFearState } from '../../../support/arcana-fear';
 import { traitFrontierState } from '../../../support/simulation-state';
-import { trialDuoHistory } from '../../../support/trial-duo';
+import { trialDuoHistory, trialDuoScreen } from '../../../support/trial-duo';
+import { normalizeAuthoredChaosTraitOffer } from '../../../../src/authored-project/traits/state';
 
 function history(entries: readonly [string, string, string][]): TraitHistoryState {
   return foldTraitHistoryEvents(
@@ -84,7 +85,67 @@ function apolloPool(keys: readonly string[], priority: readonly string[] = []) {
   };
 }
 
+/** The Trial Duo history holding Ordinary, acquired through its own Chaos screen. */
+function trialDuoHistoryUnderOrdinary(): TraitHistoryState {
+  const before = trialDuoHistory();
+  const curse = catalog.chaos.curses.byKey.ChaosCommonCurse!;
+  const blessing = catalog.chaos.blessings.byKey.ChaosWeaponBlessing!;
+  const chaos = normalizeAuthoredChaosTraitOffer(catalog, {
+    kind: 'chaos',
+    giverKey: 'Chaos',
+    curseOptions: [0, 1, 2].map(() => ({
+      curseKey: curse.key,
+      requirementCount: curse.duration.maximum,
+    })) as never,
+    selectedOptionKey: 'option1',
+    selectedCurseValues: Object.fromEntries(curse.operands.map((o) => [o.key, o.minimum])),
+    blessingKey: blessing.key,
+    rarity: 'Common',
+    blessingValues: Object.fromEntries(
+      blessing.operands.map((o) => [o.key, o.byRarity?.Common?.minimum ?? o.minimum]),
+    ),
+  });
+  return foldTraitHistoryEvents(catalog, [
+    ...before.events,
+    Object.freeze({
+      kind: 'chaosPair' as const,
+      owner: { kind: 'project' as const },
+      acquisitionRole: 'self',
+      sequence: 13,
+      acquisitionPoint: 'reward',
+      acquisitionIdentity: 'seed:ordinary',
+      offer: chaos,
+    }),
+  ]);
+}
+
 describe('native initial offer construction', () => {
+  it('loses the Trial spawn build’s Duo zero on a reroll Ordinary forces Common', () => {
+    // A reroll passes the previous chances but never BlockRarities, and a forced
+    // build empties the table (UpgradeChoiceLogic.lua:707-715; TraitLogic.lua:1765-1785):
+    // only the spawn build's screen can rescue the exempt Duo.
+    const spawn = { devotionRoom: true, blockRarities: ['Duo'] } as const;
+    const before = trialDuoHistoryUnderOrdinary();
+    // Ordinary leaves Perfect the last Common row; the Special exchange is a rescue.
+    const rows = trialDuoScreen.options;
+    const trial = trialDuoScreen;
+    const evaluate = (value: AuthoredTraitOfferTraits) =>
+      evaluateReachedTraitOffer(
+        catalog,
+        { kind: 'project' },
+        'source',
+        value,
+        traitFrontierState(before, { arcanaFear: createTestArcanaFearState() }),
+        spawn,
+        14,
+      );
+    expect(evaluate(trial).generation?.legal).toBe(true);
+    const rerolled = { ...trial, rerolledScreens: [{ options: rows }] };
+    const reached = evaluate(rerolled);
+    expect(reached.rerolledScreens?.[0]?.generation?.legal).toBe(true);
+    expect(reached.generation?.legal).toBe(false);
+  });
+
   it('reaches the Trial Duo rescue through valid acquired screens', () => {
     // A Trial god's spawn build blocks Duo (build audit, Room rewards and Trial gods).
     const spawn = { devotionRoom: true, blockRarities: ['Duo'] } as const;
