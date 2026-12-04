@@ -846,7 +846,7 @@ rerolled owner then offers its current reward onward and acquires the reward
 held beside its first draw. A hidden return door settles at its room's first
 outgoing generation, publishing the placeholder and reward it settled when
 either was unpinned. A rerolled screen's whole chain settles with its offer:
-the earlier screens are judged against the final screen's generation context
+the earlier screens are judged against the final screen's build in force
 and spend once, when the screen closes. Well and Pool rolls settle at their
 reroll actions.
 

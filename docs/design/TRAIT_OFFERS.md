@@ -307,12 +307,10 @@ order](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-end-order)).
 Every World Shop loot item (boon, Hermes or Hammer) is live loot that each
 close in the Shop rebuilds, and its item override is a source fact every build
 reads. The Travel Deal restock carries no argument or mark and takes the state
-after the bought screen's close: the build the game makes when the restock
-spawns inside that close and the close rebuilds it. That earlier spawn adds no
-flag the restock's own close reads: the rebuild sets each one, or it needs a
-charge the bought screen's close spent.
-Gold's copy reads its Shop room and no item override, so a copy of a boosted
-item rolls the base table, and the bought screen's close rebuilds it. A Sea
+after the bought screen's close. Gold's copy reads its Shop room and no item
+override, and the bought screen's close rebuilds it
+([shop builds](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy)).
+A Sea
 Star copy, which only a Pom makes, takes its source's post-spend state, and
 that close does not rebuild it. Reward Reward Reward's recreated loot, a Chaos
 pick included, is a fresh screen of that giver from the state after the Echo
@@ -341,7 +339,8 @@ the screen. It spends one Yarn use when any build boosted rarity (unforced
 and not ignoring temporary bonuses) and Yarn is held, and one Hymn use when
 any build found an exchange and Hymn is held; an illegal screen keeps its
 Hymn. So a loot built unforced and rebuilt under Ordinary still spends Yarn,
-a Big or Triple Pom's close spends Yarn while a plain Pom's does not, and a
+a Big or Triple Pom's close spends Yarn (from source, not yet observed in
+game) while a plain Pom's does not, and a
 screen whose earlier build found an exchange spends Hymn though its final
 screen shows none. Ordinary's spend follows its clock, which equals the mark
 rule: once Ordinary is held, every build of every live loot is forced, since
