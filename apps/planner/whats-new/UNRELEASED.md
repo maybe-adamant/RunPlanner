@@ -78,3 +78,4 @@
 - On the Ephyra board, a door can take a reward a later door already holds; the later door shows what to fix.
 - A Big or Triple Pom uses up one Yarn of Fate use, as in the game, and a planned run checks it when the Pom opens.
 - Echo's Reward Reward Reward can bring back a Chaos boon when it was the last reward, as in the game.
+- Draft no longer overwrites Ephyra doors it already filled to fit a new pick.

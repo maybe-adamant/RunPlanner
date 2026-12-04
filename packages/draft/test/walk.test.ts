@@ -20,6 +20,7 @@ import {
   selectedExitTarget,
 } from '@run-planner/engine/authored-project';
 import {
+  findingsAddedSince,
   routeResourceTargets,
   liveRoomForProjectEvaluationAssembly,
   roomLayoutAuthoringForProjectEvaluationAssembly,
@@ -474,6 +475,110 @@ describe('draft Ephyra doors with a small pool', () => {
       ]);
     },
   );
+});
+
+describe('a Hub door pick that clashes with a door the walk already filled', () => {
+  it('is taken back, leaving the walk as it was before the pick', () => {
+    const spec: DraftSpec = {
+      loadout,
+      world: {
+        godKeys: ['Zeus', 'Hera', 'Demeter', 'Ares'],
+        storyNpcByBiome: { N: 'Medea', O: 'Circe' },
+        fieldNpcsByBiome: { O: ['Icarus'] },
+      },
+      basketByGiver: draftBasket(
+        [
+          'HeraCastBoon',
+          'DemeterSpecialBoon',
+          'ZeusSprintBoon',
+          'AresManaBoon',
+          'AresWeaponBoon',
+          'KeepsakeLevelBoon',
+          'RootStrikeBoon',
+          'BloodRetentionBoon',
+          'FocusAttackDamageTrait',
+        ],
+        {},
+        ['Zeus', 'Hera', 'Demeter', 'Ares'],
+      ),
+      rackKeepsakeKeys: [null, null, null],
+    };
+    const base = createProjectDocument(catalog, {
+      projectId: 'clash',
+      routeKey: 'Surface',
+      configuredBiomeCount: 2,
+    });
+    type Clash = {
+      readonly before: ProjectEvaluationAssembly;
+      readonly commands: number;
+      readonly faults: number;
+      readonly key: string;
+      readonly authored: boolean;
+    };
+    const authoredRewards = (w: DraftWalk) =>
+      (w as unknown as { readonly authoredRewards: ReadonlySet<string> }).authoredRewards;
+    // The walk is known once constructed; its settles before that hold no clash.
+    const walked: { walk?: DraftWalk } = {};
+    let pending: Clash | undefined;
+    const clashes: Clash[] = [];
+    const after: { restored: boolean; commands: number; faults: number; authored: boolean }[] = [];
+    /** What the walk holds at its next settle after a clashing pick. */
+    const settle = (current: ProjectEvaluationAssembly) => {
+      const walk = walked.walk;
+      if (pending === undefined || walk === undefined) return;
+      after.push({
+        restored: current === pending.before,
+        commands: walk.appliedCommands.length,
+        faults: walk.faults.length,
+        authored: authoredRewards(walk).has(pending.key),
+      });
+      pending = undefined;
+    };
+    const observe = (session: AuthoringSession): AuthoringSession => ({
+      ...session,
+      apply: (command, admission) => {
+        settle(session.current());
+        const walk = walked.walk;
+        const before = session.current();
+        const outcome = session.apply(command, admission);
+        if (
+          walk !== undefined &&
+          outcome.kind === 'applied' &&
+          command.kind === 'ReplaceIncomingReward' &&
+          findingsAddedSince(before.evaluation.findings, outcome.assembly.evaluation.findings).some(
+            ({ origin }) =>
+              origin.kind === 'incomingReward' &&
+              origin.biomeKey === command.reward.biomeKey &&
+              origin.occurrenceId !== command.reward.occurrenceId,
+          )
+        ) {
+          const key = JSON.stringify(command);
+          pending = {
+            before,
+            commands: walk.appliedCommands.length,
+            faults: walk.faults.length,
+            key,
+            authored: authoredRewards(walk).has(key),
+          };
+          clashes.push(pending);
+        }
+        return outcome;
+      },
+    });
+    const walk = startDraftWalk(base, spec, 3, { observe });
+    walked.walk = walk;
+    expect(walk.runBiome(0, DEFAULT_DRAFT_BUDGET.maxStepsPerBiome), walk.failure).toBe(true);
+    settle(walk.assembly);
+    expect(clashes.length).toBeGreaterThan(0);
+    expect(after).toEqual(
+      clashes.map((clash) => ({
+        restored: true,
+        commands: clash.commands,
+        faults: clash.faults,
+        authored: clash.authored,
+      })),
+    );
+  });
 });
 
 describe('draft Ephyra Hub visit order', () => {

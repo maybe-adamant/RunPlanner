@@ -60,6 +60,7 @@ import {
   countedRewardTypeDomain,
   type ProjectEvaluationAssembly,
   assessmentRepairOwner,
+  findingsAddedSince,
   type SemanticFinding,
   type SettlementFault,
   type RewardOfferExclusionReason,
@@ -324,6 +325,9 @@ function firstTraitDropPlacement(
     }
   return undefined;
 }
+
+/** A reward write: kept, refused by the engine, or taken back for clashing with a filled Hub door. */
+type RewardWrite = 'applied' | 'refused' | 'clash';
 
 /**
  * One finding-driven draft walk over a working project. Every value comes from
@@ -2005,13 +2009,14 @@ export class DraftWalk {
 
   /** A reward already authored here that became unavailable is not tried again, so repairs cannot cycle. */
   private authorReward(origin: SemanticAddress, retry: boolean): boolean {
-    const apply = (command: ProjectCommand) => {
+    const write = (command: ProjectCommand): RewardWrite => {
       const key = JSON.stringify(command);
-      if (retry && this.authoredRewards.has(key)) return false;
-      if (!this.apply(command)) return false;
-      this.authoredRewards.add(key);
-      return true;
+      if (retry && this.authoredRewards.has(key)) return 'refused';
+      const written = this.writeReward(origin, command);
+      if (written === 'applied') this.authoredRewards.add(key);
+      return written;
     };
+    const apply = (command: ProjectCommand) => write(command) === 'applied';
     if (origin.kind === 'startingReward') {
       const binding = this.catalog.runStartReward.incomingReward;
       if (binding.kind !== 'countedChoice') return false;
@@ -2019,7 +2024,7 @@ export class DraftWalk {
         binding.allowedRewardTypes,
         (value) => this.evaluate({ kind: 'startingReward', reward: origin, value }),
         (value) => ({ kind: 'ReplaceStartingReward', reward: origin, value }),
-        apply,
+        write,
       );
     }
     if (origin.kind === 'shopOffer') {
@@ -2043,7 +2048,7 @@ export class DraftWalk {
         countedRewardTypeDomain(this.catalog, this.assembly, origin, attachment.reward),
         (value) => this.evaluate({ kind: 'rewardWheelOffer', offer: origin, value }),
         (value) => ({ kind: 'ReplaceRewardWheelOffer', offer: origin, value }),
-        apply,
+        write,
       );
     }
     if (origin.kind === 'acquisitionEntry') {
@@ -2080,7 +2085,7 @@ export class DraftWalk {
         [rewardType],
         evaluateEntry,
         (value) => ({ kind: 'ReplaceAcquisitionEntryOffer', entry: origin, value }),
-        apply,
+        write,
         { followUp: ownScreen },
       );
     }
@@ -2100,7 +2105,7 @@ export class DraftWalk {
           types,
           (value) => this.evaluate({ kind: 'incomingReward', reward: origin, value }),
           (value) => ({ kind: 'ReplaceIncomingReward', reward: origin, value }),
-          apply,
+          write,
           {
             // A fountain room makes a wanted or due god boon somewhat likelier.
             wantedGodBoost: room.kind === 'Reprieve' ? 2 : 1,
@@ -2115,15 +2120,55 @@ export class DraftWalk {
           types,
           (value) => this.evaluate({ kind: 'localReward', reward: origin, value }),
           (value) => ({ kind: 'ReplaceLocalReward', reward: origin, value }),
-          apply,
+          write,
         );
+  }
+
+  /**
+   * Writes a reward; a Hub door write that leaves a new reward finding on another filled board
+   * door is taken back as a `clash`.
+   */
+  private writeReward(origin: SemanticAddress, command: ProjectCommand): RewardWrite {
+    const before = this.assembly;
+    const mark = { commands: this.appliedCommands.length, faults: this.faults.length };
+    if (!this.apply(command)) return 'refused';
+    if (!this.clashesWithFilledHubDoor(origin, before)) return 'applied';
+    this.authoring.restore(before);
+    this.appliedCommands.length = mark.commands;
+    this.faults.length = mark.faults;
+    return 'clash';
+  }
+
+  /**
+   * Whether a Hub door pick left a new reward finding on another board door already filled.
+   * Draft's steering keeps its filled doors; the game would admit the pick and judge the later door.
+   */
+  private clashesWithFilledHubDoor(
+    origin: SemanticAddress,
+    before: ProjectEvaluationAssembly,
+  ): boolean {
+    if (origin.kind !== 'incomingReward') return false;
+    const occurrence = this.occurrence(origin.biomeKey, origin.occurrenceId);
+    if (occurrence === undefined || !this.hubDoor(origin.biomeKey, occurrence)) return false;
+    return findingsAddedSince(before.evaluation.findings, this.assembly.evaluation.findings).some(
+      ({ origin: owner }) => {
+        if (
+          owner.kind !== 'incomingReward' ||
+          owner.biomeKey !== origin.biomeKey ||
+          owner.occurrenceId === origin.occurrenceId
+        )
+          return false;
+        const door = this.occurrence(owner.biomeKey, owner.occurrenceId);
+        return door !== undefined && this.hubDoor(owner.biomeKey, door);
+      },
+    );
   }
 
   private tryOffers(
     rewardTypes: readonly string[],
     evaluate: (value: ResolvedRewardOffer) => ProjectCandidateEvaluation,
     command: (value: ResolvedRewardOffer) => ProjectCommand,
-    apply: (command: ProjectCommand) => boolean,
+    write: (command: ProjectCommand) => RewardWrite,
     {
       wantedGodBoost = 1,
       npcExcluded = new Set<string>(),
@@ -2162,8 +2207,16 @@ export class DraftWalk {
       return npcExcluded.has(offer.rewardType) ? kept * NPC_EXCLUDED_REWARD_FACTOR : kept;
     };
     const ordered = this.inPoolOrder(this.weighted(legal, weight), legal, (offer) => offer);
-    for (const offer of ordered) if (apply(command(offer))) return true;
-    return false;
+    let clashes = 0;
+    for (const offer of ordered) {
+      const written = write(command(offer));
+      if (written === 'applied') return true;
+      if (written === 'clash') clashes += 1;
+    }
+    // Offers the engine admits but that each clash with a filled door leave none legal for Draft.
+    return clashes > 0 && clashes === ordered.length && whenNoneLegal !== undefined
+      ? whenNoneLegal()
+      : false;
   }
 
   /**
@@ -2207,7 +2260,12 @@ export class DraftWalk {
         );
       });
     for (const offer of this.weighted(legal, (o) => this.steering.unvisitedDoorGodWeight(o))) {
-      if (!this.apply({ kind: 'ReplaceIncomingReward', reward: origin, value: offer })) continue;
+      const command: ProjectCommand = {
+        kind: 'ReplaceIncomingReward',
+        reward: origin,
+        value: offer,
+      };
+      if (this.writeReward(origin, command) !== 'applied') continue;
       this.unvisitedHubDoors.set(origin.biomeKey, unvisited.add(occurrence.occurrenceId));
       return true;
     }
@@ -2348,7 +2406,7 @@ export class DraftWalk {
       types,
       (value) => this.evaluate({ kind: 'incomingReward', reward: origin, value }),
       (value) => ({ kind: 'ReplaceIncomingReward', reward: origin, value }),
-      (command) => this.apply(command),
+      (command) => this.writeReward(origin, command),
     );
   }
 
