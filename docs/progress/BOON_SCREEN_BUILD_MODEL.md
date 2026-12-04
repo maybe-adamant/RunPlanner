@@ -313,6 +313,39 @@ corpus has no such probe in an override room. A settlement witness in
   levels another boon and diverges after it. The run import and its heavy
   lane pass unchanged.
 
+**Slice 5 notes.**
+
+- **Shop items were already live loot.** The World Shop's loot items (boon,
+  Hermes and, as `CreateWeaponLoot` makes it loot too, the Hammer) are spawned
+  with the Shop's entry and rebuilt by every close in the room since
+  `a1a272574`; the C14 and C15 "not registered" reading was wrong. The item
+  override is a source fact every build reads. The restock is written right
+  after the bought screen's close, at that close's state: it carries no spawn
+  argument or mark, so this is the build the game makes when the restock
+  spawns inside that close and the close rebuilds it.
+- **Copies read their own room.** Gold Gold Gold's copy reads its Shop room
+  and no item override (C16; the source-build copying is deleted). The Sea
+  Star copy and every produced loot (Echo's replay, Nemesis trade loot) now
+  carry their room's build.
+- **No reachable room fact on those copies.** The slice-4 Anomaly case is
+  unreachable: an Anomaly's reward spawns with `CanDuplicate = false`
+  (`EncounterLogic.lua:2179-2180`; catalog `incomingRewardCannotDuplicate`).
+  No other room fact changes a Pom copy's domain, and Echo's rooms carry none,
+  so these builds have no real-case witness.
+- **Residual, unchanged.** A World Shop Pom is a consumable built when bought,
+  yet it is registered at entry like loot. Its target domain is the same at
+  both points: only screens, which rebuild it, change the held traits there.
+- **Equivalence.** Byte-identical: no corpus plan holds a Gold copy of a
+  boosted item, or a Sea Star copy or produced loot in a room with a room fact.
+- **Witnesses.** C14: `trait-offer-freshness.test.ts`, the F Preboss of the
+  trait-order checkpoint (the Apollo item opened after the Contract box's Hera
+  screen closed cannot offer Sun Worshiper; bought first, it can). C15:
+  `infernal-contract-travel-deal.test.ts` (the restock reads the bought boon
+  and the trigger screen's Yarn spend). C16: `shop-purchase-chronology.test.ts`
+  (the boosted boon's copy in `I_PreBoss02` rolls the base table). C17:
+  `trait-offer-freshness.test.ts` (a door Pom's Sea Star copy spawns after the
+  source's level, never rebuilt by its close).
+
 The batch ends with one `npm run check`.
 
 ### Tracker
@@ -323,7 +356,7 @@ The batch ends with one `npm run check`.
 | 2   | delivered, in review |
 | 3   | delivered, in review |
 | 4   | delivered, in review |
-| 5   | proposed             |
+| 5   | delivered, in review |
 | 6   | proposed             |
 | 7   | proposed             |
 
