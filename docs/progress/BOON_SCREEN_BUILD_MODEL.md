@@ -2,92 +2,87 @@
 
 ## Objective
 
-Every trait-offer screen (god, Hermes, Pom, Hammer, Chaos, NPC) is judged
-against the **build in force when its pickup is opened**, from three explicit
-inputs combined by one rule that mirrors the game's `SetTraitsOnLoot`. The
-close of that screen spends its one-use charges from the same build's marks.
-The planner authors outcomes; the engine judges the authored screen against
-that build's domain. It does not roll dice. Today every source assembles its
-own `TraitOfferSourceContext`, so room facts and build arguments are applied
-in some sources and not others. That inconsistency is the defect family this
-plan closes.
+Every trait-offer screen (god, Hermes, Pom, Hammer, Chaos, field NPC) is
+judged against the **build in force when its pickup is opened**. That build
+comes from three explicit inputs combined by one rule. The screen's close
+spends its one-use charges from the same loot's marks. The planner authors
+outcomes; the engine judges the authored screen against that build's domain
+and never rolls dice.
 
-Game facts are owned by the [boon screen build audit](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md); this plan cites
-its sections and holds only the engine work.
+Today every source assembles its own `TraitOfferSourceContext`, so room facts
+and build arguments apply in some sources and not others. That inconsistency
+is the defect family this plan closes.
+
+The [boon screen build audit](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md)
+(approved 2026-12-04) is this plan's only game-fact authority. Every case,
+slice and witness below cites the audit section it implements. The plan holds
+engine work only. Below, `A#x` links the audit section `#x`.
 
 ## Settled with the owner (2026-12-04)
 
-1. **No delivery into an Anomaly.** It is unreachable
-   ([reachability](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reachability)). The reachable cross-cases are a
-   delivery into a Trial room, a miniboss room and `C_Boss01`.
-2. **World Shop items are live loot.** Shop-room closes rebuild them,
-   including the Travel Deal restock and the Echo DoubleShop copy.
-3. **Split the Devotion fact** into a room fact plus a spawn argument. Fields
-   and ship rooms never carry the room fact ([room facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)).
-4. **Pom targets take the full row eligibility** (`IsTraitEligible` with bans
-   allowed, room facts included; [Pom](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)).
-5. **Slice 6 (spends from build marks) is included**, for every giver that
-   spends natively ([close-time spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)), with one
-   in-game check for a Big Pom spending Yarn. Pending in-game checks live in
-   `docs/testing/`; slice 6 adds it there when it lands.
+1. **No delivery into an Anomaly** ([A#reachability](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reachability)).
+2. **World Shop items, the Travel Deal restock and the Echo DoubleShop copy
+   are live loot** that shop-room closes rebuild
+   ([A#world-shop-travel-deal-restock-and-echo-doubleshop-copy](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy)).
+3. **Split the Devotion fact** into a room fact and a spawn argument. Fields
+   and ship rooms never carry the room fact ([A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)).
+4. **Pom targets take the full `IsTraitEligible`** with bans allowed
+   ([A#pom-stackonly](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)).
+5. **Spends follow the loot's marks** for every giver that spends natively
+   ([A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)). One in-game check for a Big Pom spending Yarn goes
+   to `docs/testing/` with the spends slice.
 6. **Echo replay and Gorgon stay provider-specific.**
 7. **Land before schema 105 ships.**
+8. **Audit approved.** It settles four engine-relevant points:
+   - the Hammer opens through the shared loot path, so its close rebuilds
+     live loot;
+   - Hades' rows are always Common, and his screen never reaches the
+     last-resort pass;
+   - Ordinary forces Hermes;
+   - NPC Yarn and Favor match the engine, and a delivery can come due in
+     `C_Boss01`.
 
-## 1. Engine cases the rule must decide
+## 1. Engine cases
 
-Build kinds, marks and producer paths are in the audit
-([build kinds](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers), [pickup marks](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pickup-marks),
-[per-source paths](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#per-source-build-paths)).
+The **Engine today** column was checked against dev HEAD `5a616d29c`.
 
-| Case                                                                       | Build in force at open                                                                                                            | What the engine gets wrong today                                                                                 |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Artificer replacement in an Anomaly (Hermes screen)                        | spawn, Anomaly room                                                                                                               | Quick Buck is offered: the Artificer context omits `blockGiftBoons` (`acquisition-point-reached.ts` near `:668`) |
-| Pom in an Anomaly holding Rich Soil                                        | spawn                                                                                                                             | Rich Soil is offered as a target: targets read history only (`history/upgrades.ts:72`)                           |
-| Trial spurned god after Steady Growth or Embryo lands at the encounter end | open rebuild with no arguments                                                                                                    | the five Duos are refused: `devotionNoDuo` is held for the whole reward                                          |
-| Trial spurned god after a delivery screen closes                           | close rebuild with no arguments                                                                                                   | the same                                                                                                         |
-| Trial god fallback Duo (Denial off)                                        | spawn with `BlockRarities`                                                                                                        | correct; keep the witness                                                                                        |
-| Delivered god boon into a Trial room                                       | spawn, then any rebuild                                                                                                           | the 32 Duos are allowed                                                                                          |
-| Delivered boon into a miniboss room                                        | spawn reads the room override; rebuilds read item or base                                                                         | correct only through `deliveryTraitContext`                                                                      |
-| Delivery into `C_Boss01`                                                   | spawn in a `BlockGiftBoons` room                                                                                                  | not covered                                                                                                      |
-| Gold duplicate of a boosted or Trial source                                | fresh spawn, then the source's close rebuild                                                                                      | inherits the source's `traitContext`                                                                             |
-| Sea Star copy (Poms only)                                                  | fresh spawn **after** the source's close                                                                                          | inherits the source's `traitContext`                                                                             |
-| Unbought World Shop boon, restock or DoubleShop copy after a shop close    | close rebuild ([World Shop](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy)) | judged at purchase-time state (no pending record)                                                                |
-| Big or Triple Pom opened with Yarn held                                    | spawn (`RarityBoosted`)                                                                                                           | Yarn is not spent                                                                                                |
+| #   | Case                                                                                         | Audit                                                                                                                                                                                                            | Engine today                                                                                                    | Slice |
+| --- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----- |
+| C1  | Trial spurned god reset by a Steady Growth or Embryo interval at its encounter end           | [A#room-rewards-and-trial-gods](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-rewards-and-trial-gods), [A#encounter-end-order](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-end-order)               | wrong: `devotionNoDuo` holds `Duo = 0` for the whole reward (`initial-composition.ts:259`)                      | 2     |
+| C2  | Trial spurned god rebuilt by a delivery screen closed first                                  | [A#room-rewards-and-trial-gods](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-rewards-and-trial-gods)                                                                                                         | wrong, as C1                                                                                                    | 2     |
+| C3  | Trial god fallback Duo (Denial off)                                                          | [A#rarity-order-and-fill-passes](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes)                                                                                                       | correct; keep its witness                                                                                       | 2     |
+| C4  | Delivered boon into a miniboss room: the spawn reads the room override, rebuilds do not      | [A#hermes-shrine-deliveries](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#hermes-shrine-deliveries)                                                                                                               | correct only through `deliveryTraitContext` (`acquisition-point-reached.ts:208-224`)                            | 2     |
+| C5  | Rushed Shrine item in `O_MiniBoss02`                                                         | [A#hermes-shrine-deliveries](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#hermes-shrine-deliveries), [A#reachability](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reachability)                                   | correct (a rush reads the override); keep it as a witness                                                       | 2     |
+| C6  | Hammer close rebuilds the other live loot                                                    | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) (Hammer paragraph)                                                                                                          | correct: `screenCompletion` excludes only Spell (`coordinator.ts:145-153`); add a witness                       | 2     |
+| C7  | Fields: cage loot rebuilt by closes and reset per cage-fight interval                        | [A#fields-cages-and-optionals](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#fields-cages-and-optionals)                                                                                                           | sequence correct (`room-entered.ts:130-148`); arguments, marks and room facts missing                           | 2     |
+| C8  | Ship wheel loot rebuilt by a lying delivery's close, and the reverse                         | [A#ship-wheels](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#ship-wheels)                                                                                                                                         | sequence correct; marks missing                                                                                 | 2     |
+| C9  | Ordinary's last use spent at a close: the rebuild is unforced and reads the matured blessing | [A#chaos-maturation-and-interval-resets](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#chaos-maturation-and-interval-resets), [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) | expected correct (re-anchor after charges); pin with a witness                                                  | 2     |
+| C10 | Artificer replacement in an Anomaly (Hermes screen)                                          | [A#artificer-conversion](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#artificer-conversion), [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                               | wrong: the context lacks `blockGiftBoons` (`acquisition-point-reached.ts:668`)                                  | 3     |
+| C11 | Delivered god boon into a Trial room                                                         | [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                                                                                                                           | wrong: the 32 Duos are allowed (Devotion is read from the reward type)                                          | 3     |
+| C12 | Delivered Hermes boon into `C_Boss01`                                                        | [A#reachability](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reachability), [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)                                                               | wrong: the delivery context lacks `blockGiftBoons`                                                              | 3     |
+| C13 | Pom in an Anomaly holding Rich Soil                                                          | [A#pom-stackonly](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)                                                                                                                                     | wrong: targets read history only (`history/upgrades.ts:72`)                                                     | 4     |
+| C14 | Unbought World Shop boon after another shop screen closed                                    | [A#world-shop-travel-deal-restock-and-echo-doubleshop-copy](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy)                                                 | approximate: not registered, so opened at purchase-time state                                                   | 5     |
+| C15 | Travel Deal restock, spawned and rebuilt inside the bought screen's close                    | same                                                                                                                                                                                                             | approximate, as C14                                                                                             | 5     |
+| C16 | DoubleShop copy of a boosted boon has no item override                                       | same                                                                                                                                                                                                             | wrong: inherits the source `traitContext` (`shop/settlement.ts:424-426`)                                        | 5     |
+| C17 | Sea Star copy (Poms only), spawned after the source's close                                  | [A#sea-star-copy](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#sea-star-copy)                                                                                                                                     | order correct (spawned after `publishTraitOfferScreenCompletion`, `role-settlement.ts:678-692`); keep a witness | 5     |
+| C18 | Big or Triple Pom closed with Yarn held spends Yarn                                          | [A#pom-stackonly](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly), [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)                                               | wrong: level resolutions spend nothing and publish no expectation                                               | 6     |
+| C19 | Yarn spent by a loot built unforced, then rebuilt under Ordinary                             | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)                                                                                                                             | wrong: no Yarn on a forced screen (`coordinator.ts:1271-1273`)                                                  | 6     |
+| C20 | Hymn spent by a loot that once found an exchange, after a rebuild or reroll without one      | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)                                                                                                                             | wrong: needs an exchange on the authored chain (`coordinator.ts:1275-1282`)                                     | 6     |
+| C21 | Ordinary forces and spends on Hermes                                                         | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) (note b)                                                                                                                    | correct: the `hermes` provider is forced and counted (`offers.ts:70-112`); no case                              | —     |
+| C22 | Hades rows Common, no Yarn, no Ordinary                                                      | [A#encounter-npcs](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-npcs)                                                                                                                                   | correct (rarity policy `none`); no change                                                                       | —     |
+| C23 | NPC Yarn and Favor                                                                           | [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends), [A#open-questions](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#open-questions)                                             | correct: the field NPCs are the `olympian` provider; Gorgon II-IV suppress Yarn                                 | —     |
 
-**Fields and ships.** The engine already spawns cage loot at entry
-(`lifecycle-transitions/room-entered.ts:130-148` via `settleRewardSpawn`) and
-applies the room's closes and stales to those records. The gaps are argument
-and mark handling and the room facts, not the sequence
-([Fields](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#fields-cages-and-optionals), [ships](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#ship-wheels)).
+C19 and C20 are already caught by the game module today. Its conformance
+check reads the native loot marks (`screen_checks.lua:96-125`), so where the
+engine's predicate differs, a live run reports a spend mismatch. Slice 6 makes
+the engine agree with the module.
 
-**What the engine spends today** (`coordinator.ts:1271-1287`):
+## 2. Current engine map (dev `5a616d29c`)
 
-- Yarn when Yarn uses are held, the offer has boon rarity facts (Olympian,
-  Hermes or a shop-aware giver, not forced) and no temporary suppression, all
-  judged on the current state, not the build's marks.
-- Hymn when Hymn was held at generation and at the close, and some screen of
-  the chain showed an exchange.
-- Ordinary through the Chaos clock `godBoonScreens` (`consumeChaosGodScreen`,
-  `:170-185`).
-- Pom level resolutions spend nothing.
-
-Divergences from the native spends: Big and Triple Pom Yarn; sticky Yarn
-after an Ordinary rebuild; sticky Hymn after a rebuild that lost the
-exchange. NPC Yarn: which NPC givers the engine counts is to be confirmed
-against the audit's giver table in slice 6.
-
-**How the engine treats Chaos maturation today** matches the native classes
-([Chaos maturation](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#chaos-maturation-and-interval-resets)): the Embryo
-interval is an invalidation (`transcendentEmbryoInterval`); encounter-counted
-maturation is silent (a "Chaos clock" in `TRAIT_OFFERS.md`); Ordinary and
-Rejected uses spent at a close re-anchor through the screen completion; Favor
-enters every build through `arcanaAndFavorBoonRarityContributions`
-(`traits/offers.ts:165-190`). The build-in-force model keeps all of this. A
-slice 2 witness pins that a close spending Ordinary's last use rebuilds the
-other loot unforced with the matured blessing (for example Favor raising B's
-Rare odds).
-
-## 2. Current engine map
+The engine commits since the first draft (Well and Pool stock `49e66bcb5`,
+`6a27106ca`; Pool reroll count `281742e15`; Hub board `ddee75726`; Anomaly
+door `996a9f9f9`, `4f63f23ee`) touch no trait-offer context. Every anchor
+below was re-checked.
 
 - **Context type.** `TraitOfferSourceContext` (`traits/offer-domain.ts:23-42`)
   mixes three kinds of fact:
@@ -98,149 +93,118 @@ Rare odds).
     `ordinarySlotReplacement`, `gorgonResolvedRarity`,
     `resolvedProviderKey`;
   - a build argument: the other half of `devotionNoDuo`.
-- **Where it is materialized.** It is baked onto canonical rewards as
-  `traitContext` (`materialization/model.ts:101,124,166,181,193`) and carried
-  through 75 sites in 17 files.
+- **Where it is carried.** It is baked onto canonical rewards as
+  `traitContext` (`materialization/model.ts:101,124,166,181,193`): 75 sites in
+  17 files.
 - **Assembly sites:**
   - `templates.ts:215-232,707-711`;
-  - `incoming-generation.ts:54-62,289-293` (without the room override or
-    first-run) and `local-generation.ts:54,276-279`;
+  - `incoming-generation.ts:60,292` and `local-generation.ts:54,278`;
   - `fields-optional-materialization.ts:111-112` and
-    `reward-wheel-offer-point-materialized.ts:144-145,379`;
-  - `shop/settlement.ts:353-357,598-601`;
+    `reward-wheel-offer-point-materialized.ts:145,379`;
+  - `shop/settlement.ts:357,600`;
   - `encounter-settlement.ts:250-258,896` and `gorgon-outcome.ts:44-60`;
-  - `acquisition-point-reached.ts:208-224` (`deliveryTraitContext`) and near
-    `:668` (Artificer);
-  - `coordinator.ts` defaults at `:360,391,496`, Echo at `:1083-1087`, the
-    Echo nested context at `:1648-1652` and the encounter at `:1817-1824`.
-- **Pending records.** `SimulationState.pendingTraitOffers`
-  (`state/pending-trait-offers.ts`) holds `{context, stale, rebuilt}` per
-  unopened loot. That is the build's state, with no arguments, flags or room
-  facts. World Shop items are not registered.
-- **Chokepoints.** `openReachedOffer` (`coordinator.ts:283-302`) and
+  - `acquisition-point-reached.ts:208-224,668`;
+  - `coordinator.ts`: `devotionNoDuo` defaults at `:361,392,496`, Echo at
+    `:1086`, the Echo nested context at `:1652` and the encounter at `:1803`.
+- **Pending records.** `state/pending-trait-offers.ts` holds
+  `{context, stale, rebuilt}` per unopened loot. Shop items are not
+  registered.
+- **Chokepoints.** `openReachedOffer` (`coordinator.ts:283`) and
   `settleEncounterTraitOffer` (`:1803`).
-- **Rarity, fill and candidates.** `resolveTraitOfferSource` and
-  `boonRarityFactsForOffer` (`traits/offers.ts:134-322`) and
-  `initial-composition.ts:240-290` cover all three passes. Candidates
-  (`capability.ts:508-536`) read the captured context.
-- **Pom levels.** `level-resolution-settlement.ts` takes history only;
-  targets come from `isPomUpgradeTarget`.
-- **Spends.** `coordinator.ts:1271-1287` (section 1).
-- **Catalog.** `TraitOfferContextKey` is
-  `'devotionNoDuo' | 'blockGiftBoons' | 'circeRemovableFearVow'`
-  (`catalog-schema/traits.ts:582`).
+- **Rarity and fill.** `resolveTraitOfferSource` (`offers.ts:143`),
+  `arcanaAndFavorBoonRarityContributions` (`:165`),
+  `boonRarityFactsForOffer` (`:289`) and `initial-composition.ts:240-290`.
+  The fill passes are complete.
+- **Pom levels.** `level-resolution-settlement.ts` takes history only.
+- **Spends.** `coordinator.ts:1271-1303`. The screen expectation in
+  `trait-settlement/screen-expectation.ts:30-41` is published only for
+  `isChaosGodScreenGiver`.
+- **Catalog.** The context key `'devotionNoDuo'` lives at
+  `catalog-schema/traits.ts:582` and `hades2-catalog` `offer-catalog.ts:23`.
+- **Wheel Devotion.** `minExits` reads declared exits plus additional exits
+  (`history/facts.ts:24-38`), not the doors offered at the draw. Every
+  `ShipCombat` room declares one exit (`declarations/rooms/o.ts`), so wheels
+  never draw Devotion, but only by that declaration (see open question 1).
 
 ## 3. Proposed engine shape
 
 ### 3.1 Three products, each with one owner
 
-| Product                | Owner                                                               | Content                                                                                                                                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Room offer facts**   | Room materialization: one product on the canonical room             | `blockGiftBoons`, room rarity override, first-run table and forced Common (route-gated), and `devotionRoom` (the room's own chosen reward is Devotion: Trial rooms only; never Fields or ship rooms)                                                                                    |
-| **Offer source facts** | The producer contact that creates the loot                          | provider and loot name (exact name → base table, forced Common), item override, data flags (`IgnoreTempRarityBonus`, `BlockForceCommon`, `IgnoreRestrictBoonChoices`), algorithm (staged, NPC, Chaos, Pom `StackOnly` + `StackNum`), Gorgon and Echo replay                             |
-| **Build in force**     | `SimulationState.pendingTraitOffers`: the existing record, extended | kind (`spawn`, `closeRebuild`, `openRebuild`, `reroll`), the build's substates, spawn arguments (`blockedRarities`), sticky domain flags (ignore room, all, temp; item override) and **sticky spend flags** (`forceCommon`, `forceCommonWithoutCurse`, `rarityBoosted`, `useSwapTrait`) |
+| Product                | Owner                                                               | Content (audit)                                                                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Room offer facts**   | Room materialization: one product on the canonical room             | the [A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts) table: `blockGiftBoons`, room override, first-run table, `devotionRoom`                                                                                                                                   |
+| **Offer source facts** | The producer contact that creates the loot                          | the [A#offer-source-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#offer-source-facts) table, plus Gorgon and the Echo replay                                                                                                                                                    |
+| **Build in force**     | `SimulationState.pendingTraitOffers`: the existing record, extended | kind ([A#build-kinds-and-triggers](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers)), the build's substates, per-build arguments, and the sticky marks with their OR across builds ([A#pickup-marks](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pickup-marks)) |
 
-Copies (the Gold or DoubleShop copy, the restock, the Sea Star copy, the Echo
-last reward) carry their own source facts, never their source's. Room facts
-are read from the loot's own room at the chokepoint.
+Copies ([A#sea-star-copy](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#sea-star-copy), [A#echo](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#echo), [A#world-shop-travel-deal-restock-and-echo-doubleshop-copy](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy))
+carry their own source facts, never their source's. Room facts are read from
+the loot's own room at the chokepoint.
 
 ### 3.2 Deriving the build in force
 
-There is no new stage. The walk's existing writers set the record:
+There is no new stage. The walk's existing writers set the record at the
+audit's contacts:
 
-- **Spawn:** `spawn` with its arguments. A delivery adds the sticky
-  ignore-room mark after its build. A Mystery Box god inherits its box's
-  flag.
-- **Screen completion:** `closeRebuild`, written after that screen's spends.
-- **Invalidation:** `stale`, which gives `openRebuild` at open.
-- **Never-spawned loot** (NPC, Story, unwrap): `openRebuild`.
-- **Reroll:** as today, with the chances frozen. Reroll builds also OR their
-  flags.
-- **Chaos maturation and blessing grants:** no writer. They change the state
-  that the next spawn, close or open rebuild reads. The Embryo interval keeps
-  its existing invalidation.
-
-World Shop items, the restock and the DoubleShop copy are registered as
-spawned at their native spawn points
-([World Shop](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#world-shop-travel-deal-restock-and-echo-doubleshop-copy)),
-so shop-room closes rebuild them. Every build ORs its spend flags into the record.
+- **Spawn** at each producer of [A#per-source-build-paths](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#per-source-build-paths). The delivery mark
+  is written after its build. World Shop items are written at entry. The
+  restock is written inside the bought screen's close, before that close's
+  rebuild. The DoubleShop copy is written at the purchase.
+- **Close rebuild** after the close's spends.
+- **Reset**, giving an open rebuild, at [A#reset-sites](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#reset-sites).
+- **First build at open** for field NPCs.
+- **Reroll** as today.
+- **Chaos maturation** writes nothing ([A#chaos-maturation-and-interval-resets](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#chaos-maturation-and-interval-resets)).
 
 ### 3.3 The rule
 
 One pure function in `simulation/traits/` (grown from
-`resolveTraitOfferSource`). It takes the three inputs and the build state
-and returns the screen domain plus that build's spend flags.
-
-1. **Forced Common** from the room's first-run flag, the exact loot name,
-   Ordinary at the build state, or `BoonData.ForceCommon`. This also sets
-   `forceCommonWithoutCurse`.
-2. **Otherwise:**
-   - start from the base table by name;
-   - apply the room override unless ignore-room is set, else the item
-     override;
-   - add bonuses unless ignore-all is set (temporary bonuses skipped under
-     ignore-temp);
-   - set `rarityBoosted` unless ignore-temp is set.
-3. **`blockedRarities` zeros** only on `spawn`.
-4. **Eligibility:** `assessTraitOption` with the room facts. Pom targets take
-   the same eligibility with bans allowed. Pom rarity only selects buckets,
-   so the target domain needs no Big or Triple distinction.
-5. **`useSwapTrait`** when Hymn is held at the build and exchange candidates
-   exist.
-
-**The close spends from the record.**
-
-- Ordinary when `forceCommon` is set without `forceCommonWithoutCurse` and the
-  curse is held.
-- Yarn when `rarityBoosted` is set without `forceCommonWithoutCurse` and Yarn
-  is held. This covers Poms and NPCs too.
-- Hymn when `useSwapTrait` is set and Hymn is held.
-- Rejected stays giver-only.
-
-`initial-composition` consumes the domain unchanged. Chaos keeps its own
-algorithm on the same chance table.
+`resolveTraitOfferSource`). It implements [A#rarity-order-and-fill-passes](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes)
+over the three inputs and returns the screen domain and that build's marks.
+`BlockRarities` applies on spawn only. Pom targets take the eligibility of
+[A#pom-stackonly](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly). The close spends follow the [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) table from
+the record's marks. `initial-composition` consumes the domain unchanged.
 
 ### 3.4 Chokepoints
 
-1. `openReachedOffer`, for every ordinary loot (room reward, Fields cage,
-   wheel, Artificer, delivery, shop item, restock, copies). It returns the
-   generation state, the domain and the record's flags.
-2. `settleEncounterTraitOffer`, for encounter-owned and NPC screens (always
-   `openRebuild`).
-3. Pom level resolution: the same domain for targets, and the close spends
-   for Big and Triple Poms.
+1. `openReachedOffer`, for every loot: room reward, cage, wheel, Artificer,
+   delivery, shop item, restock, copies.
+2. `settleEncounterTraitOffer`, for field NPCs.
+3. Pom level resolution: targets, plus the Big and Triple Pom spends.
 4. Candidate capabilities, which capture the settled domain.
 
 ### 3.5 Deleted
 
-- `traitContext` on canonical rewards and its propagation sites.
-- The per-source assembly (`templates.ts`, `incoming-generation.ts`,
-  `local-generation.ts`, Fields and wheel materialization, the shop
-  item-override copies, the encounter-settlement and Gorgon room spreads).
+- `traitContext` and its propagation.
+- The per-source assembly at every §2 site.
 - `deliveryTraitContext` and `traitOfferKeepsSpawnBuild`.
 - The Artificer's `roomBoonRaritySource`.
-- The coordinator's three `devotionNoDuo` defaults, and `devotionNoDuo`
-  itself.
+- `devotionNoDuo` and its three coordinator defaults.
 - `roomBoonRaritySource` and `firstRunOfferSource` as per-source helpers.
-- The spend predicates `consumesYarn` and `consumesHymn` at
-  `coordinator.ts:1271-1283`, replaced by the record's flags.
+- The `consumesYarn` and `consumesHymn` predicates
+  (`coordinator.ts:1271-1282`).
 
-The Echo nested context (`coordinator.ts:1648-1652`) is kept as the Echo
-replay's source facts.
+The Echo nested context is kept as the Echo replay's source facts.
 
 ## 4. Slices
 
-Movement first, then one slice per behavior change.
+Each slice is vertical: it moves one authority with its consumers and primary
+tests, and deletes the superseded path in the same commit. Slice 1 is
+movement only. Equivalence is run before and after every slice (slice 1
+byte-identical; later slices rebaseline with a named reason per digest
+family), with `test:engine-corpus`. Draft and import lanes run once per
+behavior slice, one corpus at a time.
 
-| #   | Slice                                                                                                                                               | Deletes                                                                    | Primary tests                                                                                                                                                                                                                                  | Behaviour                                                      |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1   | Room offer facts, offer source facts and one rule behind the four chokepoints, reproducing today's results exactly                                  | `traitContext`, per-source assembly, coordinator defaults                  | rule unit tests in `test/simulation/traits`; `test:equivalence` byte-identical                                                                                                                                                                 | none                                                           |
-| 2   | Build in force on the pending record (kind, arguments, sticky domain flags); `BlockRarities` only on `spawn`; the delivery mark becomes a flag      | `deliveryTraitContext`, `traitOfferKeepsSpawnBuild`                        | pending-record tests; spurned god after a Steady Growth landing and after a delivery close; Fields room with 3 cages, an interval and two closes; ship phase with a lying delivery; delivery-in-miniboss and Trial fallback Duo witnesses kept | relaxed: the five Duos after a rebuild                         |
-| 3   | Room facts uniform; catalog context `devotionNoDuo` becomes `devotionRoom`                                                                          | `devotionNoDuo`                                                            | catalog normalization; Anomaly Artificer screen; delivered god boon in a Trial room                                                                                                                                                            | tightened                                                      |
-| 4   | Pom targets take the rule's full eligibility (bans allowed) with room facts                                                                         | Pom-only target path                                                       | `level-effects` tests; Pom in an Anomaly with Rich Soil                                                                                                                                                                                        | tightened                                                      |
-| 5   | Copies and shop loot get their own builds; World Shop items, the restock and the DoubleShop copy are registered as live loot                        | source-`traitContext` copying (`shop/settlement.ts`, `derived-rewards.ts`) | Gold or DoubleShop copy of a boosted boon; shop boon and restock bought after another shop screen closed                                                                                                                                       | small                                                          |
-| 6   | Close spends from the record's sticky flags, for every loot kind incl. Big and Triple Poms and NPCs; adds the Big Pom Yarn check to `docs/testing/` | `consumesYarn`, `consumesHymn` predicates                                  | spend tests at `trait-settlement`; Big Pom with Yarn; Hymn rebuild without exchange                                                                                                                                                            | Yarn and Hymn spends move; execution expectation fields follow |
-| 7   | Documents: `TRAIT_OFFERS.md` generation-time context and screen spends; the build audit's planner disposition. Delete this plan.                    | this plan                                                                  | n/a                                                                                                                                                                                                                                            | n/a                                                            |
+| #   | Slice                                                                                                                                                                                                                                                                               | Deletes                                                          | Real-case witnesses (audit)                                                                                                                         | Lanes beyond `test:engine`                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Room offer facts, offer source facts and one rule behind the four chokepoints, reproducing today's results; the deduplication projection takes the new inputs                                                                                                                       | `traitContext`, per-source assembly, coordinator defaults        | rule unit tests over [A#rarity-order-and-fill-passes](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes); projection witness | `test:equivalence` (identical), `test:engine-corpus`, `test:performance:compare`                              |
+| 2   | Build in force on the pending record: kind, arguments, sticky domain marks; `BlockRarities` on spawn only; the delivery mark as a sticky mark                                                                                                                                       | `deliveryTraitContext`, `traitOfferKeepsSpawnBuild`              | C1, C2, C3, C4, C5, C6, C7 (3 cages, one interval, two closes), C8, C9                                                                              | equivalence, engine-corpus, `test:draft` and `test:draft-corpus`, `test:run-import` and `-heavy`, performance |
+| 3   | Room facts uniform at every build; catalog context `devotionNoDuo` becomes `devotionRoom`; a catalog assertion pins the wheel Devotion dependence (open question 1)                                                                                                                 | `devotionNoDuo`, the Artificer and delivery context paths        | C10, C11, C12                                                                                                                                       | `test:catalog`, equivalence, engine-corpus, draft, run-import                                                 |
+| 4   | Pom targets take the rule's full eligibility with room facts                                                                                                                                                                                                                        | Pom-only target path                                             | C13                                                                                                                                                 | equivalence, engine-corpus, draft, run-import                                                                 |
+| 5   | Shop and copy loot get their own builds: World Shop items, the restock and the DoubleShop copy registered as live loot; copies carry their own source facts                                                                                                                         | source-`traitContext` copying (`shop/settlement.ts:424-426,525`) | C14, C15, C16, C17                                                                                                                                  | equivalence, engine-corpus, draft, run-import                                                                 |
+| 6   | Close spends from the record's marks for every giver in the [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) table; Big and Triple Pom screens publish their Yarn expectation (open question 2); the Big Pom Yarn check goes to `docs/testing/` | `consumesYarn`, `consumesHymn` predicates                        | C18, C19, C20; C21-C23 kept as no-change witnesses                                                                                                  | equivalence, engine-corpus, draft, run-import, execution fixtures regenerated, `test:game-module`             |
+| 7   | Documents: `TRAIT_OFFERS.md` "Generation-time context" and screen spends rewritten around the build in force, citing the audit; the audit's planner disposition. Delete this plan                                                                                                   | this plan                                                        | n/a                                                                                                                                                 | none                                                                                                          |
+
+The batch ends with one `npm run check`.
 
 ### Tracker
 
@@ -254,43 +218,65 @@ Movement first, then one slice per behavior change.
 | 6   | proposed |
 | 7   | proposed |
 
-### Lanes
+### Schema
 
-| When              | Lanes                                                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every slice       | `test:engine`                                                                                                                                |
-| Slice 3           | `test:catalog`                                                                                                                               |
-| Slices 1-6        | `test:equivalence` before and after (slice 1 identical; later slices rebaseline with a named reason per digest family); `test:engine-corpus` |
-| End of slices 2-6 | `test:draft` and `test:draft-corpus`, once, one corpus at a time                                                                             |
-| Slices 2-6        | `test:run-import`, `test:run-import-heavy`                                                                                                   |
-| Slice 6           | the execution-fixture lane if screen expectations change (they copy the spends)                                                              |
-| Slices 1-2        | `test:performance:compare`; `traitOfferContextProjection` must include the build kind, arguments, flags and room facts                       |
-| Batch end         | `npm run check` once                                                                                                                         |
+- **No authored shape change.**
+- **Slices 3-4 tighten domains.** They can invalidate previously valid plans,
+  and slice 6 changes published spend values. All of it folds into the
+  unreleased schema 105 with no new revision, announced in each slice's
+  commit.
+- **If 105 ships first**, they become 105.1.
+
+### Consumers
+
+- **Planner pickers.** Same entries; domains change (the five Duos appear
+  after a rebuild; Anomaly, `C_Boss01` and Trial-room domains shrink). The
+  pickers render the engine products unchanged.
+- **Draft.** Seeded starts read the screen domain. Corpus drift is expected
+  only in Trial, Anomaly, delivery, shop and Fields rooms.
+- **Run import.** It reads the same candidates. It should match more recorded
+  runs (for example a spurned god's Duo after a rebuild) and none fewer,
+  since the game itself allows nothing the tightening removes.
+- **Execution plan and game module.**
+  - Slice 6 changes `consumesYarn` and `consumesHymn` values on existing
+    trait-screen expectations and adds a Yarn expectation to Big and Triple
+    Pom screens. The fixtures are regenerated under the fixture discipline.
+  - The module's check (`screen_checks.lua:96-125`) already compares against
+    the native loot marks, so it needs no change for C19 and C20. Big and
+    Triple Pom coverage depends on open question 2.
 
 ### Risks
 
 - **Context identity.** Distinct domains must not collapse in candidate
-  deduplication. Slice 1 adds the new inputs to the projection.
+  deduplication. Slice 1 pins the projection.
 - **Slice 1 must be byte-identical.** Any drift is a stop.
-- **Order inside one contact.** In Fields and on ships, a delivery and a
-  reward spawn at the same encounter end. The roster order fixes which screen
-  closes first, so the witnesses use real roster orders.
-- **Unprobed spends.** The sticky spend divergences are read from source,
-  not probed in game.
+- **Same-contact order.** In Fields and on ships, a delivery and a reward can
+  spawn at one encounter end ([A#encounter-end-order](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-end-order)). Witnesses use real
+  roster orders.
+- **Unprobed facts.** The facts the audit marks "not probed in game" (the
+  spurned-god Duo, the restock timing, Big Pom Yarn) back slices 2, 5 and 6.
+  The Big Pom check in `docs/testing/` covers the reachable one.
+- **Wheel Devotion.** The engine's exclusion depends on declared exit counts
+  (open question 1).
 
-### Schema and consumers
+## 5. Open questions for the owner (before slice 1)
 
-- **No authored shape change.** Findings only.
-- **Tightening** in slices 3-4 rides in unreleased schema 105, announced in
-  the commit.
-- **Slice 6** changes the published screen expectations (spends), which is
-  execution-wire content: same shape, new values. The fixtures are
-  regenerated under the fixture discipline.
-- **Consumers.** Planner pickers, Draft and the import keep the same entries;
-  only their domains change. The game module is untouched.
-
-## 5. Open questions (engine side)
-
-1. **The open-time Pom rebuild** has no reachable trigger. _Lean: no code._
-2. **`C_Boss01` deliveries** are reachable. _Lean: the uniform rule covers
-   them; add one witness only if a recorded run produces one._
+1. **Wheel Devotion dependence.** Pin the engine's reliance on `ShipCombat`
+   declaring one exit with a catalog assertion (a reward-wheel room declares
+   fewer than two exits)? The alternative is a small engine fix that counts
+   only the doors offered at the wheel draw (none).
+   _Lean: the catalog assertion in slice 3. The draw has no door contact
+   today, and the native count at the draw is at most one, so the assertion
+   is exact for every shipped room._
+2. **Big and Triple Pom spend expectation.** Publishing `consumesYarn` and
+   `yarnUses` on a Pom level screen extends the screen expectation to a
+   carrier the module may not check yet.
+   _Lean: publish it in slice 6, and check in that slice that the module's
+   Pom acquisition passes the loot to `checks.expectation`. If it does not, a
+   one-line module change rides in the same slice._
+3. **Slice 1 as pure movement.** Slice 1 reproduces today's gaps (C10-C12)
+   inside the new rule before slice 3 fixes them.
+   _Lean: keep the split, per the refactoring discipline. It is the only way
+   to keep equivalence identical._
+4. **Open-time Pom stale-target build.** It has no reachable trigger
+   ([A#pom-stackonly](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)). _Lean: no code._
