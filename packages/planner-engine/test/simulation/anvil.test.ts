@@ -116,7 +116,7 @@ function anvilCapabilityFor(branch: ReturnType<typeof branchWithHammerFrontier>)
       beforeRole: branch,
       source: Object.freeze({
         offer: Object.freeze({ rewardType: 'ChaosWeaponUpgrade' }),
-        offerBuild: { room: { blockGiftBoons: false } },
+        offerBuild: { room: { blockGiftBoons: false, devotionRoom: false } },
       }),
     }),
   );
@@ -151,7 +151,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         producerLifecycleKey: 'Q_WorldShop',
         properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
-        offerBuild: { room: { blockGiftBoons: false } },
+        offerBuild: { room: { blockGiftBoons: false, devotionRoom: false } },
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
         anvilResultsByAcquisitionRole: Object.freeze({
           self: Object.freeze({
@@ -201,7 +201,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         producerLifecycleKey: 'Q_WorldShop',
         properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
-        offerBuild: { room: { blockGiftBoons: false } },
+        offerBuild: { room: { blockGiftBoons: false, devotionRoom: false } },
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
         anvilResultsByAcquisitionRole: Object.freeze({ self: null }),
       }),
@@ -276,7 +276,7 @@ describe('Anvil of Fates acquisition settlement', () => {
           producerLifecycleKey: 'Q_WorldShop',
           properties: placedPickupProperties({ kind: 'purchase' }),
           presentsMaterializedScreen: true,
-          offerBuild: { room: { blockGiftBoons: false } },
+          offerBuild: { room: { blockGiftBoons: false, devotionRoom: false } },
           dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
           anvilResultsByAcquisitionRole: Object.freeze({ self: value }),
         }),

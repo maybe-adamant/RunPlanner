@@ -42,7 +42,7 @@ const givers: readonly (readonly [string, string, ResolvedTraitOfferSource])[] =
   ['Selene', 'SpellDrop', {}],
   ['an NPC', 'Arachne', {}],
   ['a fixed NPC giver', 'Icarus', {}],
-  ['a Devotion offer', 'Aphrodite', { devotionNoDuo: true, blockRarities: ['Duo'] }],
+  ['a Devotion offer', 'Aphrodite', { devotionRoom: true, blockRarities: ['Duo'] }],
   ['a forced-Common offer', 'Apollo', { freshRarityOverride: 'Common' }],
 ];
 
@@ -152,7 +152,7 @@ describe('seeded starting outcomes', () => {
       const common = start('Apollo', seed, { freshRarityOverride: 'Common' });
       if (common?.kind === 'traits')
         expect(common.options.every((option) => option.rarity === 'Common')).toBe(true);
-      const devotion = start('Aphrodite', seed, { devotionNoDuo: true, blockRarities: ['Duo'] });
+      const devotion = start('Aphrodite', seed, { devotionRoom: true, blockRarities: ['Duo'] });
       if (devotion?.kind === 'traits')
         expect(devotion.options.some((option) => option.rarity === 'Duo')).toBe(false);
     }

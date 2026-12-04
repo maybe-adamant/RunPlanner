@@ -435,7 +435,7 @@ export function applyProducerRoleHistory(
           catalog,
           materializedBranch.state,
           authoredAnvilResult,
-          traitOfferBuildSource(incoming.offerBuild, incoming.offer.rewardType === 'Devotion'),
+          traitOfferBuildSource(incoming.offerBuild, resolution.role),
           temporaryHammerTraitKeys,
         );
         if (!assessment.legal) {

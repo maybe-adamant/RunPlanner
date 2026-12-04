@@ -640,7 +640,7 @@ describe('derived Olympian trait replacement', () => {
       catalog,
       'ApolloWeaponBoon',
       traitFrontierState(history([['Zeus', 'ZeusWeaponBoon', 'Common']])),
-      { resolvedProviderKey: 'Apollo', devotionNoDuo: true },
+      { resolvedProviderKey: 'Apollo', devotionRoom: true },
       'Duo',
     );
     expect(assessment.legal).toBe(false);

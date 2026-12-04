@@ -378,7 +378,7 @@ export const heraTraits = [
     label: 'Ripple Effect',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -421,7 +421,7 @@ export const heraTraits = [
     label: 'Incandescent Aura',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',

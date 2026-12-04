@@ -41,6 +41,7 @@ export type {
   EchoLastRunBoonCatalog,
   TraitGiverDeclaration,
   TraitOfferContextDeclaration,
+  TraitOfferSpawnArgumentsDeclaration,
   TraitEquipmentSlot,
   TraitOrdinaryBoonSlot,
   TraitRarity,
@@ -79,6 +80,7 @@ import type {
   TraitElement,
   TraitGiverDeclaration,
   TraitOfferContextDeclaration,
+  TraitOfferSpawnArgumentsDeclaration,
   InRunTraitRarity,
   MaxStatKey,
   WeaponDeclaration,
@@ -2210,6 +2212,7 @@ export interface Catalog {
   /** Complete normalized frozen Hex layout declarations. */
   readonly hexes: CatalogCollection<import('./traits').HexDeclaration>;
   readonly traitOfferContexts: CatalogCollection<TraitOfferContextDeclaration>;
+  readonly traitOfferSpawnArguments: CatalogCollection<TraitOfferSpawnArgumentsDeclaration>;
   readonly traitRarityOrder: readonly ['Common', 'Rare', 'Epic', 'Heroic'];
   readonly traitElements: readonly TraitElement[];
   readonly traitBaseElements: readonly ['Earth', 'Air', 'Fire', 'Water'];

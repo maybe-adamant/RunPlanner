@@ -326,7 +326,7 @@ export const apolloTraits = [
     label: 'Sun Worshiper',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -355,7 +355,7 @@ export const apolloTraits = [
     label: 'Beach Ball',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -400,7 +400,7 @@ export const apolloTraits = [
     label: 'Tropical Cyclone',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -435,7 +435,7 @@ export const apolloTraits = [
     label: 'Warm Breeze',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -475,7 +475,7 @@ export const apolloTraits = [
     label: 'Rude Awakening',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -509,7 +509,7 @@ export const apolloTraits = [
     label: 'Cutting Edge',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',

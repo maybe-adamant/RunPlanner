@@ -35,7 +35,7 @@ import {
   consumeGorgonAppearance,
 } from '../../../keepsakes/encounter-effects';
 import { expireMaxHealthCapAtBoss, refreshKeepsakeFatedStatus } from '../../../keepsakes/state';
-import type { TraitOfferBuild } from '../../../traits/offer-build';
+import { roomTraitOfferBuild, type TraitOfferBuild } from '../../../traits/offer-build';
 import { consumeFigurine } from '../../../keepsakes/trait-effects';
 import {
   foldTraitHistoryEvents,
@@ -249,7 +249,6 @@ export function applyEncounterSettlementTransition(inputs: {
     const gorgonOfferBuild: TraitOfferBuild = Object.freeze({
       room: room.offerFacts,
       source: Object.freeze({
-        roomFactsRead: ['boonRarityOverride'] as const,
         ...(inputs.gorgonCandidate?.boonRarityItemOverride === undefined
           ? {}
           : { itemOverride: inputs.gorgonCandidate.boonRarityItemOverride }),
@@ -894,11 +893,7 @@ export function applyEncounterSettlementTransition(inputs: {
       { kind: 'occurrence', occurrenceId: room.occurrenceId },
       event.phaseKey,
     );
-    // An encounter screen reads its room's rarity override alone.
-    const encounterBuild: TraitOfferBuild = Object.freeze({
-      room: room.offerFacts,
-      source: Object.freeze({ roomFactsRead: ['boonRarityOverride'] as const }),
-    });
+    const encounterBuild = roomTraitOfferBuild(room.offerFacts);
     const provider = catalog.encounterDefinitions.byKey[encounterKey]?.traitOfferProducer?.giverKey;
     const settled =
       reached === undefined

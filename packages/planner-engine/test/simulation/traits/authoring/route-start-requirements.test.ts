@@ -78,7 +78,7 @@ describe('route-start trait requirements', () => {
 
   it('leaves requirements the run decides to the caller, once each', () => {
     const sprint = requirements.assess('SprintEchoBoon', []);
-    expect(sprint.contextual).toEqual(['offerContext:devotionNoDuo']);
+    expect(sprint.contextual).toEqual(['offerContext:devotionRoom']);
     expect(requirements.assess('ElementalDodgeBoon', []).contextual).toEqual(['elementCount']);
     expect(requirements.assess('ZeusWeaponBoon', [])).toEqual({ failures: [], contextual: [] });
   });

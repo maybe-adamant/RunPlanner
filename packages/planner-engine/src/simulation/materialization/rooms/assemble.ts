@@ -307,7 +307,12 @@ export function materializeAuthoredRoom(
     origin: createOccurrenceAddress(context.biome, context.occurrence.occurrenceId),
     occurrenceId: context.occurrence.occurrenceId,
     gameName: context.room.gameName,
-    offerFacts: roomOfferFacts(context.room, context.routePosition.routeKey),
+    offerFacts: roomOfferFacts(
+      context.catalog,
+      context.room,
+      context.routePosition.routeKey,
+      incomingReward?.offer.rewardType,
+    ),
     incomingRewardBinding: resolvedEntry.incomingRewardBinding,
     roomKind: context.room.kind,
     ...(anomalyReplacement === undefined ? {} : { anomalyReplacement }),

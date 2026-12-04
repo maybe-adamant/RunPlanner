@@ -1084,7 +1084,7 @@ function applyTraitOfferForAcquisitionInternal(
   const sourceTraitContext =
     inputs.mode.kind === 'frozenConcaveStoneSecondary'
       ? inputs.mode.screenSource
-      : traitOfferBuildSource(reward.offerBuild, reward.offer?.rewardType === 'Devotion', inForce);
+      : traitOfferBuildSource(reward.offerBuild, role, inForce);
   if (authored === null) {
     const missing = settleMissingOffer(inputs, branch, generation, sourceTraitContext);
     findingEmissions.push(...missing.findingEmissions);
@@ -1221,10 +1221,7 @@ export function applyTraitOfferForAcquisition(
   findingChronology?: FindingChronology,
   options: ApplyTraitOfferOptions = {},
 ): TraitOfferAcquisitionSettlement {
-  const traitContext = traitOfferBuildSource(
-    reward.offerBuild,
-    reward.offer?.rewardType === 'Devotion',
-  );
+  const traitContext = traitOfferBuildSource(reward.offerBuild, role);
   const product = applyTraitOfferForAcquisitionInternal(
     catalog,
     branch,
@@ -1771,7 +1768,7 @@ function settleTraitsEncounterOffer(
     lifecyclePoint,
     sequence,
     findingChronology,
-    routedTraitContext: traitOfferBuildSource(routedBuild, false),
+    routedTraitContext: traitOfferBuildSource(routedBuild, acquisitionRole),
     applied,
     appliedEmissions: entryEmissions(appliedSettlement.findingEntries),
     appliedBlockedChild: appliedSettlement.blockedChild,

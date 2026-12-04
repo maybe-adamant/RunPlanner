@@ -294,7 +294,8 @@ export const traitCatalogInput: RawTraitCatalogInput = {
     excludedTraitKeys: [],
   },
   offerContexts: [
-    { key: 'devotionNoDuo', kind: 'rewardRarityBlock', blockedRarity: 'Duo' },
+    // SynergyTrait.GameStateRequirements: ChosenRewardType ~= "Devotion" (TraitData.lua:866-875).
+    { key: 'devotionRoom', kind: 'roomRewardType', roomRewardType: 'Devotion' },
     { key: 'blockGiftBoons', kind: 'roomFlag', roomFlag: 'BlockGiftBoons' },
     {
       key: 'circeRemovableFearVow',
@@ -302,6 +303,9 @@ export const traitCatalogInput: RawTraitCatalogInput = {
       authoredCondition: 'circeRemovableFearVow',
     },
   ],
+  // A Trial's gods spawn with BlockRarities = { Duo = true } (EncounterLogic.lua:1686,1692;
+  // RewardLogic.lua:395-397).
+  offerSpawnArguments: [{ rewardType: 'Devotion', blockRarities: ['Duo'] }],
   deferredTraitKeys: [
     'LaserApolloTalent',
     'LeapHephaestusTalent',

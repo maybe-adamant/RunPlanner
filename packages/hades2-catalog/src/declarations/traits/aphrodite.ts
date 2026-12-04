@@ -285,7 +285,7 @@ export const aphroditeTraits = [
     label: 'Romantic Spark',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -321,7 +321,7 @@ export const aphroditeTraits = [
     shortLabel: 'Obsession',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -350,7 +350,7 @@ export const aphroditeTraits = [
     label: 'Island Getaway',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -385,7 +385,7 @@ export const aphroditeTraits = [
     label: 'Hearty Appetite',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -426,7 +426,7 @@ export const aphroditeTraits = [
     label: 'Sunny Disposition',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -461,7 +461,7 @@ export const aphroditeTraits = [
     label: 'Burning Desire',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -490,7 +490,7 @@ export const aphroditeTraits = [
     label: 'Love Handles',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -525,7 +525,7 @@ export const aphroditeTraits = [
     label: 'Carnal Pleasure',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',

@@ -127,6 +127,7 @@ describe('summarizeCatalog', () => {
       echoLastRunBoon: { variants: emptyCollection() },
       hexes: emptyCollection(),
       traitOfferContexts: emptyCollection(),
+      traitOfferSpawnArguments: emptyCollection(),
       traitRarityOrder: ['Common', 'Rare', 'Epic', 'Heroic'],
       traitElements: [],
       traitBaseElements: ['Earth', 'Air', 'Fire', 'Water'],

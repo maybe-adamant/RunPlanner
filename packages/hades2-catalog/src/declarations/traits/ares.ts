@@ -325,7 +325,7 @@ export const aresTraits = [
     label: 'Heinous Affront',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -364,7 +364,7 @@ export const aresTraits = [
     label: 'Universal Donor',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -399,7 +399,7 @@ export const aresTraits = [
     label: 'Coffin Nail',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -439,7 +439,7 @@ export const aresTraits = [
     label: 'Arterial Spray',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -474,7 +474,7 @@ export const aresTraits = [
     label: 'Fourth Degree',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',

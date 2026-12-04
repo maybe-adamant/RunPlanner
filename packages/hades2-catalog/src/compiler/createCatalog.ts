@@ -57,6 +57,7 @@ import {
   validateRewardAcquisitionRoleTraitGivers,
 } from './traits/givers';
 import { createTraitCatalog } from './traits/normalize';
+import { validateOfferRewardTypes } from './traits/offer-catalog';
 import { normalizeGold } from './gold';
 import {
   normalizeResourceElementTools,
@@ -201,6 +202,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
   validateEncounterRouteReferences(encounterDefinitions, encounterSets, routes);
   validateRoomRouteOverlayReferences(rooms, routes);
   validateRewardAcquisitionRoleTraitGivers(rewards, traitCatalog.givers);
+  validateOfferRewardTypes(rewards, traitCatalog);
   const traitGiverByAcquisitionGameName = createTraitGiverByAcquisitionGameName(
     input.traitCatalog.traitAcquisitionProviders,
     traitCatalog.givers,
@@ -249,6 +251,7 @@ export function createCatalog(input: RawCatalogInput): Catalog {
     echoLastRunBoon: traitCatalog.echoLastRunBoon,
     hexes: traitCatalog.hexes,
     traitOfferContexts: traitCatalog.offerContexts,
+    traitOfferSpawnArguments: traitCatalog.offerSpawnArguments,
     traitRarityOrder: traitCatalog.rarityOrder,
     traitElements: traitCatalog.elements,
     traitBaseElements: traitCatalog.baseElements,

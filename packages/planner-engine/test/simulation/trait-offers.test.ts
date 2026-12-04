@@ -614,7 +614,11 @@ describe('rarity offer settlement contacts', () => {
         properties: placedPickupProperties({ kind: 'drop' }),
         presentsMaterializedScreen: true,
         offerBuild: {
-          room: { blockGiftBoons: false, boonRarityOverride: room.boonRarityOverride },
+          room: {
+            blockGiftBoons: false,
+            devotionRoom: false,
+            boonRarityOverride: room.boonRarityOverride,
+          },
         },
         traitOffersByAcquisitionRole: {
           self: {
@@ -668,7 +672,9 @@ describe('rarity offer settlement contacts', () => {
           producerLifecycleKey: 'RoomReward',
           properties: placedPickupProperties({ kind: 'drop' }),
           presentsMaterializedScreen: true,
-          offerBuild: roomTraitOfferBuild(roomOfferFacts(room, 'Surface')),
+          offerBuild: roomTraitOfferBuild(
+            roomOfferFacts(catalog, room, 'Surface', 'HermesUpgrade'),
+          ),
         },
         historySequence: 1,
       },

@@ -579,7 +579,7 @@ export interface HexDeclaration {
   readonly godSent: HexGodSentDeclaration;
 }
 
-export type TraitOfferContextKey = 'devotionNoDuo' | 'blockGiftBoons' | 'circeRemovableFearVow';
+export type TraitOfferContextKey = 'devotionRoom' | 'blockGiftBoons' | 'circeRemovableFearVow';
 
 /** Source `HeroData.BoonData`: the ordinary replacement roll and its save-progress gate. */
 export interface BoonReplacementDeclaration {
@@ -806,10 +806,18 @@ export interface EchoLastRunBoonCatalog {
 
 export interface TraitOfferContextDeclaration {
   readonly key: TraitOfferContextKey;
-  readonly kind: 'rewardRarityBlock' | 'roomFlag' | 'authoredCondition';
-  readonly blockedRarity?: TraitRarity;
+  readonly kind: 'roomRewardType' | 'roomFlag' | 'authoredCondition';
+  /** The room's `ChosenRewardType` this context holds in. */
+  readonly roomRewardType?: string;
   readonly roomFlag?: 'BlockGiftBoons';
   readonly authoredCondition?: 'circeRemovableFearVow';
+}
+
+/** What a reward's producer passes to its loot's spawn build alone. */
+export interface TraitOfferSpawnArgumentsDeclaration {
+  readonly rewardType: string;
+  /** `BlockRarities`: rarities the spawn build writes as present zero chances. */
+  readonly blockRarities: readonly TraitRarity[];
 }
 
 export interface TraitCatalog {
@@ -817,6 +825,7 @@ export interface TraitCatalog {
   readonly elements: readonly TraitElement[];
   readonly baseElements: readonly ['Earth', 'Air', 'Fire', 'Water'];
   readonly offerContexts: CatalogCollection<TraitOfferContextDeclaration>;
+  readonly offerSpawnArguments: CatalogCollection<TraitOfferSpawnArgumentsDeclaration>;
   readonly weapons: CatalogCollection<WeaponDeclaration>;
   readonly aspects: CatalogCollection<AspectDeclaration>;
   readonly traits: CatalogCollection<TraitDeclaration>;

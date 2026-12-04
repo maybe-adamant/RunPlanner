@@ -301,7 +301,7 @@ export const demeterTraits = [
     label: 'Hail Storm',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -337,7 +337,7 @@ export const demeterTraits = [
     shortLabel: 'Heirloom',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -438,7 +438,7 @@ export const demeterTraits = [
     label: 'Freezer Burn',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',
@@ -467,7 +467,7 @@ export const demeterTraits = [
     label: 'Cryo Pounder',
     freshOfferRarities: ['Duo'],
     equippedRarities: ['Duo'],
-    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }],
+    eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     linkedBoonRequirements: [
       {
         kind: 'all',

@@ -87,7 +87,7 @@ function apolloPool(keys: readonly string[], priority: readonly string[] = []) {
 describe('native initial offer construction', () => {
   it('reaches the Trial Duo rescue through valid acquired screens', () => {
     // A Trial god's spawn build blocks Duo (build audit, Room rewards and Trial gods).
-    const spawn = { devotionNoDuo: true, blockRarities: ['Duo'] } as const;
+    const spawn = { devotionRoom: true, blockRarities: ['Duo'] } as const;
     const owner = { kind: 'project' } as const;
     const before = trialDuoHistory();
     expect(before.events).toHaveLength(13);
@@ -149,7 +149,7 @@ describe('native initial offer construction', () => {
     ).toBe(true);
     // A rebuild passes no BlockRarities: the exempt Duo rolls at its own chance,
     // with Denial too, and no longer needs the rescue to fill the screen.
-    const rebuilt = { devotionNoDuo: true } as const;
+    const rebuilt = { devotionRoom: true } as const;
     for (const arcanaFear of [createTestArcanaFearState(), denial])
       expect(
         evaluateReachedTraitOffer(
@@ -195,7 +195,7 @@ describe('native initial offer construction', () => {
         catalog,
         'RaiseDeadBoon',
         traitFrontierState(withHera.history),
-        { resolvedProviderKey: 'Apollo', devotionNoDuo: true },
+        { resolvedProviderKey: 'Apollo', devotionRoom: true },
         'Duo',
       ).legal,
     ).toBe(false);
@@ -584,7 +584,7 @@ describe('why the game cannot show a screen', () => {
     expect(
       rarityCause(twoDuoScreen, twoDuos, {
         ...rarityFacts({ Rare: 0.1, Duo: 0.12 }),
-        devotionNoDuo: true,
+        devotionRoom: true,
         blockRarities: ['Duo'],
         finalRarityRescueDisabled: true,
       }),

@@ -172,8 +172,8 @@ export interface RawTraitGiverDeclaration {
 
 export interface RawTraitOfferContextDeclaration {
   readonly key: string;
-  readonly kind: 'rewardRarityBlock' | 'roomFlag' | 'authoredCondition';
-  readonly blockedRarity?: TraitRarity;
+  readonly kind: 'roomRewardType' | 'roomFlag' | 'authoredCondition';
+  readonly roomRewardType?: string;
   readonly roomFlag?: 'BlockGiftBoons';
   readonly authoredCondition?: 'circeRemovableFearVow';
 }
@@ -231,6 +231,10 @@ export interface RawTraitCatalogInput {
     readonly excludedTraitKeys: readonly string[];
   };
   readonly offerContexts: readonly RawTraitOfferContextDeclaration[];
+  readonly offerSpawnArguments: readonly {
+    readonly rewardType: string;
+    readonly blockRarities: readonly TraitRarity[];
+  }[];
   readonly deferredTraitKeys: readonly string[];
   readonly chaos: {
     readonly curses: readonly import('@run-planner/engine/catalog-schema').ChaosCurseDeclaration[];

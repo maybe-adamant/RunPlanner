@@ -7,7 +7,9 @@ import type {
   TraitDeclaration,
   TraitGiverDeclaration,
   TraitOfferContextDeclaration,
+  TraitOfferSpawnArgumentsDeclaration,
 } from '@run-planner/engine/catalog-schema';
+import type { RewardKernelCatalog } from '@run-planner/engine/reward-kernel';
 
 import {
   createCollection,
@@ -20,7 +22,7 @@ import { fail } from '../errors';
 import type { RawTraitCatalogInput } from '../../declarations/traits/types';
 
 const RARITIES = ['Common', 'Rare', 'Epic', 'Heroic', 'Legendary', 'Duo'] as const;
-const CONTEXTS = ['devotionNoDuo', 'blockGiftBoons', 'circeRemovableFearVow'] as const;
+const CONTEXTS = ['devotionRoom', 'blockGiftBoons', 'circeRemovableFearVow'] as const;
 const BOON_RARITY_PROVIDER_KINDS = ['olympian', 'hermes'] as const;
 const BOON_RARITY_CHECKS = ['Rare', 'Epic', 'Heroic', 'Duo', 'Legendary'] as const;
 
@@ -109,10 +111,10 @@ export function normalizeContexts(
     const path = `offerContexts[${index}]`;
     const key = closedValue(context.key, CONTEXTS, `${path}.key`);
     if (
-      key === 'devotionNoDuo' &&
-      (context.kind !== 'rewardRarityBlock' || context.blockedRarity !== 'Duo')
+      key === 'devotionRoom' &&
+      (context.kind !== 'roomRewardType' || context.roomRewardType !== 'Devotion')
     )
-      fail(path, 'must block Duo rarity');
+      fail(path, 'must be the room whose reward is Devotion');
     if (
       key === 'blockGiftBoons' &&
       (context.kind !== 'roomFlag' || context.roomFlag !== 'BlockGiftBoons')
@@ -127,9 +129,7 @@ export function normalizeContexts(
     return Object.freeze({
       key,
       kind: context.kind,
-      ...(context.blockedRarity === undefined
-        ? {}
-        : { blockedRarity: closedValue(context.blockedRarity, RARITIES, `${path}.blockedRarity`) }),
+      ...(context.roomRewardType === undefined ? {} : { roomRewardType: context.roomRewardType }),
       ...(context.roomFlag === undefined ? {} : { roomFlag: context.roomFlag }),
       ...(context.authoredCondition === undefined
         ? {}
@@ -140,6 +140,46 @@ export function normalizeContexts(
   for (const key of CONTEXTS)
     if (collection.byKey[key] === undefined) fail('offerContexts', `missing ${key}`);
   return collection;
+}
+
+export function normalizeOfferSpawnArguments(
+  raw: RawTraitCatalogInput['offerSpawnArguments'],
+): CatalogCollection<TraitOfferSpawnArgumentsDeclaration> {
+  const values = requireArray(raw, 'offerSpawnArguments').map((value, index) => {
+    const path = `offerSpawnArguments[${index}]`;
+    const declaration = requireObject(
+      value,
+      path,
+    ) as unknown as RawTraitCatalogInput['offerSpawnArguments'][number];
+    const blockRarities = freezeUniqueStrings(
+      requireArray(declaration.blockRarities, `${path}.blockRarities`) as readonly string[],
+      `${path}.blockRarities`,
+    ).map((rarity, rarityIndex) =>
+      closedValue(rarity, RARITIES, `${path}.blockRarities[${rarityIndex}]`),
+    );
+    if (blockRarities.length === 0) fail(`${path}.blockRarities`, 'must not be empty');
+    return Object.freeze({
+      rewardType: requireNonEmpty(declaration.rewardType, `${path}.rewardType`),
+      blockRarities: Object.freeze(blockRarities),
+    });
+  });
+  return createCollection(values, 'offerSpawnArguments', (value) => value.rewardType);
+}
+
+/** The reward types the offer contexts and spawn arguments name are declared rewards. */
+export function validateOfferRewardTypes(
+  rewards: RewardKernelCatalog,
+  traits: Pick<TraitCatalog, 'offerContexts' | 'offerSpawnArguments'>,
+): void {
+  for (const context of traits.offerContexts.values)
+    if (
+      context.roomRewardType !== undefined &&
+      rewards.rewardTypes.byKey[context.roomRewardType] === undefined
+    )
+      fail(`offerContexts.${context.key}.roomRewardType`, 'references an unknown reward type');
+  for (const spawn of traits.offerSpawnArguments.values)
+    if (rewards.rewardTypes.byKey[spawn.rewardType] === undefined)
+      fail(`offerSpawnArguments.${spawn.rewardType}`, 'references an unknown reward type');
 }
 
 export function normalizeEchoLastRunBoon(

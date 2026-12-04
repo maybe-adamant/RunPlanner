@@ -257,7 +257,7 @@ export function createAnvilCandidateCapability(
   const { state } = branch;
   const source = traitOfferBuildSource(
     frontier.source.offerBuild,
-    frontier.source.offer.rewardType === 'Devotion',
+    frontier.address.acquisitionRole,
   );
   const temporaryHammerTraitKeys = new Set(
     state.keepsakes.experimentalHammers

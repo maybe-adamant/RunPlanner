@@ -201,16 +201,19 @@ export function applyAcquisitionPointReachedTransition(
   // A delivery's loot is built in its host room and reads its rarity override until
   // the delivery's mark applies (see spawnDueHermesDeliveries). A countdown or flush
   // box passes that mark to the god it unwraps.
-  const deliveryOfferBuild = (due: HermesDeliveryDueContact, rewardType: string): TraitOfferBuild =>
-    Object.freeze({
-      room: room.offerFacts,
-      source: Object.freeze({
-        roomFactsRead: ['boonRarityOverride'] as const,
-        ...(due.cause !== 'rush' && traitOfferRolesBuiltAtUnwrap(catalog, rewardType).size > 0
-          ? { ignoresRoomRarity: true as const }
-          : {}),
-      }),
-    });
+  const deliveryOfferBuild = (
+    due: HermesDeliveryDueContact,
+    rewardType: string,
+  ): TraitOfferBuild => {
+    const unwrapped =
+      due.cause === 'rush' ? [] : [...traitOfferRolesBuiltAtUnwrap(catalog, rewardType)];
+    return unwrapped.length === 0
+      ? roomTraitOfferBuild(room.offerFacts)
+      : Object.freeze({
+          room: room.offerFacts,
+          source: Object.freeze({ rolesIgnoringRoomRarity: Object.freeze(unwrapped) }),
+        });
+  };
   const hermesDeliveryProducerFrontier = (input: {
     readonly address: import('../../../../authored-project/addresses').AcquisitionEntryAddress;
     readonly rewardType: string;
@@ -651,10 +654,7 @@ export function applyAcquisitionPointReachedTransition(
         facts: (state) => factsAt(acquisitionView, state),
         presentsMaterializedScreen: true,
         // The Gift spawns the replacement as new room loot (GiftLogic.lua:29).
-        offerBuild: Object.freeze({
-          room: room.offerFacts,
-          source: Object.freeze({ roomFactsRead: ['boonRarityOverride'] as const }),
-        }),
+        offerBuild: roomTraitOfferBuild(room.offerFacts),
         findingChronology: chronology,
         authoredSeaStarDuplicateSiteKeys,
       });

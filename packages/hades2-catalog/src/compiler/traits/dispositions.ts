@@ -16,7 +16,7 @@ import { fail } from '../errors';
 
 const RARITIES = ['Common', 'Rare', 'Epic', 'Heroic', 'Legendary', 'Duo'] as const;
 const ELEMENTS = ['Aether', 'Earth', 'Air', 'Fire', 'Water'] as const;
-const CONTEXTS = ['devotionNoDuo', 'blockGiftBoons', 'circeRemovableFearVow'] as const;
+const CONTEXTS = ['devotionRoom', 'blockGiftBoons', 'circeRemovableFearVow'] as const;
 const SELECTED_DISPOSITIONS = [
   'equip',
   'upgradeOccupiedBoonSlot',

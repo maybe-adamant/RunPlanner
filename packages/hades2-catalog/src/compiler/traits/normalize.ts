@@ -13,6 +13,7 @@ import {
   normalizeBoonReplacement,
   normalizeEchoLastRunBoon,
   normalizeContexts,
+  normalizeOfferSpawnArguments,
 } from './offer-catalog';
 import {
   validateAspectStartingTraits,
@@ -51,12 +52,14 @@ export function createTraitCatalog(input: RawTraitCatalogInput): TraitCatalog {
   validateTraitCatalogClosure({ traits, givers });
   const echoLastRunBoon = normalizeEchoLastRunBoon(input.echoLastRunBoon, traits, givers);
   const offerContexts = normalizeContexts(input.offerContexts);
+  const offerSpawnArguments = normalizeOfferSpawnArguments(input.offerSpawnArguments);
   const chaos = normalizeChaos(input.chaos);
   return Object.freeze({
     rarityOrder: Object.freeze(['Common', 'Rare', 'Epic', 'Heroic'] as const),
     elements: Object.freeze([...ELEMENTS]),
     baseElements: Object.freeze([...BASE_ELEMENTS] as ['Earth', 'Air', 'Fire', 'Water']),
     offerContexts,
+    offerSpawnArguments,
     weapons,
     aspects,
     traits,

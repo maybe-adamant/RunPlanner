@@ -353,18 +353,15 @@ function spawnIncomingReward(
   );
 }
 
-/**
- * A Trial's gods spawn with `BlockRarities = { Duo = true }`, before combat and
- * after it (EncounterLogic.lua:1686,1692; RewardLogic.lua:395-397).
- */
+/** What a reward's producer passes to its loot's spawn build (a Trial's gods block Duo). */
 function rewardSpawnArguments(
   catalog: Catalog,
   rewardType: string,
 ): TraitOfferSpawnArguments | undefined {
-  const blocked = catalog.traitOfferContexts.byKey.devotionNoDuo?.blockedRarity;
-  return rewardType !== 'Devotion' || blocked === undefined
+  const declared = catalog.traitOfferSpawnArguments.byKey[rewardType];
+  return declared === undefined
     ? undefined
-    : Object.freeze({ blockRarities: Object.freeze([blocked]) });
+    : Object.freeze({ blockRarities: declared.blockRarities });
 }
 
 /**

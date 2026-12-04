@@ -21,7 +21,8 @@ export type { TraitFindingCode } from '../model';
  * reached `SimulationState` alongside this description.
  */
 export interface TraitOfferSourceContext {
-  readonly devotionNoDuo?: boolean;
+  /** The loot lies in a Trial room. */
+  readonly devotionRoom?: boolean;
   /** `BlockRarities`: rarities this build writes as present zero chances. */
   readonly blockRarities?: readonly TraitRarity[];
   readonly blockGiftBoons?: boolean;

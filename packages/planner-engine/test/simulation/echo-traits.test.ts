@@ -1227,8 +1227,8 @@ describe('Echo Gate B Boon Boon Boon', () => {
     const empty = createTraitHistoryState();
 
     expect(outcome('WeakPotencyBoon', empty, {}).assessment.legal).toBe(true);
-    expect(outcome('SprintEchoBoon', empty, { devotionNoDuo: false }).assessment.legal).toBe(true);
-    expect(outcome('SprintEchoBoon', empty, { devotionNoDuo: true }).assessment).toMatchObject({
+    expect(outcome('SprintEchoBoon', empty, { devotionRoom: false }).assessment.legal).toBe(true);
+    expect(outcome('SprintEchoBoon', empty, { devotionRoom: true }).assessment).toMatchObject({
       legal: false,
       findings: expect.arrayContaining([expect.objectContaining({ code: 'offerContext' })]),
     });

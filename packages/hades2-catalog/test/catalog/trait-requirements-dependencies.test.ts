@@ -20,6 +20,7 @@ const traits = {
   givers: catalog.traitGivers,
   echoLastRunBoon: catalog.echoLastRunBoon,
   offerContexts: catalog.traitOfferContexts,
+  offerSpawnArguments: catalog.traitOfferSpawnArguments,
   rarityOrder: catalog.traitRarityOrder,
   baseElements: catalog.traitBaseElements,
 };
@@ -63,12 +64,12 @@ describe('trait requirements and dependencies', () => {
     for (const trait of duoTraits) {
       const devotionRequirement = trait.eligibilityRequirements.find(
         (requirement) =>
-          requirement.kind === 'offerContext' && requirement.context === 'devotionNoDuo',
+          requirement.kind === 'offerContext' && requirement.context === 'devotionRoom',
       );
       expect(devotionRequirement).toEqual(
         trialOverrides.has(trait.key)
           ? undefined
-          : { kind: 'offerContext', context: 'devotionNoDuo', required: false },
+          : { kind: 'offerContext', context: 'devotionRoom', required: false },
       );
     }
   });
@@ -76,7 +77,8 @@ describe('trait requirements and dependencies', () => {
   it('normalizes rarity, element, context, and derived-fact contracts', () => {
     expect(traits?.rarityOrder).toEqual(['Common', 'Rare', 'Epic', 'Heroic']);
     expect(traits?.baseElements).toEqual(['Earth', 'Air', 'Fire', 'Water']);
-    expect(traits?.offerContexts.byKey.devotionNoDuo?.blockedRarity).toBe('Duo');
+    expect(traits?.offerContexts.byKey.devotionRoom?.roomRewardType).toBe('Devotion');
+    expect(traits?.offerSpawnArguments.byKey.Devotion?.blockRarities).toEqual(['Duo']);
     expect(traits?.offerContexts.byKey.blockGiftBoons?.roomFlag).toBe('BlockGiftBoons');
     expect(traits?.givers.byKey.Aphrodite?.rarityPolicy).toEqual({
       kind: 'selectable',
@@ -339,7 +341,7 @@ describe('trait requirements and dependencies', () => {
                 (requirement) =>
                   !(
                     requirement.kind === 'offerContext' &&
-                    requirement.context === 'devotionNoDuo' &&
+                    requirement.context === 'devotionRoom' &&
                     requirement.required === false
                   ),
               ),
@@ -361,7 +363,7 @@ describe('trait requirements and dependencies', () => {
           : expected
         : [];
       const eligibility = devotionMixedOwners.has(trait.key)
-        ? [{ kind: 'offerContext', context: 'devotionNoDuo', required: false }]
+        ? [{ kind: 'offerContext', context: 'devotionRoom', required: false }]
         : castMixedOwners.has(trait.key)
           ? [expected[1]!]
           : linkedOwners.has(trait.key)
@@ -414,9 +416,7 @@ describe('trait requirements and dependencies', () => {
     );
     expect(partition).toEqual({ empty: 316, linkedOnly: 41, eligibilityOnly: 29, mixed: 34 });
     expect(traits.traits.byKey.SprintEchoBoon).toMatchObject({
-      eligibilityRequirements: [
-        { kind: 'offerContext', context: 'devotionNoDuo', required: false },
-      ],
+      eligibilityRequirements: [{ kind: 'offerContext', context: 'devotionRoom', required: false }],
     });
     expect(traits.traits.byKey.SprintEchoBoon?.linkedBoonRequirements).toHaveLength(1);
     expect(traits.traits.byKey.WeakPotencyBoon).toMatchObject({

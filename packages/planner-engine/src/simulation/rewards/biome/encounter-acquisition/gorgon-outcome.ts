@@ -54,11 +54,10 @@ export function resolveGorgonCandidateRarity(inputs: {
         source: Object.freeze({
           providerKey: inputs.providerKey,
           itemOverride: sourceOverride,
-          roomFactsRead: ['boonRarityOverride'] as const,
           ...(suppressTemporaryBoonRarity ? { suppressTemporaryBoonRarity: true } : {}),
         }),
       }),
-      false,
+      undefined,
     ),
   );
   const facts = boonRarityFactsForOffer(inputs.catalog, branch.state, context);

@@ -266,8 +266,8 @@ export function checkRequirement(
       // Missing optional context is the same as an inactive context so direct
       // pure assessments retain the ordinary, unblocked behavior.
       if (
-        (requirement.context === 'devotionNoDuo'
-          ? (source.devotionNoDuo ?? false)
+        (requirement.context === 'devotionRoom'
+          ? (source.devotionRoom ?? false)
           : requirement.context === 'blockGiftBoons'
             ? (source.blockGiftBoons ?? false)
             : requirement.context === 'circeRemovableFearVow'

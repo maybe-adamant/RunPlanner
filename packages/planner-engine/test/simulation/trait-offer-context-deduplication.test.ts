@@ -110,7 +110,7 @@ describe('trait offer context deduplication', () => {
     );
     const source = Object.freeze({
       resolvedProviderKey: 'Apollo',
-      devotionNoDuo: true,
+      devotionRoom: true,
       freshRarityOverride: 'Epic' as const,
     });
     const identity = traitOfferContextIdentity(openTimeTraitOfferContext({ state, source }));

@@ -127,7 +127,7 @@ describe('Vow of Denial trait history', () => {
         selectedOptionKey: 'option3',
       },
       traitFrontierState(createTraitHistoryState(), { arcanaFear: denialState() }),
-      { devotionNoDuo: true },
+      { devotionRoom: true },
       1,
     );
     expect(recordReachedTraitOffer(catalog, invalid, 1, 'test').event).toBeUndefined();
