@@ -73,3 +73,4 @@
 - A screen with nothing to offer, such as a Pom with no boon left to level or a Hammer or NPC screen with nothing left, gives Fallback Gold as in the game.
 - Importing a run where the Time Piece turned one of Poseidon's bonus drops into gold no longer stops.
 - After a Well or Pool of Purging reroll, the room's next actions offer only the new stock.
+- A Pool of Purging reroll after a sale lists only the boons the game can show.

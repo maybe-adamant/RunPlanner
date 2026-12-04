@@ -726,6 +726,36 @@ describe('Pool of Purging rolls', () => {
     ]);
   });
 
+  it('show one slot fewer when a reroll bans a trait on show', () => {
+    // Four eligible, three shown; selling one leaves Travel Deal unshown beside two on show.
+    const sale = { kind: 'sellPurgingPoolTrait', slotKey: 'left' } as const;
+    const sold = applyProjectCommand(interacted(), catalog, {
+      kind: 'InsertRoomAction',
+      action: actionAt(sale),
+      reference: sale,
+      index: order(interacted()).length,
+    });
+    // The reroll bans Hera or Zeus, so it shows the two traits left of three.
+    expect(pool(sold).interaction?.pendingRoll.offeredSlotKeys).toEqual(['left', 'middle']);
+    const project = settle(sold, {
+      kind: 'InsertPurgingPoolReroll',
+      occurrence: room,
+      index: order(sold).length,
+    });
+    expect(pool(project).rolls['r1']?.offeredSlotKeys).toEqual(['left', 'middle']);
+    expect(occurrenceOf(project).purgingPool!.rerollTraitKeyBySlot!['r1']).toEqual({
+      left: expect.any(String),
+      middle: expect.any(String),
+    });
+    expect(findings(project)).toEqual([]);
+    // That list showed every trait it drew from: the next reroll bans nothing.
+    expect(pool(project).interaction?.pendingRoll.offeredSlotKeys).toEqual([
+      'left',
+      'middle',
+      'right',
+    ]);
+  });
+
   it('report a sale from the replaced initial list', () => {
     let project = interacted();
     const sale = { kind: 'sellPurgingPoolTrait', slotKey: 'left' } as const;

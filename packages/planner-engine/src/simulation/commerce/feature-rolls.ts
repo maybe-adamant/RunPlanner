@@ -48,7 +48,7 @@ export interface StygianWellRollWalk {
 export interface PurgingPoolRollWalk {
   readonly rollKey: string;
   readonly offeredSlotKeys: readonly PurgingPoolSlotKey[];
-  /** Eligible traits when the list was drawn; more than it shows leaves unshown values. */
+  /** Traits the list was drawn from; more than it shows leaves unshown values. */
   readonly eligibleCount: number;
   readonly sold: readonly PurgingPoolSlotKey[];
   readonly rerollCount: number;
@@ -198,18 +198,11 @@ export function purgingPoolStock(walk: PurgingPoolRollWalk): readonly PurgingPoo
 }
 
 /**
- * The slots a redrawn list fills: as many as there are eligible traits, up to
- * three, pinned slots first by the planner's slot convention.
+ * Whether a Pool reroll now bans one remaining option: the list on show left
+ * eligible traits unshown, and the redraw excludes one of its traits.
  */
-export function purgingPoolRerollSlots(
-  traitKeyBySlot: Readonly<Partial<Record<PurgingPoolSlotKey, string>>>,
-  eligibleCount: number,
-): readonly PurgingPoolSlotKey[] {
-  const pinned = PURGING_POOL_SLOT_KEYS.filter((slotKey) => traitKeyBySlot[slotKey] !== undefined);
-  const open = PURGING_POOL_SLOT_KEYS.filter((slotKey) => traitKeyBySlot[slotKey] === undefined);
-  const count = Math.min(PURGING_POOL_SLOT_KEYS.length, eligibleCount);
-  const filled = new Set([...pinned, ...open].slice(0, Math.max(count, 0)));
-  return Object.freeze(PURGING_POOL_SLOT_KEYS.filter((slotKey) => filled.has(slotKey)));
+export function purgingPoolRerollBans(walk: PurgingPoolRollWalk): boolean {
+  return walk.eligibleCount > walk.offeredSlotKeys.length;
 }
 
 export function purgingPoolAfterSale<W extends PurgingPoolRollWalk>(
