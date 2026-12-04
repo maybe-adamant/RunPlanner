@@ -502,7 +502,11 @@ outside the simulator. Maturity is derived through encounter counting,
 location counting, or qualifying god-boon-pickup counting according to the
 source curse. Expiring deliberately uses the encounter-count path and assumes
 success; no authored timer outcome is added. Trial Upgrade is a direct
-acquisition and is not an Echo Reward Reward Reward replay source.
+acquisition and an Echo Reward Reward Reward replay source: it inherits
+`BaseLoot`'s `LastRewardEligible` (`LootData.lua:34`), its selection records
+`CurrentRun.LastReward` (`UpgradeChoiceLogic.lua:1040-1041`) and it declares
+`EchoLastRewardId` (`LootData_Chaos.lua:29`); see the
+[boon screen build audit](BOON_SCREEN_BUILD_AUDIT.md#echo).
 
 The completed editor follows that same limited authoring boundary: it presents
 three ordered contextual curse/requirement columns and then the selected pair's
@@ -522,7 +526,8 @@ of Denial contact without moving Chaos eligibility or rule reconstruction into
 the application.
 
 The corrected direct-acquisition contacts are also part of the supported
-chronology. Trial Upgrade does not recreate Echo's last eligible reward. An
+chronology. Echo's Reward Reward Reward recreates a Trial Upgrade taken as the
+last eligible reward as a fresh Chaos screen. An
 ordinary replacement of Transcendent Embryo retains its current direct blessing
 and only clears its transformation marker (`KeepsakeLogic.lua:228-235`). The
 eight-encounter transformation removes the marked blessing before granting its

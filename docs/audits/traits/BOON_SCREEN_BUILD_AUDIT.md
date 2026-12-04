@@ -419,6 +419,19 @@ rebuild it.
   `CurrentRun.LastReward` with `CreateLoot` inside the Echo screen's selection
   (`EventLogic.lua:1557`): a fresh spawn build, which the Echo screen's own
   close then rebuilds.
+- **Chaos as the last reward.** A Chaos loot (`TrialUpgrade`) inherits
+  `BaseLoot`'s `LastRewardEligible = true` (`LootData.lua:34`;
+  `LootData_Chaos.lua:6`). Its screen's buttons press
+  `HandleUpgradeChoiceSelection` (`UpgradeChoiceLogic.lua:501`), which records
+  `CurrentRun.LastReward` for an eligible loot (`:1040-1041`); the only other
+  button handler is Echo's own menu (`EventLogic.lua:1623`). Chaos declares
+  `EchoLastRewardId` (`LootData_Chaos.lua:29`), so Reward Reward Reward
+  recreates it as a fresh Chaos screen in the Echo room. Not probed in game:
+  `H_Bridge01` is forced while exactly two Fields combat or miniboss rooms are
+  entered (`RoomDataH.lua:834-859`) and is created at most once a run
+  (`:861`), so the second such room's doors create it and a Chaos room never
+  directly precedes it; the Chaos boon is still the last reward when every
+  pickup between them is ineligible or converted by Time Piece.
 - **Echo menus and the last-run boon menu.** Bespoke menus preset
   `UpgradeOptions` (`EventLogic.lua:906-1250,1580-1625`), so
   `CreateBoonLootButtons` never calls `SetTraitsOnLoot`

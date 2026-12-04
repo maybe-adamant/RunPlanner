@@ -25,6 +25,7 @@ describe('reward compiler acquisition and producer lifecycle normalizers', () =>
       'StackUpgradeBig',
       'StackUpgradeTriple',
       'WeaponUpgrade',
+      'TrialUpgrade',
       'MaxHealthDrop',
       'MaxHealthDropBig',
       'MaxManaDrop',

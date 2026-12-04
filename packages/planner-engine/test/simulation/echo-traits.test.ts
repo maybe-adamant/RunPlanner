@@ -74,7 +74,15 @@ import {
   nextEchoLastRunBoonDraft,
   previousEchoLastRunBoonDraft,
 } from '../../src/simulation/candidates/trait-offer/echo-draft';
-import { settleEncounterTraitOffer } from '../../src/simulation/rewards/trait-settlement/coordinator';
+import {
+  applyTraitOfferForAcquisition,
+  settleEncounterTraitOffer,
+} from '../../src/simulation/rewards/trait-settlement/coordinator';
+import { applyConcreteAcquisition } from '../../src/reward-kernel/history';
+import {
+  createUnresolvedAcquisitionRewardState,
+  normalizeAuthoredChaosTraitOffer,
+} from '../../src/authored-project/traits/state';
 import { selectedTraitOfferProducts } from '../../src/simulation/rewards/biome/selected-trait-products';
 import {
   advanceRoomDecay,
@@ -2264,6 +2272,68 @@ describe('Echo Gate B Boon Boon Boon', () => {
 });
 
 describe('Echo Gate C Reward Reward Reward', () => {
+  // Chaos inherits BaseLoot's LastRewardEligible (LootData.lua:34) and declares
+  // EchoLastRewardId (LootData_Chaos.lua:29); Echo's replay is CreateLoot of
+  // CurrentRun.LastReward's name (EventLogic.lua:1557), a fresh Chaos screen.
+  it('replays a Chaos last reward as a fresh Chaos screen at Echo', () => {
+    const base = initializeTestRewardBranch();
+    const rewardHistory = applyConcreteAcquisition(catalog.rewards, base.state.rewardHistory, {
+      kind: 'loot',
+      gameName: 'TrialUpgrade',
+    });
+    const recreation = rewardHistory.lastRewardRecreation;
+    expect(recreation).toEqual({
+      offer: { rewardType: 'TrialUpgrade' },
+      producerLifecycleKey: 'EchoLastReward',
+    });
+    const replay = createUnresolvedAcquisitionRewardState(
+      catalog,
+      recreation!.offer,
+      { kind: 'producerLifecycle', key: recreation!.producerLifecycleKey },
+      'Underworld',
+    );
+    expect(replay.traitOffersByAcquisitionRole).toEqual({ self: null });
+    const curse = catalog.chaos.curses.byKey.ChaosHealthCurse!;
+    const blessing = catalog.chaos.blessings.byKey.ChaosWeaponBlessing!;
+    const chaosScreen = normalizeAuthoredChaosTraitOffer(catalog, {
+      kind: 'chaos',
+      giverKey: 'Chaos',
+      curseOptions: [
+        { curseKey: 'ChaosNoMoneyCurse', requirementCount: 3 },
+        { curseKey: curse.key, requirementCount: 3 },
+        { curseKey: 'ChaosDamageCurse', requirementCount: 3 },
+      ],
+      selectedOptionKey: 'option2',
+      selectedCurseValues: Object.fromEntries(curse.operands.map((o) => [o.key, o.minimum])),
+      blessingKey: blessing.key,
+      rarity: 'Common',
+      blessingValues: Object.fromEntries(
+        blessing.operands.map((o) => [o.key, o.byRarity?.Common?.minimum ?? o.minimum]),
+      ),
+    });
+    const settled = applyTraitOfferForAcquisition(
+      catalog,
+      Object.freeze({ ...base, state: Object.freeze({ ...base.state, rewardHistory }) }),
+      {
+        origin: echoReplayEntry(),
+        offer: recreation!.offer,
+        producerLifecycleKey: recreation!.producerLifecycleKey,
+        traitOffersByAcquisitionRole: Object.freeze({ self: chaosScreen }),
+      },
+      'self',
+      'echoReplay',
+      1,
+    );
+    expect(settled.findingEntries).toEqual([]);
+    expect(settled.branch.state.traitHistory.activeChaosCurses).toMatchObject([
+      { curseKey: curse.key },
+    ]);
+    expect(settled.branch.state.traitHistory.events.at(-1)).toMatchObject({
+      kind: 'chaosPair',
+      owner: createTraitOfferAddress(echoReplayEntry(), 'self').owner,
+    });
+  });
+
   it('keeps the stored site but requires the recreation in the Echo contact window', () => {
     const project = applyProjectCommand(selectGoldenBridge(), catalog, {
       kind: 'ReplaceTraitOffer',

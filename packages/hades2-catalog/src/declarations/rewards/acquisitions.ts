@@ -453,6 +453,8 @@ const rawAcquisitions = [
     historyProjection: 'lootAndUse',
     goldConversionEligible: true,
     goldifyValue: 400,
+    // BaseLoot's LastRewardEligible; Chaos declares EchoLastRewardId.
+    ...lastReward('TrialUpgrade'),
   },
   { gameName: 'BlindBoxLoot', kind: 'consumable', historyProjection: 'consumableAndUse' },
   {

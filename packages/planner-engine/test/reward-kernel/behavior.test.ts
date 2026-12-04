@@ -289,17 +289,18 @@ describe('Echo last-reward acquisition history', () => {
     });
     expect(history.lastRewardRecreation?.offer.rewardType).toBe('ZeusUpgrade');
 
+    // Chaos inherits BaseLoot's LastRewardEligible (LootData.lua:34).
     history = applyConcreteAcquisition(rewardKernelCatalog, history, {
       kind: 'loot',
       gameName: 'TrialUpgrade',
     });
-    expect(history.lastRewardRecreation?.offer.rewardType).toBe('ZeusUpgrade');
+    expect(history.lastRewardRecreation?.offer.rewardType).toBe('TrialUpgrade');
 
     history = applyConcreteAcquisition(rewardKernelCatalog, history, {
       kind: 'consumable',
       gameName: 'HealBigDrop',
     });
-    expect(history.lastRewardRecreation?.offer.rewardType).toBe('ZeusUpgrade');
+    expect(history.lastRewardRecreation?.offer.rewardType).toBe('TrialUpgrade');
   });
 
   it('records producer-owned Psyche as the exact latest Echo recreation without store membership', () => {
