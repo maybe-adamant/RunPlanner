@@ -448,8 +448,15 @@ What a field NPC build reads:
 - **Hades.** `IgnoreTempRarityBonus` and `BlockForceCommon`
   (`NPCData_Hades.lua:20,21`). Favor and the Arcana sum into his table, but
   his roll order is Common, Heroic (`NPCData_Hades.lua:63`) and no bonus adds
-  a Heroic chance, so his rows stay Common. Whether a Hades Legendary row can
-  arrive through the priority path is **UNVERIFIED**.
+  a Heroic chance, so his rows stay Common. No Hades row can be anything but
+  Common: every boon in his list declares only a Common rarity level,
+  including `HadesInvisibilityRetaliateBoon`, which his list only labels
+  "Legendary" in a comment (`NPCData_Hades.lua:52-53`;
+  `TraitData_Hades.lua:377-387`). His screen is built once per run and the
+  last-resort pass never runs on it: his list holds eight boons, two of them
+  conditional (`TraitData_Hades.lua:48-56,468-476`), and the Hades keepsake
+  grants at most one (`TraitData_Keepsake.lua:2435`), so at least five stay
+  eligible for three rows (owner-confirmed in game).
 - **Dead NPC chance tables.** The `RarityChances` blocks declared on NPCs
   (Hades; Artemis `NPCData_Artemis.lua:1925`) are never read: every build
   overwrites `lootData.RarityChances` (`TraitLogic.lua:1776`).
@@ -568,8 +575,11 @@ Yarn adds to a build; one is spent per closed screen. By giver:
 only in `GetRarityChances` (`:2135-2136`). Hermes is `TreatAsGodLootByShops`
 without `BlockForceCommon`, so Ordinary forces it.
 
-How the Hammer screen opens is **UNVERIFIED**; its loot is forced Common by
-name either way. Hymn's `UseSwapTrait` is set only in `SetTraitsOnLoot`, so
+The Hammer opens through the shared loot path: `WeaponUpgrade` inherits
+`BaseLoot`'s `OnUsedFunctionName = "UseLoot"` (`LootData.lua:23`), and
+`UseLoot` → `HandleLootPickup` → `OpenUpgradeChoiceMenu`
+(`InteractLogic.lua:621-733`), so its close rebuilds live loot like any
+screen; its loot is forced Common by name. Hymn's `UseSwapTrait` is set only in `SetTraitsOnLoot`, so
 the bespoke menus never spend Hymn either.
 
 ## Chaos maturation and interval resets
@@ -678,5 +688,5 @@ Resolved from source:
    Chaos and Big and Triple Pom table; Hades' rows stay Common; bespoke menus
    roll no rarity ([Encounter NPCs](#encounter-npcs)).
 
-Still **UNVERIFIED**: how the Hammer screen opens; whether a Hades Legendary
-row can arrive through the priority path.
+Nothing in this audit remains **UNVERIFIED** at source level; the facts
+marked "not probed in game" still await an in-game check.
