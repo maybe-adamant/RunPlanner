@@ -96,6 +96,18 @@ local function rerollOwners(occurrence)
     return result
 end
 
+-- The room's Pool sales by guide row key: the nth sell row is the room's nth sale.
+local function saleOrdinals(occurrence)
+    local result, count = {}, 0
+    for _, row in ipairs(occurrence.roomGuide or {}) do
+        if row.verb == "sell" and row.subject.kind == "trait" then
+            count = count + 1
+            result[row.key] = count
+        end
+    end
+    return result
+end
+
 -- A main room's side door is chosen once the route has entered its side room.
 function progress.sideDoorChosen(route, parent, slotKey)
     for _, slot in ipairs(parent.overview and parent.overview.localSlots or {}) do
@@ -115,10 +127,12 @@ end
 
 -- `context` holds the occurrence, its transaction completion and screen reroll
 -- count queries, the route, the occurrence's native room (nil until entered),
--- the offered doors and the Shrine's purchase progress by generation key.
+-- the offered doors, the Shrine's purchase progress by generation key and
+-- whether the hero holds a trait.
 function progress.room(context)
     local occurrence = context.occurrence
     local owners = rerollOwners(occurrence)
+    local sales = saleOrdinals(occurrence)
     local nativeRoom = context.nativeRoom
     return function(row)
         -- A Trial's entry pickups are one choice: once a god is taken, neither remains.
@@ -155,6 +169,11 @@ function progress.room(context)
             return challengeSwitch.used(nativeRoom)
         end
         if row.verb == "talkTo" and subject.npcKey == "Eris" then return eris.talked(nativeRoom) end
+        -- The nth sale is done once the room has sold n traits and this one is gone.
+        if sales[row.key] ~= nil then
+            local sold = type(nativeRoom.TraitsSold) == "number" and nativeRoom.TraitsSold or 0
+            return sold >= sales[row.key] and not context.holdsTrait(subject.traitKey)
+        end
         if row.verb == "reroll" and subject.kind == "object" and REROLL_SCREENS[subject.object] ~= nil then
             -- Roll N is the list the (N - 1)th press shows.
             local spent = type(nativeRoom.SpentRerolls) == "table"

@@ -51,6 +51,7 @@
 - The room guide shows each step as a coloured verb and the game's own icon, such as Collect with the Pom or Go #23 with the door's rewards, and marks Big, Triple and smaller variants.
 - The guide names the door to take: an Ephyra combat room's number, ! for a miniboss, the door's preview where it shows no reward, and a side door's place in the room.
 - Guide steps tick off as you do them, including the boss reward, cages, rerolls, unlocked doors and Time Piece conversions.
+- Selling a boon at the Pool of Purging ticks off its guide step.
 - A reward Vow of Forfeit turned into the Onion shows the Onion in the room.
 - A legend explains the room guide's marks, door words and colours: the Guide tab in the game's Run Planner window, or the i beside Show room guide on the Game page.
 - Leaving a room with a boon the plan doesn't have, or a boon at a different rarity or level, is a deviation in that room, and snap mode puts your boons back to the plan's.

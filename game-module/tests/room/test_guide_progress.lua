@@ -105,6 +105,28 @@ function TestGuideProgress.testAWellOrPoolRerollClearsOnceItsScreenSpentThatMany
     end
 end
 
+function TestGuideProgress.testAPoolSaleClearsOnceTheRoomSoldThatManyAndTheTraitIsGone()
+    local occurrence = occurrenceOf("fg.execution.json", "golden-f-preboss-shop:postboss")
+    local function sell(key, traitKey)
+        return { key = key, verb = "sell", qualifiers = { slot = 1 }, subject = { kind = "trait", traitKey = traitKey } }
+    end
+    local first, second = sell("first", "ZeusWeaponBoon"), sell("second", "HeraCastBoon")
+    occurrence = { id = occurrence.id, roomGuide = { first, second } }
+    local held = { ZeusWeaponBoon = true, HeraCastBoon = true }
+    local nativeRoom = {}
+    local isDone = reader(occurrence, nativeRoom, { holdsTrait = function(key) return held[key] == true end })
+    lu.assertFalse(isDone(first))
+    -- The second planned sale made first: one sale, so only a first row can be done.
+    held.HeraCastBoon = nil
+    nativeRoom.TraitsSold = 1
+    lu.assertFalse(isDone(first))
+    lu.assertFalse(isDone(second))
+    held.ZeusWeaponBoon = nil
+    nativeRoom.TraitsSold = 2
+    lu.assertTrue(isDone(first))
+    lu.assertTrue(isDone(second))
+end
+
 function TestGuideProgress.testTheBossRewardClearsOnceItsDropIsPickedUp()
     local occurrence = occurrenceOf("automatic-boss.execution.json", "golden-f-preboss-shop:boss")
     local drop = rowOf(occurrence, "collect")

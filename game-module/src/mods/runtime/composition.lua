@@ -94,6 +94,13 @@ function composition.bind(root, moduleVersion, legacyConfig)
                     shrineProgress = function(generationKey)
                         return shrineInventory.purchaseProgress(nativeRoom and nativeRoom.Store, generationKey)
                     end,
+                    holdsTrait = function(traitKey)
+                        local hero = currentRun and currentRun.Hero
+                        for _, trait in pairs(type(hero) == "table" and type(hero.Traits) == "table" and hero.Traits or {}) do
+                            if type(trait) == "table" and (trait.Name or trait.TraitName) == traitKey then return true end
+                        end
+                        return false
+                    end,
                 }),
                 navigation = navigation,
             }
