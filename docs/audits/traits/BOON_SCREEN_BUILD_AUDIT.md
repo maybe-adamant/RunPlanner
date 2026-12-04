@@ -612,8 +612,8 @@ deliveries spawn ([Encounter-end order](#encounter-end-order)).
   (`Maps/bin/O_MiniBoss02.thing_bin`; `O_MiniBoss01` holds none), the
   anchor a Shrine object needs (`RoomLogic.lua:4921-4929`;
   [anchor matrix](../room-features/ROOM_FEATURES_GAME_DATA_AUDIT.md#source-contacts-appearance-and-physical-capacity)).
-  A rush there would read the override. A Shrine actually seen in that room is
-  **UNVERIFIED**.
+  A rush there would read the override. A Shrine has been seen in that room in
+  game.
 - **A delivery can come due in `C_Boss01`.** Contract doors exist in the
   Surface O and P shop rooms (`RoomDataO.lua:755`, `RoomDataP.lua:679`), so a
   run can hold a pending delivery when it enters `C_Boss01`. `BossZagreus01`
@@ -679,4 +679,4 @@ Resolved from source:
    roll no rarity ([Encounter NPCs](#encounter-npcs)).
 
 Still **UNVERIFIED**: how the Hammer screen opens; whether a Hades Legendary
-row can arrive through the priority path; a Shrine seen in `O_MiniBoss02`.
+row can arrive through the priority path.
