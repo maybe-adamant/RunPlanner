@@ -46,9 +46,11 @@ engine work only. Below, `A#x` links the audit section `#x`.
 10. **Big and Triple Pom Yarn expectation** is published in slice 6, with the
     game module's spend check adjusted in the same slice if needed.
 11. **Slice 1 is pure movement.** It reproduces today's gaps (C10-C12) until
-    slice 3; plan and candidate equivalence stay byte-identical, while the
-    simulation digest rebaselines only for the canonical shape (room offer
-    facts on the room, no `traitContext` on rewards).
+    slice 3. Plan and candidate equivalence were byte-identical on the
+    corpus, which exercises no unresolved reward in an override room; the
+    simulation digest rebaselined only for the canonical shape (room offer
+    facts on the room, no `traitContext` on rewards). One declared deviation
+    follows under the slices.
 12. **No open-time Pom stale-target build.**
 
 ## 1. Engine cases
@@ -213,19 +215,29 @@ behavior slice, one corpus at a time.
 | 6   | Close spends from the record's marks for every giver in the [A#close-time-spends](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#close-time-spends) table; Big and Triple Pom screens publish their Yarn expectation (open question 2); the Big Pom Yarn check goes to `docs/testing/` | `consumesYarn`, `consumesHymn` predicates                        | C18, C19, C20; C21-C23 kept as no-change witnesses                                                                                                  | equivalence, engine-corpus, draft, run-import, execution fixtures regenerated, `test:game-module`             |
 | 7   | Documents: `TRAIT_OFFERS.md` "Generation-time context" and screen spends rewritten around the build in force, citing the audit; the audit's planner disposition. Delete this plan                                                                                                   | this plan                                                        | n/a                                                                                                                                                 | none                                                                                                          |
 
+**Slice 1 declared deviation.** The candidate probes of an unresolved door
+reward, an unresolved Fields cage or optional reward and a wheel offer used to
+read only the gift-boon block and Devotion; they now read every room fact (the
+miniboss rarity override and the first-run table too), as the resolved rewards
+in the same room always did ([A#room-facts](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#room-facts)).
+Equivalence could not see it: a probe's public result carries only support,
+findings and exclusions, never the unauthored screen's rarity domain, and the
+corpus has no such probe in an override room. A settlement witness in
+`trait-offers.test.ts` pins it.
+
 The batch ends with one `npm run check`.
 
 ### Tracker
 
-| #   | Status   |
-| --- | -------- |
+| #   | Status               |
+| --- | -------------------- |
 | 1   | delivered, in review |
-| 2   | proposed |
-| 3   | proposed |
-| 4   | proposed |
-| 5   | proposed |
-| 6   | proposed |
-| 7   | proposed |
+| 2   | proposed             |
+| 3   | proposed             |
+| 4   | proposed             |
+| 5   | proposed             |
+| 6   | proposed             |
+| 7   | proposed             |
 
 ### Schema
 

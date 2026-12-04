@@ -50,6 +50,8 @@ import {
 } from '../../src/simulation';
 import { traitFrontierState, withInvestedHexOlympianTalent } from '../support/simulation-state';
 import { createDefaultRouteLoadout } from '../../src/authored-project/loadout';
+import { roomOfferFacts, roomTraitOfferBuild } from '../../src/simulation/traits/offer-build';
+import { createUnresolvedAcquisitionRewardState } from '../../src/authored-project/traits/state';
 import { placedPickupProperties } from '../../src/authored-project/acquisition/pickup-properties';
 
 const owner = { kind: 'project' } as SemanticAddress;
@@ -638,6 +640,45 @@ describe('rarity offer settlement contacts', () => {
       roomOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
     });
     expect(settled.traitEvaluations?.[0]?.generation?.legal).toBe(false);
+  });
+
+  it("gives a door reward's unauthored candidate screen in a Miniboss the room override", () => {
+    const biome = createBiomeAddress('Surface', 'Q');
+    const occurrenceId = createOccurrenceId('rarity-candidate-miniboss');
+    const room = catalog.rooms.byKey.Q_MiniBoss02;
+    if (room?.boonRarityOverride === undefined)
+      throw new Error('missing Q Miniboss rarity override');
+    // The candidate a door's unset reward is probed with: the offered reward, its screen unauthored.
+    const candidate = createUnresolvedAcquisitionRewardState(
+      catalog,
+      { rewardType: 'HermesUpgrade' },
+      { kind: 'producerLifecycle', key: 'RoomReward' },
+      'Surface',
+    );
+    const settlement = settleOwnedAcquisitionSite(
+      catalog,
+      initializeTestRewardBranch(),
+      {
+        siteOwner: createOccurrenceAddress(biome, occurrenceId),
+        pointKey: 'roomRewardPickup',
+        entryKey: 'self',
+        source: {
+          ...candidate,
+          origin: createIncomingRewardAddress(biome, occurrenceId),
+          producerLifecycleKey: 'RoomReward',
+          properties: placedPickupProperties({ kind: 'drop' }),
+          presentsMaterializedScreen: true,
+          offerBuild: roomTraitOfferBuild(roomOfferFacts(room, 'Surface')),
+        },
+        historySequence: 1,
+      },
+      (state) => factsWithHistory(baseFacts(), state.rewardHistory, new Set()),
+    );
+    const blocked = settlement.traitChildSettlements?.[0]?.candidateContext;
+    expect(blocked?.source.boonRarityRoomOverride).toEqual(room.boonRarityOverride);
+    expect(blocked?.source.boonRarityFacts).toMatchObject({
+      roomOverride: { Rare: 1, Epic: 0.7, Duo: 0.2, Legendary: 0.2 },
+    });
   });
 });
 

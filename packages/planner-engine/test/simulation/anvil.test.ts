@@ -116,7 +116,7 @@ function anvilCapabilityFor(branch: ReturnType<typeof branchWithHammerFrontier>)
       beforeRole: branch,
       source: Object.freeze({
         offer: Object.freeze({ rewardType: 'ChaosWeaponUpgrade' }),
-        traitContext: {},
+        offerBuild: { room: { blockGiftBoons: false } },
       }),
     }),
   );
@@ -151,7 +151,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         producerLifecycleKey: 'Q_WorldShop',
         properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
-        traitContext: {},
+        offerBuild: { room: { blockGiftBoons: false } },
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
         anvilResultsByAcquisitionRole: Object.freeze({
           self: Object.freeze({
@@ -201,7 +201,7 @@ describe('Anvil of Fates acquisition settlement', () => {
         producerLifecycleKey: 'Q_WorldShop',
         properties: placedPickupProperties({ kind: 'purchase' }),
         presentsMaterializedScreen: true,
-        traitContext: {},
+        offerBuild: { room: { blockGiftBoons: false } },
         dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
         anvilResultsByAcquisitionRole: Object.freeze({ self: null }),
       }),
@@ -276,7 +276,7 @@ describe('Anvil of Fates acquisition settlement', () => {
           producerLifecycleKey: 'Q_WorldShop',
           properties: placedPickupProperties({ kind: 'purchase' }),
           presentsMaterializedScreen: true,
-          traitContext: {},
+          offerBuild: { room: { blockGiftBoons: false } },
           dispositionByAcquisitionRole: Object.freeze({ self: Object.freeze({ kind: 'normal' }) }),
           anvilResultsByAcquisitionRole: Object.freeze({ self: value }),
         }),
