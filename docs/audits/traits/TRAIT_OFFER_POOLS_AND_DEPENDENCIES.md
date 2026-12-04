@@ -783,26 +783,22 @@ not to equipped trait history. The normalized catalog has two such rules.
 
 ### Devotion rarity blocking and declaration eligibility
 
-Both initial choices and the spurned reward set `BlockRarities.Duo`, writing
-a zero Duo chance. Most Duos also inherit a Devotion exclusion in
-`SynergyTrait.GameStateRequirements`; five replace that table.
-The [construction audit](TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#trial-of-the-gods)
-owns the exact list and non-Denial final-rescue contact. Room context, resolved
+Both initial choices and the spurned reward spawn with `BlockRarities.Duo`,
+and most Duos inherit a Devotion exclusion that reads the room's chosen
+reward. The [build audit](BOON_SCREEN_BUILD_AUDIT.md#room-facts) owns when
+each applies; the
+[construction audit](TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#trial-of-the-gods)
+owns the five replacing Duos and the non-Denial final-rescue contact. Room context, resolved
 declaration requirements and generation support remain distinct; there is no
 blanket identity ban based solely on Duo rarity.
 
 ### `BlockGiftBoons` rooms
 
-`RoomDataAnomaly` and `RoomDataC` declare `BlockGiftBoons = true`. Three
-included traits require that fact to be absent from the current room:
-
-- `PlantHealthBoon`;
-- `RoomRewardBonusBoon`; and
-- `MoneyMultiplierBoon`.
-
-Anomaly may retain an ordinary boon reward and is therefore the relevant
-current offer surface. `C_Boss` does not currently produce an in-scope boon,
-but remains source evidence for the meaning of the room flag. Legality should
+The rooms that declare it and the three traits it bars are owned by the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#room-facts). Anomaly may retain an
+ordinary boon reward; `C_Boss01` produces no boon of its own but can host a
+Shrine delivery ([reachability](BOON_SCREEN_BUILD_AUDIT.md#reachability)).
+Pom targets read the fact too ([Pom](BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)). Legality should
 consume the resolved room fact; trait declarations should not name Anomaly or
 `C_Boss` directly.
 
@@ -966,6 +962,9 @@ visible Poms and random Pom consumables. A target must be:
 - a persistent trait from the plain core-god `IsGodTrait` domain;
 - not `BlockStacking`; and
 - observably changed after applying the requested stack count.
+
+Each target then passes the full `IsTraitEligible` with bans allowed,
+including room facts ([build audit](BOON_SCREEN_BUILD_AUDIT.md#pom-stackonly)).
 
 The current normalized trait inventory does not carry every numeric tooltip
 curve. For the supported possibility model, the last check collapses to the

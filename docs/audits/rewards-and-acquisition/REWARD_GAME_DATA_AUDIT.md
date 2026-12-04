@@ -1390,7 +1390,7 @@ offer at materialization, while consumable behavior occurs at interaction.
 settled, so the duplicate loot is created from the pre-source-acquisition
 history; the source screen's close then rebuilds its options, like every live
 loot in the room. The
-[composition audit](../traits/TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#generation-position-and-option-rebuild)
+[build audit](../traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers)
 owns option build, rebuild and regeneration contacts, including why the
 open-time `StackOnly` regeneration has no reachable trigger.
 Blind Box resolves its hidden loot on interaction in the game. Gold's

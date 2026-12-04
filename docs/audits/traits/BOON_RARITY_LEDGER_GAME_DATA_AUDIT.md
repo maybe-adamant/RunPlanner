@@ -52,28 +52,16 @@ whole-screen construction.
 
 ## Source precedence
 
-Forced Common is resolved before the normal ledger. When active it clears
-the table, prevents ordinary replacement seeding and avoids marking the
-screen as temporarily rarity-boosted. Hymn and replacement vacancy rescue
-retain their distinct construction rules.
-
-Otherwise the source is:
-
-1. provider base;
-2. current-room sparse override, unless ignored; otherwise the loot/item
-   sparse override;
-3. all applicable additive contributions;
-4. all applicable multiplicative contributions.
-
-Missing override entries retain the provider base; zero is an explicit value.
-Room and item overrides are alternatives, not cumulative layers. Values remain
-unclamped. God-only bonuses accept `GodLoot` or `TreatAsGodLootByShops`,
-including Hermes and the shop-aware field NPCs, but not Chaos.
-
-The apparent miniboss exemption in `IsRarityForcedCommon` requires
-`Hero.BoonData.AllowRarityOverride`. That field is absent from the declaration
-and no installed script enables it. The similarly named StackData field is
-unrelated: miniboss and boosted-item overrides do not bypass Ordinary.
+The order of a build's rarity table (forced Common, provider base, room or
+item override, bonuses, blocked rarities) is owned by the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#rarity-order-and-fill-passes).
+Forced Common also prevents ordinary replacement seeding and the
+temporary-boost mark; Hymn and replacement vacancy rescue keep their own
+construction rules. Missing override entries retain the provider base; zero
+is an explicit value, and values remain unclamped. God-only bonuses accept
+`GodLoot` or `TreatAsGodLootByShops`, including Hermes and the shop-aware
+field NPCs, but not Chaos. Miniboss and boosted-item overrides do not bypass
+Ordinary.
 
 ## Chance-source matrix
 
@@ -102,13 +90,9 @@ Sources: `TraitData_MetaUpgrade.lua:810,855,894`;
 
 ### Yarn consumption
 
-Purchasing Yarn installs a limited-use rarity trait. The next eligible screen
-that includes it in `GetRarityChances` is marked `RarityBoosted`; closing
-that screen consumes the limited bonus
-(`TraitLogic.lua:1778`, `UpgradeChoiceLogic.lua:1127`).
-It boosts the generated screen, not just its selected row. Forced Common,
-Chaos and Gorgon II–IV do not consume an ignored bonus. Rank-I Gorgon and
-other qualifying NPC screens use the same applicability rule.
+Yarn boosts a whole generated screen, not just its selected row. Which
+screens spend it, and why, is owned by the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#close-time-spends).
 
 ### Shop-aware NPCs and Gorgon
 
@@ -172,42 +156,9 @@ reward. Any loot constructed there without an active
 
 ### Delayed Hermes delivery in a miniboss room
 
-A delayed Shrine purchase retains the original store item until its countdown
-expires. At delivery, the expiration handler calls `SpawnStoreItemInWorld`,
-which calls `CreateHermesLoot` (`ShopHermesUpgrade`) or spawns the Mystery Box
-(`BlindBoxLoot`), the Shrine's only boon-bearing items. `CreateLoot` immediately
-calls `SetTraitsOnLoot`, and that call reads the current room's rarity override.
-
-Only **after** the item has been constructed does the expiration handler set
-`rewardItem.IgnoreRoomRarityBonus = true` (`TraitLogic.lua:1343-1347`). Every
-later build of that loot ignores the room override:
-
-- `CloseUpgradeChoiceScreen` (`UpgradeChoiceLogic.lua:1144-1155`) recomputes
-  `RarityChances` and rebuilds the options of every live loot in the room
-  whenever any boon screen closes, and an invalidated offer is rebuilt the same
-  way at its open (`UpgradeChoiceLogic.lua:117-121`). A delivered Hermes boon
-  therefore keeps the room override only when its screen opens before another
-  boon screen in the room closes and before any invalidation; otherwise it rolls
-  from the Hermes base. This order dependence is what a recorded Q miniboss
-  showed: the room's boon first, then a Common Hermes delivery screen.
-- `UnwrapRandomLoot` (`StoreLogic.lua:1340`) passes the box's flag to `GiveLoot`,
-  so a delivered box's god never reads the room override. Its screen closing
-  also rebuilds an unopened Hermes delivery.
-
-A later offer reroll preserves the already assembled rarity table while
-explicitly ignoring a second room-bonus application.
-
-The rush path (`SurfaceShopLogic.lua:528-540`) never sets
-`IgnoreRoomRarityBonus`, so a rushed item reads the room override on every
-build; no miniboss room hosts a Shrine, so a rush never lands in one. The room's
-own boon, an Artificer-made boon (`GiftLogic.lua:29`, `SpawnRoomReward`) and
-any other loot created in the room carry no flag and always read it. Sea Star
-copies only loot declaring `CanDuplicate`, which no boon does.
-
-The rarity context belongs to the room in which the delayed reward is
-materialized, not the earlier Shrine purchase room. Planner disposition: a
-countdown or flush delivery reads its host's override only while its spawn
-build stands, a rush always reads it, and a delivered box's god never does.
+How a countdown, flush or rushed Shrine delivery and a delivered Mystery
+Box's god read the host room's override is owned by the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#hermes-shrine-deliveries).
 
 ## Proper Upbringing
 

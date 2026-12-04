@@ -53,6 +53,7 @@ reader-facing taxonomy, not a package or runtime boundary.
 ### Traits
 
 - [All Together and Shop traits](traits/ALL_TOGETHER_AND_SHOP_TRAITS_GAME_DATA_AUDIT.md) — All Together, Infernal Contract, Travel Deal, and shop-trait acquisition facts.
+- [Boon screen builds](traits/BOON_SCREEN_BUILD_AUDIT.md) — When a pickup's options are built and rebuilt, what each build reads, the marks it leaves, each producer's build path and the close-time spends.
 - [Boon rarity sources and mutations](traits/BOON_RARITY_LEDGER_GAME_DATA_AUDIT.md) — Chance arithmetic, source precedence, provider-specific contacts and direct versus later rarity changes.
 - [Chaos traits](traits/CHAOS_TRAIT_GAME_DATA_AUDIT.md) — Chaos trait declarations, effects, and offer constraints.
 - [Persephone, Premium Service, and offered levels](traits/PERSEPHONE_PREMIUM_EFFECTIVE_LEVEL_AUDIT.md) — Aspect-owned starting levels, Premium chronology, Jeweled Pom composition, and replacement precedence.

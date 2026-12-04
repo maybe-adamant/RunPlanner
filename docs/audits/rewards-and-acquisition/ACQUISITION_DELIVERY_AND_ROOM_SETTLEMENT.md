@@ -338,14 +338,9 @@ actions, expressing that sequence as buy 3 rushed, then buy 1. Only the order
 of speed-ups decides `FirstSpeedUpPurchase`, so ordered rushed purchases reach
 every equivalent outcome.
 
-Rarity is owned by the
-[Boon rarity ledger audit](../traits/BOON_RARITY_LEDGER_GAME_DATA_AUDIT.md#delayed-hermes-delivery-in-a-miniboss-room):
-both paths build their first offer before `IgnoreRoomRarityBonus` can apply,
-so a rushed item and a countdown delivery alike read the host room's rarity
-override on first build. A countdown delivery is rebuilt without it when another
-boon screen in the room closes first (`UpgradeChoiceLogic.lua:1144-1155`), and a
-delivered Mystery Box's god never reads it; the planner follows that room
-order.
+How each path's offer reads the host room's rarity override is owned by the
+[build audit](../traits/BOON_SCREEN_BUILD_AUDIT.md#hermes-shrine-deliveries);
+the planner follows that room order.
 
 Two native flush paths share one gate. `CompleteSurfaceShopItems`
 (`EncounterSets.lua:414-430`, the `ShopRoomEvents` set) requires
@@ -862,7 +857,7 @@ one generic trait-outcome mechanism:
   state even though the paid source identity is already known. The duplicate
   loot's options are then rebuilt when the source screen closes, like every
   other live loot in the room; the
-  [composition audit](../traits/TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#generation-position-and-option-rebuild)
+  [build audit](../traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers)
   owns when options are built, rebuilt and regenerated.
 
 Gold therefore extends one reached Shop site with the stable
@@ -960,14 +955,10 @@ The following remain open for focused follow-up work:
   an engine-owned complete site-order proposal;
 - dropped-item families outside the current Narcissus slice;
 - the order of a delayed Hermes delivery and a maturing Chaos curse in one
-  encounter end. Both land in the same `traitsToRemove` loop in hero-trait
-  order (`RoomLogic.lua:2994–2996`; delivery through
-  `OnExpire.SpawnShopItem`, `TraitLogic.lua:1337–1347`), so which comes first
-  depends on acquisition order. The planner advances the Chaos clock before
-  marking deliveries due, so a delivery due with a maturing curse is built
-  after the blessing. `IgnoreRoomRarityBonus` is also set only after the
-  spawn (`TraitLogic.lua:1342–1347`), so its first build and a rebuild differ
-  in room rarity bonus.
+  encounter end, which natively follows acquisition order
+  ([encounter-end order](../traits/BOON_SCREEN_BUILD_AUDIT.md#encounter-end-order)).
+  The planner advances the Chaos clock before marking deliveries due, so a
+  delivery due with a maturing curse is built after the blessing.
 
 These gaps do not weaken the delivered conclusion: producer selection and
 concrete acquisition are already separate in the game. The first-class ordered

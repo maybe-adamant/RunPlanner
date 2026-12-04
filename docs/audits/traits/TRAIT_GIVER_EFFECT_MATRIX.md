@@ -24,27 +24,27 @@ Cells are `buff / use spent` where both apply. Y = yes, N = no.
 
 ### Loot class and one-use effects
 
-| Source                                   | 1. Loot class                                                        | 2. Yarn     | 3. Ordinary | 4. Hymn           | 5. Rejected | 6. Concave Stone |
-| ---------------------------------------- | -------------------------------------------------------------------- | ----------- | ----------- | ----------------- | ----------- | ---------------- |
-| Olympians (nine `GodLoot` gods)          | `GodLoot`; trait is `IsGodTrait` plain and `ForShop`                 | Y / Y       | Y / Y       | Y / Y when seeded | Y / Y       | Y                |
-| Hermes                                   | `TreatAsGodLootByShops`; `ForShop` only                              | Y / Y       | Y / Y       | N / N (a)         | Y / Y       | Y                |
-| Hammer (`WeaponUpgrade`)                 | neither                                                              | N / N (b)   | N / N (b)   | N / N (a)         | N / N       | N                |
-| Pom (`StackUpgrade`, Big, Triple)        | neither; `StackOnly`                                                 | N / N (b)   | N / N (b)   | N / N (a)         | N / N       | N                |
-| Chaos (`TrialUpgrade`)                   | neither; `IgnoreTempRarityBonus`                                     | N / N       | N / N       | N / N (c)         | N / N       | N                |
-| Artemis                                  | `TreatAsGodLootByShops` (field)                                      | Y / Y       | Y / Y       | N / N (a)         | Y / Y       | Y                |
-| Athena field (`BaseAthenaCombat`)        | `TreatAsGodLootByShops` (field)                                      | Y / Y       | Y / Y       | N / N (a)         | Y / Y       | Y                |
-| Athena Gorgon rank I                     | as Athena field                                                      | Y / Y       | Y / Y (d)   | N / N (a)         | Y / Y       | Y                |
-| Athena Gorgon ranks II–IV                | as Athena field; `IgnoreTempRarityBonus` set                         | N / N       | Y / Y (d)   | N / N (a)         | Y / Y       | Y                |
-| Dionysus                                 | `TreatAsGodLootByShops` (field)                                      | Y / Y       | Y / Y       | N / N (a)         | Y / Y       | Y                |
-| Hades                                    | `TreatAsGodLootByShops` (field); `ExcludeFromLastRunBoon`            | N / N       | N / N       | N / N (a)         | N / N       | N                |
-| Arachne, Narcissus, Medea, Circe, Icarus | neither (bespoke menu)                                               | N / N (e)   | N / N (e)   | N / N (e)         | N / N       | N                |
-| Echo menu (`EchoChoice`)                 | neither (bespoke menu)                                               | N / N (e)   | N / N (e)   | N / N (e)         | N / N       | N                |
-| Echo last-run boon menu (BBB)            | neither; rows are `IsGodTrait` `ForShop`+`ForLastRunBoon` traits     | N / N (e)   | N / N (e)   | N / N (e)         | N / N       | N                |
-| Echo `LastReward` copy                   | the recreated provider's own loot                                    | as provider | as provider | as provider       | as provider | as provider      |
-| Shop boon, Shop Hermes, mystery box      | provider's own loot; `BoughtFromShop`                                | as provider | as provider | as provider       | as provider | as provider      |
-| Devotion chosen and spurned              | Olympian `GodLoot`                                                   | Y / Y       | Y / Y       | Y / Y when seeded | Y / Y       | Y                |
-| Selene SpellDrop, Path of Stars          | not an upgrade-choice screen (`OpenSpellScreen`, `OpenTalentScreen`) | N           | N           | N                 | N           | N                |
-| Nemesis trade                            | not an upgrade-choice screen (`OpenTradeScreen`)                     | N           | N           | N                 | N           | N                |
+| Source                                   | 1. Loot class                                                        | 2. Yarn                      | 3. Ordinary | 4. Hymn           | 5. Rejected | 6. Concave Stone |
+| ---------------------------------------- | -------------------------------------------------------------------- | ---------------------------- | ----------- | ----------------- | ----------- | ---------------- |
+| Olympians (nine `GodLoot` gods)          | `GodLoot`; trait is `IsGodTrait` plain and `ForShop`                 | Y / Y                        | Y / Y       | Y / Y when seeded | Y / Y       | Y                |
+| Hermes                                   | `TreatAsGodLootByShops`; `ForShop` only                              | Y / Y                        | Y / Y       | N / N (a)         | Y / Y       | Y                |
+| Hammer (`WeaponUpgrade`)                 | neither                                                              | N / N (b)                    | N / N (b)   | N / N (a)         | N / N       | N                |
+| Pom (`StackUpgrade`, Big, Triple)        | neither; `StackOnly`                                                 | N / N; Big, Triple N / Y (b) | N / N (b)   | N / N (a)         | N / N       | N                |
+| Chaos (`TrialUpgrade`)                   | neither; `IgnoreTempRarityBonus`                                     | N / N                        | N / N       | N / N (c)         | N / N       | N                |
+| Artemis                                  | `TreatAsGodLootByShops` (field)                                      | Y / Y                        | Y / Y       | N / N (a)         | Y / Y       | Y                |
+| Athena field (`BaseAthenaCombat`)        | `TreatAsGodLootByShops` (field)                                      | Y / Y                        | Y / Y       | N / N (a)         | Y / Y       | Y                |
+| Athena Gorgon rank I                     | as Athena field                                                      | Y / Y                        | Y / Y (d)   | N / N (a)         | Y / Y       | Y                |
+| Athena Gorgon ranks II–IV                | as Athena field; `IgnoreTempRarityBonus` set                         | N / N                        | Y / Y (d)   | N / N (a)         | Y / Y       | Y                |
+| Dionysus                                 | `TreatAsGodLootByShops` (field)                                      | Y / Y                        | Y / Y       | N / N (a)         | Y / Y       | Y                |
+| Hades                                    | `TreatAsGodLootByShops` (field); `ExcludeFromLastRunBoon`            | N / N                        | N / N       | N / N (a)         | N / N       | N                |
+| Arachne, Narcissus, Medea, Circe, Icarus | neither (bespoke menu)                                               | N / N (e)                    | N / N (e)   | N / N (e)         | N / N       | N                |
+| Echo menu (`EchoChoice`)                 | neither (bespoke menu)                                               | N / N (e)                    | N / N (e)   | N / N (e)         | N / N       | N                |
+| Echo last-run boon menu (BBB)            | neither; rows are `IsGodTrait` `ForShop`+`ForLastRunBoon` traits     | N / N (e)                    | N / N (e)   | N / N (e)         | N / N       | N                |
+| Echo `LastReward` copy                   | the recreated provider's own loot                                    | as provider                  | as provider | as provider       | as provider | as provider      |
+| Shop boon, Shop Hermes, mystery box      | provider's own loot; `BoughtFromShop`                                | as provider                  | as provider | as provider       | as provider | as provider      |
+| Devotion chosen and spurned              | Olympian `GodLoot`                                                   | Y / Y                        | Y / Y       | Y / Y when seeded | Y / Y       | Y                |
+| Selene SpellDrop, Path of Stars          | not an upgrade-choice screen (`OpenSpellScreen`, `OpenTalentScreen`) | N                            | N           | N                 | N           | N                |
+| Nemesis trade                            | not an upgrade-choice screen (`OpenTradeScreen`)                     | N                            | N           | N                 | N           | N                |
 
 ### Rarity, level, exchange, filters and reroll
 
@@ -53,7 +53,7 @@ Cells are `buff / use spent` where both apply. Y = yes, N = no.
 | Olympians                  | Card + provider keepsake (f) | `BoonData` base; room else item override; all bonuses; default order; first run (g) | stack roll (h); Hymn +2 on exchange rows (i) | Y, plus vacancy rescue                   | `IsTraitEligible`, unheld, slot priority, linked priority                   | computed (j)         |
 | Hermes                     | Card                         | `HermesData` base; default order                                                    | N (not `IsGodTrait`)                         | N (no priority list)                     | as Olympians                                                                | computed             |
 | Hammer                     | N                            | forced Common                                                                       | N                                            | N                                        | `GetEligibleWeaponTraits`                                                   | allowed, Hammer cost |
-| Pom                        | N                            | forced Common                                                                       | `StackNum` 1/2/3 (k)                         | N                                        | `GetAllUpgradeableGodTraits(StackNum)`, bans ignored                        | computed             |
+| Pom                        | N                            | forced Common; Big, Triple `BoonData` base                                          | `StackNum` 1/2/3 (k)                         | N                                        | `GetAllUpgradeableGodTraits(StackNum)`, bans ignored                        | computed             |
 | Chaos                      | N                            | `BoonData` base + item override; unlimited non-`GodLootOnly` bonuses; pair roll     | N                                            | N                                        | `GetEligibleTransformingTrait`                                              | never blocked (l)    |
 | Artemis                    | Card                         | `BoonData` base; order C/R/E; NPC `RarityChances` unread                            | N                                            | N (`PriorityUpgrades = {}`)              | ordinary over its `Traits`                                                  | computed             |
 | Athena field               | Card                         | order C/R/E/H                                                                       | N                                            | N                                        | ordinary                                                                    | computed             |
@@ -99,7 +99,8 @@ Cells are `buff / use spent` where both apply. Y = yes, N = no.
   (UCL:1002–1012). Locked Rejected buttons remain in `screen.UpgradeButtons`
   (UCL:441–446).
 - (b) `StackUpgrade` and `WeaponUpgrade` set `ForceCommonWithoutCurse`; nothing
-  is boosted or spent.
+  is boosted or spent. Big and Triple Poms are not forced, so they spend Yarn
+  without its buff ([build audit](BOON_SCREEN_BUILD_AUDIT.md#close-time-spends)).
 - (e) Bespoke menus preset `UpgradeOptions` (EvL:906–1250, 1580–1625), so
   `CreateBoonLootButtons` never calls `SetTraitsOnLoot` (UCL:117–121). No
   `RarityBoosted`, `ForceCommon` or `UseSwapTrait` is recorded, and the source
@@ -132,17 +133,16 @@ Cells are `buff / use spent` where both apply. Y = yes, N = no.
   `BlockInRunRarify`.
 - (o) An option declaring `Rarity` is redrawn once when
   `PassRarityCheck` fails and another option remains; the redraw is not
-  rechecked (EvL:988, 1039, 1089, 1145, 1225; RL:2184). The check reads the room
-  override and permanent, non-`GodLootOnly`
-  bonuses only.
+  rechecked (EvL:988, 1039, 1089, 1145, 1225; RL:2184). Every shipped option is
+  Common, which the check always passes, so the redraw never fires
+  ([build audit](BOON_SCREEN_BUILD_AUDIT.md#encounter-npcs)).
 - (p) On Dream runs every row becomes `RarityUpgradeOrder[EnteredBiomes]`.
 - (q) See the delayed Shrine section of the rarity audit.
 - (r) `CreateLoot` stores `ExchangeOnlyFromLootName` (RL:2254) but nothing
   reads it; `GetReplacementTraits`' `onlyFromLootName` is never passed.
 
-Closing any upgrade screen rebuilds every live loot without its creation
-arguments (UCL:1144–1155). A `BlockRarities` argument is therefore lost if
-another screen closes first.
+When each source's options are built and rebuilt, and which loot flags
+persist, is owned by the [build audit](BOON_SCREEN_BUILD_AUDIT.md).
 
 ## Planner disposition
 
@@ -193,12 +193,10 @@ the ban and legality rule.
 
 ## Effect lifecycle
 
-Read points: a loot built by `CreateLoot` rolls at spawn (RL:2266); a field
-NPC rolls at first button build (UCL:117–121), which the module forces with
-`ordinary.ensureRolled`. Every screen close re-rolls each live loot
-(UCL:1144–1155). The roll sets `ForceCommon`, `ForceCommonWithoutCurse`,
-`RarityBoosted` and `UseSwapTrait` but never clears them, so they are sticky
-across re-rolls. The module's screen checks, steering and fences follow
+Read points and the sticky loot flags are owned by the
+[build audit](BOON_SCREEN_BUILD_AUDIT.md#pickup-marks); a field NPC's first
+build at its first button build is forced by the module with
+`ordinary.ensureRolled`. The module's screen checks, steering and fences follow
 [Execution Protocol](../../design/EXECUTION_PROTOCOL.md#trait-screen-dependencies)
 (trait screen dependencies and screen checks). "Exit" below means room-exit
 conformance (`room/conformance/readers.lua`).
@@ -278,9 +276,8 @@ None open. Resolved:
 
 - The resolved discrepancies 1 and 3 are established from source, not live
   play.
-- The lost `BlockRarities` on rebuild matters only if another upgrade screen
-  closes in the room before a Devotion loot is opened. No such route was
-  identified.
+- The lost `BlockRarities` on rebuild is reachable; see the
+  [build audit](BOON_SCREEN_BUILD_AUDIT.md#discrepancies).
 - No declared `RarityBonus` adds a Heroic chance, so Hades rows appear to roll
   Common except through rescue. This is unverified and outside the planner
   model.

@@ -260,8 +260,8 @@ delivered Shrine boon is built in its host room and takes that room's declared
 boon rarity override at spawn. A countdown or flush delivery then ignores it:
 once a rebuild or invalidation reaches it before its open, and always for a
 Mystery Box's god. A rushed item keeps it. The
-[composition
-audit](../audits/traits/TRAIT_OFFER_COMPOSITION_AND_FEAR_PRESSURE_AUDIT.md#generation-position-and-option-rebuild)
+[build
+audit](../audits/traits/BOON_SCREEN_BUILD_AUDIT.md#build-kinds-and-triggers)
 owns the native contacts.
 
 ### Ordinary initial-screen support
