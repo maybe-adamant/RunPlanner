@@ -1027,6 +1027,36 @@ describe('live interactions at a gap', () => {
     expect(verbAccepted(well, fWell, sale!.verb, sale!.gap)).toBe(true);
   });
 
+  it("offers only the Well's stock after a reroll: its new roll, never a bought slot", () => {
+    const well = withJudgment(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+    );
+    // The purchases offered that are not rows yet.
+    const purchases = (assembly: ProjectEvaluationAssembly) => {
+      const rows = new Set(roomOrder(assembly.project, fWell).map(roomActionKey));
+      return roomVerbs(interactions(assembly.project, fWell, assembly)).flatMap(({ item, verb }) =>
+        item.kind === 'object' &&
+        item.object === 'stygianWell' &&
+        verb.verb === 'buy' &&
+        !rows.has(roomActionKey(verb.reference!))
+          ? [roomActionKey(verb.reference!)]
+          : [],
+      );
+    };
+    const buy = (generationKey: string) =>
+      roomActionKey({ kind: 'purchaseStygianWellOffer', generationKey } as RoomActionReference);
+    // Both second slots are bought, the left one's Travel Deal restock too.
+    const before = simulateProjectAssembly(catalog, well);
+    expect(new Set(purchases(before))).toEqual(new Set([buy('initial:healing')]));
+    const rerolled = commit(before, [
+      { kind: 'InsertStygianWellReroll', occurrence: fWell, index: roomOrder(well, fWell).length },
+    ]);
+    expect(new Set(purchases(rerolled))).toEqual(new Set([buy('r1:healing')]));
+  });
+
   it("offers no Well reroll while a removed reroll's purchase blocks the room", () => {
     const well = withJudgment(
       withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),

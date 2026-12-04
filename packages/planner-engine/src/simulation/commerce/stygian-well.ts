@@ -614,12 +614,17 @@ export interface StygianWellInteraction {
   readonly historySequence: number;
   /** The roll on show there: `initial` or a Well reroll's id. */
   readonly rollKey: string;
-  /** Each slot that can be bought there, then the live Travel Deal refill. */
-  readonly offers: readonly {
-    readonly generationKey: StygianWellGenerationKey;
+  /**
+   * The stock on show there, one entry per slot: its one item, from the
+   * current roll or the Travel Deal restock in its slot, or none once bought.
+   */
+  readonly stock: readonly {
     readonly slotKey: StygianWellSlotKey;
-    /** Null while the slot is unpinned. */
-    readonly itemKey: string | null;
+    readonly offer: {
+      readonly generationKey: StygianWellGenerationKey;
+      /** Null while the slot is unpinned. */
+      readonly itemKey: string | null;
+    } | null;
   }[];
   readonly reroll: FeatureRerollOption;
   /** The slots a reroll appended there restocks, with each one's candidates. */

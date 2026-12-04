@@ -48,14 +48,9 @@ import {
   type PositionedCommand,
 } from '../../authored-project/commands/chosen-index';
 import {
-  INITIAL_ROLL_KEY,
-  STYGIAN_WELL_SLOT_KEYS,
   featureRerollIdsInUse,
   rerollActionKind,
   stygianWellGenerationItemKey,
-  stygianWellGenerationKey,
-  stygianWellPurchasedGenerationKeys,
-  stygianWellRerolls,
 } from '../../authored-project/feature-rolls';
 import type {
   AcquisitionDisposition,
@@ -556,8 +551,8 @@ interface ObjectPurchase {
 /**
  * The purchases a room's objects offer that are not yet rows: a World Shop's
  * unbought items and stocked Travel Deal item, a Shrine's unbought items to
- * buy, its stocked refill and bought ones to rush, a Well's unbought stocked
- * items, and an uncollected Pedestal, which only appends. The item Travel Deal
+ * buy, its stocked refill and bought ones to rush, the items a Well shows
+ * now, and an uncollected Pedestal, which only appends. The item Travel Deal
  * restocks is no step of the purchase: the game draws it once the bought item
  * resolves, so it is its own decision.
  */
@@ -620,31 +615,16 @@ function objectPurchases(
         indexes: new Set([orderLength]),
       }),
     );
-  const well = room.stygianWell;
-  if (well !== undefined) {
-    const order = room.roomActionRoster.rows.flatMap((row) =>
-      row.rank === null ? [] : [row.reference],
-    );
-    const purchased = new Set<string>(stygianWellPurchasedGenerationKeys(order));
-    const generationKeys = [
-      ...STYGIAN_WELL_SLOT_KEYS.map((slotKey) =>
-        stygianWellGenerationKey(INITIAL_ROLL_KEY, slotKey),
-      ),
-      ...stygianWellRerolls(order).flatMap((reroll) =>
-        STYGIAN_WELL_SLOT_KEYS.map((slotKey) => stygianWellGenerationKey(reroll.rerollId, slotKey)),
-      ),
-      'travelDealRefill' as const,
-    ];
-    for (const generationKey of generationKeys) {
-      if (purchased.has(generationKey)) continue;
+  // The Well sells only what it shows where the room's reached actions end.
+  const well = stygianWellCandidateForProjectEvaluationAssembly(assembly, occurrence)?.interaction;
+  for (const { offer } of well?.stock ?? [])
+    if (offer !== null)
       positioned('stygianWell', {
         kind: 'SetStygianWellPurchase',
         occurrence,
-        generationKey,
+        generationKey: offer.generationKey,
         purchased: true,
       });
-    }
-  }
   return frozen(purchases);
 }
 

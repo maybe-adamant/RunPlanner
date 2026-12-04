@@ -608,7 +608,9 @@ describe('room Overview block withholds its Timeline interactions', () => {
         room,
       )?.interaction;
 
-    expect(interaction('TemporaryImprovedCastTrait')?.offers).toHaveLength(3);
+    expect(
+      interaction('TemporaryImprovedCastTrait')?.stock.filter(({ offer }) => offer !== null),
+    ).toHaveLength(3);
     expect(interaction('TemporaryForcedSecretDoorTrait')).toBeUndefined();
   });
 });

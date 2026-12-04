@@ -2,11 +2,13 @@ import {
   INITIAL_ROLL_KEY,
   PURGING_POOL_SLOT_KEYS,
   STYGIAN_WELL_SLOT_KEYS,
+  stygianWellGenerationKey,
   type RollFeature,
 } from '../../authored-project/feature-rolls';
 import type {
   PurgingPoolSlotKey,
   RoomActionReference,
+  StygianWellGenerationKey,
   StygianWellSlotKey,
 } from '../../authored-project/model';
 
@@ -96,26 +98,34 @@ export function stygianWellRestockedSlots(
   return Object.freeze(STYGIAN_WELL_SLOT_KEYS.filter((slotKey) => !walk.blanked.includes(slotKey)));
 }
 
-/** The current roll's slots still for sale. */
-export function stygianWellOfferedSlots(walk: StygianWellRollWalk): readonly StygianWellSlotKey[] {
+/**
+ * What one Well slot shows now: the current roll's item, the Travel Deal
+ * restock in its slot, or nothing once bought.
+ */
+export interface StygianWellStockSlot {
+  readonly slotKey: StygianWellSlotKey;
+  readonly generationKey: StygianWellGenerationKey | null;
+}
+
+/** The Well's stock on show, one entry per slot. */
+export function stygianWellStock(walk: StygianWellRollWalk): readonly StygianWellStockSlot[] {
+  const refillSlot =
+    walk.refill !== undefined && walk.refill.rollKey === walk.rollKey && !walk.refill.bought
+      ? walk.refill.slotKey
+      : undefined;
   return Object.freeze(
-    STYGIAN_WELL_SLOT_KEYS.filter(
-      (slotKey) => !walk.blanked.includes(slotKey) && !walk.taken.includes(slotKey),
+    STYGIAN_WELL_SLOT_KEYS.map((slotKey) =>
+      Object.freeze({
+        slotKey,
+        generationKey:
+          slotKey === refillSlot
+            ? ('travelDealRefill' as const)
+            : walk.blanked.includes(slotKey) || walk.taken.includes(slotKey)
+              ? null
+              : stygianWellGenerationKey(walk.rollKey, slotKey),
+      }),
     ),
   );
-}
-
-/** The Travel Deal restock's slot while it can be bought. */
-export function stygianWellLiveRefillSlot(
-  walk: StygianWellRollWalk,
-): StygianWellSlotKey | undefined {
-  return walk.refill !== undefined && walk.refill.rollKey === walk.rollKey && !walk.refill.bought
-    ? walk.refill.slotKey
-    : undefined;
-}
-
-export function stygianWellSomethingLeft(walk: StygianWellRollWalk): boolean {
-  return stygianWellOfferedSlots(walk).length > 0 || stygianWellLiveRefillSlot(walk) !== undefined;
 }
 
 /**
@@ -165,9 +175,26 @@ export function stygianWellAfterReroll<W extends StygianWellRollWalk>(
   });
 }
 
-/** The slots the current Pool list still offers. */
-export function purgingPoolOfferedSlots(walk: PurgingPoolRollWalk): readonly PurgingPoolSlotKey[] {
-  return Object.freeze(walk.offeredSlotKeys.filter((slotKey) => !walk.sold.includes(slotKey)));
+/** What one Pool slot shows now: a trait of the list on show, or nothing once sold or unshown. */
+export interface PurgingPoolStockSlot {
+  readonly slotKey: PurgingPoolSlotKey;
+  /** The list the slot's trait belongs to: `initial` or a Pool reroll's id. */
+  readonly rollKey: string | null;
+}
+
+/** The Pool's stock on show, one entry per slot. */
+export function purgingPoolStock(walk: PurgingPoolRollWalk): readonly PurgingPoolStockSlot[] {
+  return Object.freeze(
+    PURGING_POOL_SLOT_KEYS.map((slotKey) =>
+      Object.freeze({
+        slotKey,
+        rollKey:
+          walk.offeredSlotKeys.includes(slotKey) && !walk.sold.includes(slotKey)
+            ? walk.rollKey
+            : null,
+      }),
+    ),
+  );
 }
 
 /**

@@ -104,7 +104,11 @@ describe('Stygian Well rolls', () => {
     expect(restocked).not.toBe('ArmorBoostStore');
     expect(capability.interaction).toMatchObject({
       rollKey: 'r1',
-      offers: [{ generationKey: 'r1:healing', slotKey: 'healing', itemKey: restocked }],
+      stock: [
+        { slotKey: 'healing', offer: { generationKey: 'r1:healing', itemKey: restocked } },
+        { slotKey: 'secondLeft', offer: null },
+        { slotKey: 'secondRight', offer: null },
+      ],
       reroll: { cost: 2, enabled: true, available: true },
       pendingRoll: { offeredSlotKeys: ['healing'] },
     });
@@ -137,8 +141,13 @@ describe('Stygian Well rolls', () => {
     ]);
     // Without a reroll only the initial healing slot is left.
     const before = well(base()).interaction;
-    expect(before?.offers).toEqual([
-      { generationKey: 'initial:healing', slotKey: 'healing', itemKey: 'ArmorBoostStore' },
+    expect(before?.stock).toEqual([
+      {
+        slotKey: 'healing',
+        offer: { generationKey: 'initial:healing', itemKey: 'ArmorBoostStore' },
+      },
+      { slotKey: 'secondLeft', offer: null },
+      { slotKey: 'secondRight', offer: null },
     ]);
     expect(before?.reroll).toMatchObject({ cost: 1, available: true });
   });
@@ -190,7 +199,11 @@ describe('Stygian Well rolls', () => {
     });
     expect(findings(project)).toEqual([]);
     expect(well(project).interaction).toMatchObject({
-      offers: [],
+      stock: [
+        { slotKey: 'healing', offer: null },
+        { slotKey: 'secondLeft', offer: null },
+        { slotKey: 'secondRight', offer: null },
+      ],
       reroll: { available: false },
     });
   });
@@ -522,10 +535,13 @@ describe('Pool of Purging rolls', () => {
     expect(capability.interaction).toMatchObject({
       rollKey: 'r1',
       reroll: { cost: 2 },
-      offers: [
-        { slotKey: 'left', traitKey: list.left, sale: { slotKey: 'left', rollKey: 'r1' } },
-        { slotKey: 'middle', traitKey: list.middle },
-        { slotKey: 'right', traitKey: list.right },
+      stock: [
+        {
+          slotKey: 'left',
+          offer: { traitKey: list.left, sale: { slotKey: 'left', rollKey: 'r1' } },
+        },
+        { slotKey: 'middle', offer: { traitKey: list.middle } },
+        { slotKey: 'right', offer: { traitKey: list.right } },
       ],
     });
     const sale = { kind: 'sellPurgingPoolTrait', slotKey: 'left', rollKey: 'r1' } as const;
@@ -536,10 +552,11 @@ describe('Pool of Purging rolls', () => {
       index: order(project).length,
     });
     expect(findings(project)).toEqual([]);
-    expect(pool(project).interaction?.offers.map((offer) => offer.slotKey)).toEqual([
-      'middle',
-      'right',
-    ]);
+    expect(
+      pool(project).interaction?.stock.flatMap(({ slotKey, offer }) =>
+        offer === null ? [] : [slotKey],
+      ),
+    ).toEqual(['middle', 'right']);
     // Unpinning the sold slot keeps the sale with its finding.
     const cleared = applyProjectCommand(project, catalog, {
       kind: 'ReplacePurgingPoolRollSlot',

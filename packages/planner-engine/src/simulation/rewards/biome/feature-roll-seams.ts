@@ -7,7 +7,6 @@ import {
 } from '../../../authored-project/addresses';
 import {
   INITIAL_ROLL_KEY,
-  STYGIAN_WELL_SLOT_KEYS,
   parseStygianWellGenerationKey,
   purgingPoolRerollPins,
   purgingPoolRollTraitKey,
@@ -17,11 +16,7 @@ import {
   stygianWellRerollPins,
   type RollFeature,
 } from '../../../authored-project/feature-rolls';
-import type {
-  PurgingPoolSlotKey,
-  RoomActionReference,
-  StygianWellGenerationKey,
-} from '../../../authored-project/model';
+import type { RoomActionReference } from '../../../authored-project/model';
 import { roomActionKey } from '../../../authored-project/room-actions/key';
 import { rerollKindEnabled } from '../../arcana-fear';
 import {
@@ -30,18 +25,18 @@ import {
   initialStygianWellRollWalk,
   purgingPoolAfterReroll,
   purgingPoolAfterSale,
-  purgingPoolOfferedSlots,
   purgingPoolRerollSlots,
+  purgingPoolStock,
   rollPosition,
   rollRepeatsAllOffers,
   stygianWellAfterPurchase,
   stygianWellAfterReroll,
-  stygianWellLiveRefillSlot,
-  stygianWellOfferedSlots,
   stygianWellRestockedSlots,
-  stygianWellSomethingLeft,
+  stygianWellStock,
   type FeatureRollWalk,
   type FeatureRerollOption,
+  type PurgingPoolRollWalk,
+  type StygianWellRollWalk,
 } from '../../commerce/feature-rolls';
 import {
   assessPurgingPoolList,
@@ -133,6 +128,60 @@ function withWalk(
   return withKeyed(state.featureRolls, featureRollWalkKey(roomKey, walk.feature), walk);
 }
 
+/** The Well's stock with each item it shows. */
+function stygianWellStockWithItems(
+  room: CanonicalAuthoredRoom,
+  walk: StygianWellRollWalk,
+): StygianWellInteraction['stock'] {
+  const view = wellOccurrenceView(room);
+  return Object.freeze(
+    stygianWellStock(walk).map(({ slotKey, generationKey }) =>
+      Object.freeze({
+        slotKey,
+        offer:
+          generationKey === null
+            ? null
+            : Object.freeze({
+                generationKey,
+                itemKey: stygianWellGenerationItemKey(view, generationKey) ?? null,
+              }),
+      }),
+    ),
+  );
+}
+
+function stygianWellStockOffers(room: CanonicalAuthoredRoom, walk: StygianWellRollWalk) {
+  return stygianWellStockWithItems(room, walk).flatMap(({ offer }) =>
+    offer === null ? [] : [offer],
+  );
+}
+
+/** The Pool's stock with each trait it shows and the sale that takes it. */
+function purgingPoolStockWithTraits(
+  room: CanonicalAuthoredRoom,
+  walk: PurgingPoolRollWalk,
+): PurgingPoolInteraction['stock'] {
+  const view = { purgingPool: room.purgingPool, roomActions: { order: rankedReferences(room) } };
+  return Object.freeze(
+    purgingPoolStock(walk).map(({ slotKey, rollKey }) =>
+      Object.freeze({
+        slotKey,
+        offer:
+          rollKey === null
+            ? null
+            : Object.freeze({
+                traitKey: purgingPoolRollTraitKey(view, rollKey, slotKey) ?? null,
+                sale: Object.freeze({
+                  kind: 'sellPurgingPoolTrait' as const,
+                  slotKey,
+                  ...(rollKey === INITIAL_ROLL_KEY ? {} : { rollKey }),
+                }),
+              }),
+      }),
+    ),
+  );
+}
+
 /**
  * One Well or Pool reroll at its rank. The k-th reroll of the same feature in
  * the room costs k; a Well reroll restocks every slot not bought earlier, and
@@ -171,9 +220,10 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
   const region = ownerRegion(event.owner);
   if (event.feature === 'stygianWell') {
     const walk = stygianWellWalk(state, roomKey);
+    const onShow = stygianWellStockOffers(room, walk).map((offer) => offer.itemKey);
     const settled = settleFeatureReroll(context.catalog, branch, {
       cost: walk.rerollCount + 1,
-      somethingLeft: stygianWellSomethingLeft(walk),
+      somethingLeft: onShow.length > 0,
       owner: event.owner,
       chronology,
     });
@@ -187,16 +237,6 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
       reference?.kind === 'rerollStygianWell'
         ? stygianWellRerollPins(room.stygianWell, reference.rerollId)
         : {};
-    const view = wellOccurrenceView(room);
-    const refillSlot = stygianWellLiveRefillSlot(walk);
-    const onShow = [
-      ...stygianWellOfferedSlots(walk).map(
-        (slotKey) =>
-          stygianWellGenerationItemKey(view, stygianWellGenerationKey(walk.rollKey, slotKey)) ??
-          null,
-      ),
-      ...(refillSlot === undefined ? [] : [room.stygianWell?.travelDealRefillKey ?? null]),
-    ];
     reportRepeatsAllOffers(
       findings,
       event.owner,
@@ -258,9 +298,12 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
     };
   }
   const walk = purgingPoolWalk(state, roomKey, room)!;
+  const shown = purgingPoolStockWithTraits(room, walk).flatMap(({ offer }) =>
+    offer === null ? [] : [offer.traitKey],
+  );
   const settled = settleFeatureReroll(context.catalog, branch, {
     cost: walk.rerollCount + 1,
-    somethingLeft: purgingPoolOfferedSlots(walk).length > 0,
+    somethingLeft: shown.length > 0,
     owner: event.owner,
     chronology,
   });
@@ -275,10 +318,6 @@ export const featureRerolled: ChronologySeamHandler<'featureRerolled'> = (
       : {};
   // The ban applies only when the previous draw left eligible traits unshown.
   const banned = walk.eligibleCount > walk.offeredSlotKeys.length;
-  const view = { purgingPool: room.purgingPool, roomActions: { order: rankedReferences(room) } };
-  const shown = purgingPoolOfferedSlots(walk).map(
-    (slotKey) => purgingPoolRollTraitKey(view, walk.rollKey, slotKey) ?? null,
-  );
   if (banned) {
     reportRepeatsAllOffers(
       findings,
@@ -394,41 +433,26 @@ export function wellPurchaseRoll(
   const room = authoredRoom(context, roomKey);
   if (room === undefined) return { roll: {}, featureRolls: state.featureRolls };
   const walk = stygianWellWalk(state, roomKey);
+  const stock = stygianWellStockOffers(room, walk);
+  const onShow = stock.some((offer) => offer.generationKey === event.generationKey);
   if (event.generationKey === 'travelDealRefill') {
-    const live = stygianWellLiveRefillSlot(walk) !== undefined;
     // A refill never created is the refill's own finding.
     return {
-      roll: walk.refill !== undefined && !live ? { refused: 'replaced' } : {},
+      roll: walk.refill !== undefined && !onShow ? { refused: 'replaced' } : {},
       featureRolls: withWalk(state, roomKey, stygianWellAfterPurchase(walk, { kind: 'refill' })),
     };
   }
   const parsed = parseStygianWellGenerationKey(event.generationKey);
   if (parsed === undefined) return { roll: {}, featureRolls: state.featureRolls };
-  const position = rollPosition(
-    rankedReferences(room),
-    'stygianWell',
-    parsed.rollKey,
-    walk.rollKey,
-  );
-  const refused =
-    position !== 'current'
-      ? position
-      : !stygianWellOfferedSlots(walk).includes(parsed.slotKey)
-        ? ('slotNotOffered' as const)
-        : undefined;
+  // Off the stock, the roll's position against the one on show says why.
+  const position = onShow
+    ? undefined
+    : rollPosition(rankedReferences(room), 'stygianWell', parsed.rollKey, walk.rollKey);
+  const refused = position === 'current' ? ('slotNotOffered' as const) : position;
   const first = walk.purchaseCount === 0;
   const restocked =
     first && state.branch?.state.traitHistory.equippedTraits.RestockBoon !== undefined;
-  const view = wellOccurrenceView(room);
-  const rollItemKeys = STYGIAN_WELL_SLOT_KEYS.flatMap((slotKey) => {
-    const itemKey = stygianWellGenerationItemKey(
-      view,
-      stygianWellGenerationKey(walk.rollKey, slotKey),
-    );
-    return itemKey === null || itemKey === undefined || walk.blanked.includes(slotKey)
-      ? []
-      : [itemKey];
-  });
+  const rollItemKeys = stock.flatMap(({ itemKey }) => (itemKey === null ? [] : [itemKey]));
   return {
     roll: {
       ...(refused === undefined ? {} : { refused }),
@@ -484,9 +508,14 @@ export function purgingPoolSale(
     );
     return { findings: Object.freeze([...findings.values()]), featureRolls };
   };
-  const position = rollPosition(rankedReferences(room), 'purgingPool', rollKey, walk.rollKey);
-  if (position !== 'current') return refuse(position);
-  if (!purgingPoolOfferedSlots(walk).includes(sale.slotKey)) return refuse('slotNotOffered');
+  const onShow = purgingPoolStock(walk).some(
+    (slot) => slot.slotKey === sale.slotKey && slot.rollKey === rollKey,
+  );
+  if (!onShow) {
+    // Off the stock, the list's position against the one on show says why.
+    const position = rollPosition(rankedReferences(room), 'purgingPool', rollKey, walk.rollKey);
+    return refuse(position === 'current' ? 'slotNotOffered' : position);
+  }
   const traitKey = purgingPoolRollTraitKey(
     { purgingPool: room.purgingPool, roomActions: { order: rankedReferences(room) } },
     rollKey,
@@ -549,26 +578,7 @@ export function stygianWellInteractions(
     const room = authoredRoom(context, roomKey);
     if (room?.stygianWell === undefined || !state.stygianWellAssessments.has(roomKey)) continue;
     const walk = stygianWellWalk(state, roomKey);
-    const view = wellOccurrenceView(room);
-    const refillSlot = stygianWellLiveRefillSlot(walk);
-    const offers: StygianWellInteraction['offers'][number][] = stygianWellOfferedSlots(walk).map(
-      (slotKey) => {
-        const generationKey = stygianWellGenerationKey(walk.rollKey, slotKey);
-        return Object.freeze({
-          generationKey,
-          slotKey,
-          itemKey: stygianWellGenerationItemKey(view, generationKey) ?? null,
-        });
-      },
-    );
-    if (refillSlot !== undefined)
-      offers.push(
-        Object.freeze({
-          generationKey: 'travelDealRefill' as StygianWellGenerationKey,
-          slotKey: refillSlot,
-          itemKey: room.stygianWell.travelDealRefillKey ?? null,
-        }),
-      );
+    const stock = stygianWellStockWithItems(room, walk);
     const candidates = stygianWellRestockCandidates(
       context.catalog,
       room.origin.routeKey,
@@ -580,8 +590,13 @@ export function stygianWellInteractions(
       Object.freeze({
         historySequence: end.historySequence,
         rollKey: walk.rollKey,
-        offers: Object.freeze(offers),
-        reroll: rerollOption(context, end.branch, walk.rerollCount, stygianWellSomethingLeft(walk)),
+        stock,
+        reroll: rerollOption(
+          context,
+          end.branch,
+          walk.rerollCount,
+          stock.some(({ offer }) => offer !== null),
+        ),
         pendingRoll: Object.freeze({
           offeredSlotKeys: stygianWellRestockedSlots(walk),
           candidateItemKeysBySlot: candidates,
@@ -602,7 +617,7 @@ export function purgingPoolInteractions(
     const room = authoredRoom(context, roomKey);
     if (room?.purgingPool === undefined || !state.purgingPoolAssessments.has(roomKey)) continue;
     const walk = purgingPoolWalk(state, roomKey, room)!;
-    const view = { purgingPool: room.purgingPool, roomActions: { order: rankedReferences(room) } };
+    const stock = purgingPoolStockWithTraits(room, walk);
     const pending = assessPurgingPoolList(
       context.catalog,
       {},
@@ -613,24 +628,12 @@ export function purgingPoolInteractions(
       Object.freeze({
         historySequence: end.historySequence,
         rollKey: walk.rollKey,
-        offers: Object.freeze(
-          purgingPoolOfferedSlots(walk).map((slotKey: PurgingPoolSlotKey) =>
-            Object.freeze({
-              slotKey,
-              traitKey: purgingPoolRollTraitKey(view, walk.rollKey, slotKey) ?? null,
-              sale: Object.freeze({
-                kind: 'sellPurgingPoolTrait' as const,
-                slotKey,
-                ...(walk.rollKey === INITIAL_ROLL_KEY ? {} : { rollKey: walk.rollKey }),
-              }),
-            }),
-          ),
-        ),
+        stock,
         reroll: rerollOption(
           context,
           end.branch,
           walk.rerollCount,
-          purgingPoolOfferedSlots(walk).length > 0,
+          stock.some(({ offer }) => offer !== null),
         ),
         pendingRoll: Object.freeze({
           offeredSlotKeys: purgingPoolRerollSlots({}, pending.eligibleTraitKeys.length),

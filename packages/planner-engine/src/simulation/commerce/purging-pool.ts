@@ -34,12 +34,17 @@ export interface PurgingPoolInteraction {
   readonly historySequence: number;
   /** The list on show there: `initial` or a Pool reroll's id. */
   readonly rollKey: string;
-  /** Each slot that can be sold there, with the exact sale action to insert. */
-  readonly offers: readonly {
+  /**
+   * The stock on show there, one entry per slot: a trait of the list on show
+   * with the exact sale action to insert, or none once sold or unshown.
+   */
+  readonly stock: readonly {
     readonly slotKey: PurgingPoolSlotKey;
-    /** Null while the slot is unpinned. */
-    readonly traitKey: string | null;
-    readonly sale: Extract<RoomActionReference, { readonly kind: 'sellPurgingPoolTrait' }>;
+    readonly offer: {
+      /** Null while the slot is unpinned. */
+      readonly traitKey: string | null;
+      readonly sale: Extract<RoomActionReference, { readonly kind: 'sellPurgingPoolTrait' }>;
+    } | null;
   }[];
   readonly reroll: FeatureRerollOption;
   /** The list a reroll appended there would draw from the current traits. */
