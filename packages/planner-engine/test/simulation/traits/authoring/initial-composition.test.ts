@@ -23,6 +23,7 @@ import {
 import { traitOfferGenerationInput } from '../../../../src/simulation/traits/authoring/assessment';
 import { createTestArcanaFearState } from '../../../support/arcana-fear';
 import { traitFrontierState } from '../../../support/simulation-state';
+import { trialDuoHistory } from '../../../support/trial-duo';
 
 function history(entries: readonly [string, string, string][]): TraitHistoryState {
   return foldTraitHistoryEvents(
@@ -85,55 +86,10 @@ function apolloPool(keys: readonly string[], priority: readonly string[] = []) {
 
 describe('native initial offer construction', () => {
   it('reaches the Trial Duo rescue through valid acquired screens', () => {
-    // Static authored choices reproduce the source witness; no generation helper
-    // chooses the test's inputs and no equipped state is patched into place.
-    const acquisitions = [
-      ['Zeus', ['ZeusSpecialBoon', 'Epic'], 'ZeusWeaponBoon', 'ZeusCastBoon'],
-      ['Apollo', 'ApolloWeaponBoon', 'ApolloCastBoon', 'ApolloManaBoon'],
-      ['Apollo', 'ApolloCastBoon', 'PerfectDamageBonusBoon', 'ApolloRetaliateBoon'],
-      ['Apollo', 'ApolloSprintBoon', 'PerfectDamageBonusBoon', 'ApolloRetaliateBoon'],
-      ['Apollo', 'ApolloManaBoon', 'PerfectDamageBonusBoon', 'ApolloRetaliateBoon'],
-      ['Apollo', 'ApolloRetaliateBoon', 'PerfectDamageBonusBoon', 'BlindChanceBoon'],
-      ['Apollo', 'BlindChanceBoon', 'PerfectDamageBonusBoon', 'ApolloBlindBoon'],
-      ['Apollo', 'ApolloBlindBoon', 'PerfectDamageBonusBoon', 'ApolloExCastBoon'],
-      ['Apollo', 'ApolloExCastBoon', 'PerfectDamageBonusBoon', 'ApolloCastAreaBoon'],
-      ['Apollo', 'ApolloCastAreaBoon', 'PerfectDamageBonusBoon', 'DoubleStrikeChanceBoon'],
-      ['Apollo', 'DoubleStrikeChanceBoon', 'PerfectDamageBonusBoon', 'ElementalRallyBoon'],
-      ['Apollo', 'ElementalRallyBoon', 'PerfectDamageBonusBoon', ['DoubleExManaBoon', 'Legendary']],
-      [
-        'Apollo',
-        ['DoubleExManaBoon', 'Legendary'],
-        'PerfectDamageBonusBoon',
-        ['ApolloSpecialBoon', 'Heroic'],
-      ],
-    ] as const;
+    // A Trial god's spawn build blocks Duo (build audit, Room rewards and Trial gods).
+    const spawn = { devotionNoDuo: true, blockRarities: ['Duo'] } as const;
     const owner = { kind: 'project' } as const;
-    let before = createTraitHistoryState();
-    for (const [sequence, [giverKey, ...choices]] of acquisitions.entries()) {
-      const value: AuthoredTraitOfferTraits = {
-        kind: 'traits',
-        giverKey,
-        options: choices.map((choice) =>
-          typeof choice === 'string'
-            ? { traitKey: choice, rarity: 'Common' as const }
-            : { traitKey: choice[0], rarity: choice[1] },
-        ) as unknown as AuthoredTraitOfferTraits['options'],
-        selectedOptionKey: 'option1',
-      };
-      const reached = evaluateReachedTraitOffer(
-        catalog,
-        owner,
-        'source',
-        value,
-        traitFrontierState(before),
-        {},
-        sequence,
-      );
-      expect(reached.generation?.legal, `acquisition ${sequence + 1}`).toBe(true);
-      const acquired = recordReachedTraitOffer(catalog, reached, sequence, 'roomRewardPickup');
-      expect(acquired.event, `acquisition ${sequence + 1}`).toBeDefined();
-      before = acquired.history;
-    }
+    const before = trialDuoHistory();
     expect(before.events).toHaveLength(13);
     expect(before.elementCounts).toMatchObject({ Fire: 7, Air: 5 });
     const value = offer([
@@ -148,7 +104,7 @@ describe('native initial offer construction', () => {
       'source',
       trial,
       traitFrontierState(before, { arcanaFear: createTestArcanaFearState() }),
-      { devotionNoDuo: true },
+      spawn,
       13,
     );
     expect(reached.generation?.legal).toBe(true);
@@ -162,7 +118,7 @@ describe('native initial offer construction', () => {
         'source',
         short,
         traitFrontierState(before, { arcanaFear: createTestArcanaFearState() }),
-        { devotionNoDuo: true },
+        spawn,
         13,
       ).generation?.legal,
     ).toBe(false);
@@ -176,7 +132,7 @@ describe('native initial offer construction', () => {
         'source',
         trial,
         traitFrontierState(before, { arcanaFear: denial }),
-        { devotionNoDuo: true },
+        spawn,
         13,
       ).generation?.legal,
     ).toBe(false);
@@ -187,10 +143,25 @@ describe('native initial offer construction', () => {
         'source',
         short,
         traitFrontierState(before, { arcanaFear: denial }),
-        { devotionNoDuo: true },
+        spawn,
         13,
       ).generation?.legal,
     ).toBe(true);
+    // A rebuild passes no BlockRarities: the exempt Duo rolls at its own chance,
+    // with Denial too, and no longer needs the rescue to fill the screen.
+    const rebuilt = { devotionNoDuo: true } as const;
+    for (const arcanaFear of [createTestArcanaFearState(), denial])
+      expect(
+        evaluateReachedTraitOffer(
+          catalog,
+          owner,
+          'source',
+          trial,
+          traitFrontierState(before, { arcanaFear }),
+          rebuilt,
+          13,
+        ).generation?.legal,
+      ).toBe(true);
 
     const hera: AuthoredTraitOfferTraits = {
       kind: 'traits',
@@ -614,6 +585,7 @@ describe('why the game cannot show a screen', () => {
       rarityCause(twoDuoScreen, twoDuos, {
         ...rarityFacts({ Rare: 0.1, Duo: 0.12 }),
         devotionNoDuo: true,
+        blockRarities: ['Duo'],
         finalRarityRescueDisabled: true,
       }),
     ).toEqual([['GoodStuffBoon', 'devotion', undefined]]);

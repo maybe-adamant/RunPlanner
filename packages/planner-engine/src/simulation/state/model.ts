@@ -88,6 +88,8 @@ export interface PendingTraitOfferContext {
 export interface PendingTraitOfferRecord {
   readonly context: PendingTraitOfferContext;
   readonly build: import('../traits/offer-build').TraitOfferBuildKind;
+  /** Present only while the spawn build is in force. */
+  readonly spawnArguments?: import('../traits/offer-build').TraitOfferSpawnArguments;
   readonly marks?: import('../traits/offer-build').TraitOfferMarks;
 }
 

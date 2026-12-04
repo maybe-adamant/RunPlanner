@@ -123,7 +123,8 @@ interface InitialOfferPools {
   /** No priority traits: a first screen showing every fresh trait refuses its reroll. */
   readonly blocksRerollWhenExhausted: boolean;
   readonly forcedCommon: boolean;
-  readonly devotionNoDuo: boolean;
+  /** Rarities `BlockRarities` zeroes; only a Trial's spawn build passes it. */
+  readonly blockRarities: readonly TraitRarity[];
 }
 
 /**
@@ -226,7 +227,7 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
       rarityFree: true,
       blocksRerollWhenExhausted: true,
       forcedCommon: false,
-      devotionNoDuo: false,
+      blockRarities: [],
     };
   const fresh = eligible.filter((key) => {
     const slot = catalog.traits.byKey[key]!.equipmentSlot;
@@ -256,7 +257,7 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
   const chances: Partial<Record<TraitRarity, number>> = forceCommon
     ? {}
     : { ...deriveBoonRarityValues(facts) };
-  if (offerSource.devotionNoDuo === true) chances.Duo = 0;
+  for (const rarity of offerSource.blockRarities ?? []) chances[rarity] = 0;
   return {
     rarityOrder: facts.rollOrder,
     chances,
@@ -286,7 +287,7 @@ function preparePools(input: InitialOfferInput): InitialOfferPools | undefined {
     rarityFree: false,
     blocksRerollWhenExhausted: giver.priorityTraitKeys.length === 0,
     forcedCommon: forceCommon,
-    devotionNoDuo: offerSource.devotionNoDuo === true,
+    blockRarities: offerSource.blockRarities ?? [],
   };
 }
 
@@ -680,7 +681,7 @@ function explainScreenFailure(
 /** Why a rarity with no positive chance is unavailable. */
 function zeroChanceCause(pools: InitialOfferPools, rarity: TraitRarity): TraitOfferRarityCause {
   if (pools.forcedCommon) return 'forcedCommon';
-  return rarity === 'Duo' && pools.devotionNoDuo ? 'devotion' : 'noChance';
+  return pools.blockRarities.includes(rarity) ? 'devotion' : 'noChance';
 }
 
 function poolKeys(pools: InitialOfferPools): readonly string[] {

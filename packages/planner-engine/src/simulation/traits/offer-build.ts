@@ -61,6 +61,11 @@ export interface OfferSourceFacts {
 /** Which build of a loot is in force when its screen opens (build audit, Build kinds and triggers). */
 export type TraitOfferBuildKind = 'spawn' | 'closeRebuild' | 'openRebuild';
 
+/** What a producer passes to its loot's spawn build alone (build audit, Per-source build paths). */
+export interface TraitOfferSpawnArguments {
+  readonly blockRarities?: readonly TraitRarity[];
+}
+
 /** Flags a loot keeps across its later builds (build audit, Pickup marks). */
 export interface TraitOfferMarks {
   /** `IgnoreRoomRarityBonus`, set on a countdown or flush delivery after its spawn build. */
@@ -70,6 +75,8 @@ export interface TraitOfferMarks {
 /** The build a screen opens on and what that build read from its own loot. */
 export interface TraitOfferBuildInForce {
   readonly kind: TraitOfferBuildKind;
+  /** The spawn build's `BlockRarities`; no rebuild passes it. */
+  readonly blockRarities?: readonly TraitRarity[];
   readonly ignoresRoomRarity?: true;
 }
 
@@ -105,6 +112,7 @@ export function traitOfferBuildSource(
   const freshRarityOverride = source.freshRarityOverride ?? firstRun?.rarity;
   return Object.freeze({
     ...(devotionNoDuo ? { devotionNoDuo: true } : {}),
+    ...(inForce?.blockRarities === undefined ? {} : { blockRarities: inForce.blockRarities }),
     ...(room !== undefined && reads('blockGiftBoons') && room.blockGiftBoons
       ? { blockGiftBoons: true }
       : {}),

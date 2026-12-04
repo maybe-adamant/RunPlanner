@@ -83,6 +83,15 @@ describe('the trait offer build rule', () => {
       expect(ignored).toEqual({ boonRarityItemOverride: { Epic: 1 } });
   });
 
+  it("blocks the rarities its build in force passes, beside the room's Devotion", () => {
+    expect(
+      traitOfferBuildSource(undefined, true, { kind: 'spawn', blockRarities: ['Duo'] }),
+    ).toEqual({ devotionNoDuo: true, blockRarities: ['Duo'] });
+    expect(traitOfferBuildSource(undefined, true, { kind: 'closeRebuild' })).toEqual({
+      devotionNoDuo: true,
+    });
+  });
+
   it('applies the Devotion argument whatever the room', () => {
     expect(traitOfferBuildSource(undefined, true)).toEqual({ devotionNoDuo: true });
     expect(traitOfferBuildSource({ source: { roomFactsRead: [] } }, true)).toEqual({

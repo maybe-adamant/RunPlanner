@@ -22,6 +22,8 @@ export type { TraitFindingCode } from '../model';
  */
 export interface TraitOfferSourceContext {
   readonly devotionNoDuo?: boolean;
+  /** `BlockRarities`: rarities this build writes as present zero chances. */
+  readonly blockRarities?: readonly TraitRarity[];
   readonly blockGiftBoons?: boolean;
   /** Source-resolved appearance rarity that may exceed the ordinary fresh-offer domain. */
   readonly freshRarityOverride?: TraitRarity;

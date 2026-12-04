@@ -15,6 +15,7 @@ import {
   createShopOfferAddress,
   createSteadyGrowthOutcomeAddress,
   createTraitOfferAddress,
+  hermesShrineDeliveryEntryKey,
   roomActionKey,
   semanticAddressKey,
   type TraitOfferAddress,
@@ -36,7 +37,10 @@ import {
   type AuthoredTraitOffer,
 } from '../../src/authored-project/traits/state';
 import type { ProjectDocument } from '../../src/authored-project/model';
-import { settleEncounterTraitOffer } from '../../src/simulation/rewards/trait-settlement/coordinator';
+import {
+  applyTraitOfferForAcquisition,
+  settleEncounterTraitOffer,
+} from '../../src/simulation/rewards/trait-settlement/coordinator';
 import type { RewardBranch } from '../../src/simulation/rewards';
 import { ordinaryRoutePosition } from '../support/route-position';
 import {
@@ -57,6 +61,7 @@ import { createUnresolvedAcquisitionRewardState } from '../../src/authored-proje
 import { createKeepsakeState } from '../../src/simulation/keepsakes/state';
 import {
   advanceRoomsPerUpgradeProgress,
+  resolveTraitOfferSource,
   settleSteadyGrowthThreshold,
   traitOfferContextIdentity,
 } from '../../src/simulation/traits';
@@ -71,6 +76,16 @@ import { applyEncounterEndEffectsTransition } from '../../src/simulation/rewards
 import { applyEncounterStartedTransition } from '../../src/simulation/rewards/biome/lifecycle-transitions/encounter-started';
 import { applyEncounterSettlementTransition } from '../../src/simulation/rewards/biome/encounter-acquisition/encounter-settlement';
 import { materializeAuthoredRoom } from '../../src/simulation/materialization/rooms/assemble';
+import {
+  applyTraitOfferTransition,
+  invalidatedTraitOffers,
+  spawnDueHermesDeliveries,
+  spawnIncomingRewardAtEncounterCompletion,
+  spawnIncomingRewardAtEntry,
+  spawnWheelRewardAtEncounterCompletion,
+} from '../../src/simulation/rewards/biome/offer-lifecycle/spawned-trait-offers';
+import { createTestArcanaFearState } from '../support/arcana-fear';
+import { trialDuoHistory, trialDuoScreen } from '../support/trial-duo';
 import type { HistoryEvent } from '../../src/simulation/history';
 import type { CanonicalAuthoredRoom } from '../../src/simulation/materialization';
 
@@ -95,8 +110,11 @@ function withMaturingCurse(
   blessingKey: 'ChaosRarityBlessing' | 'ChaosElementalBlessing',
   remaining: number,
   sequence: number,
+  /** The longest encounter-counted curse, Barren, lasts six encounters. */
+  curseKey: 'ChaosNoMoneyCurse' | 'ChaosMetaUpgradeCurse' = 'ChaosNoMoneyCurse',
 ): TraitHistoryState {
-  const curse = catalog.chaos.curses.byKey.ChaosNoMoneyCurse!;
+  const curse = catalog.chaos.curses.byKey[curseKey]!;
+  const rarity = curse.semanticTag === 'Barren' ? 'Heroic' : 'Common';
   const blessing = catalog.chaos.blessings.byKey[blessingKey]!;
   const requirementCount = Math.max(curse.duration.minimum, remaining);
   if (requirementCount > curse.duration.maximum) throw new Error('curse cannot last that long');
@@ -111,9 +129,9 @@ function withMaturingCurse(
     selectedOptionKey: 'option1',
     selectedCurseValues: Object.fromEntries(curse.operands.map((o) => [o.key, o.minimum])),
     blessingKey,
-    rarity: 'Common',
+    rarity,
     blessingValues: Object.fromEntries(
-      blessing.operands.map((o) => [o.key, o.byRarity?.Common?.minimum ?? o.minimum]),
+      blessing.operands.map((o) => [o.key, o.byRarity?.[rarity]?.minimum ?? o.minimum]),
     ),
   });
   let next = foldTraitHistoryEvents(catalog, [
@@ -236,12 +254,19 @@ function curseMaturingAt(
   phaseKey: string,
   blessingKey: 'ChaosRarityBlessing' | 'ChaosElementalBlessing' = 'ChaosRarityBlessing',
   fixture: BiomeFixture = fieldsFixture,
+  curseKey?: Parameters<typeof withMaturingCurse>[4],
 ) {
   const remaining = encounterEndOrdinal(occurrenceId, phaseKey, fixture);
   return (branch: RewardBranch) =>
     withHistory(
       branch,
-      withMaturingCurse(branch.state.traitHistory, blessingKey, remaining, lastSequence(branch)),
+      withMaturingCurse(
+        branch.state.traitHistory,
+        blessingKey,
+        remaining,
+        lastSequence(branch),
+        curseKey,
+      ),
     );
 }
 
@@ -303,7 +328,8 @@ describe('trait offers evaluate against the state their options were built from'
     expect(branch.state.traitHistory.equippedTraits.HermesWeaponBoon).toBeDefined();
   });
 
-  it('rebuilds the waiting cage boon when another upgrade screen in the room closes', () => {
+  it('rebuilds the waiting cage boon when the Hammer screen before it closes', () => {
+    // Build audit, Close-time spends: the Hammer closes through the shared loot path.
     const project = createGoldenFGHProject();
     const evaluation = evaluateH(project, curseMaturingAt(combat09, 'Cage02'));
     expect(rareChance(evaluation, hermesCage)).toEqual(matured);
@@ -344,6 +370,66 @@ describe('trait offers evaluate against the state their options were built from'
   });
 });
 
+describe('a three-cage Fields room', () => {
+  // Build audit, Fields cages and optionals: every cage loot spawns at entry, each
+  // screen closed in the room rebuilds the others and each cage fight's interval
+  // resets them. golden-h-combat05 holds a Hestia boon (cage3), an Apollo boon
+  // (cage2) and gold (cage1), fought Cage03, Cage02, Cage01. A curse matures at
+  // Cage03's end into Favor, or into Creation as the rarity-neutral baseline.
+  const combat05 = createOccurrenceId('golden-h-combat05');
+  const cageBoon = (slotKey: string) =>
+    createTraitOfferAddress(
+      createLocalRewardAddress(underworldH, combat05, 'cages', slotKey),
+      'source',
+    );
+  const hestia = cageBoon('cage3');
+  const apollo = cageBoon('cage2');
+  const maturing = (blessing: 'ChaosRarityBlessing' | 'ChaosElementalBlessing') =>
+    curseMaturingAt(combat05, 'Cage03', blessing, fieldsFixture, 'ChaosMetaUpgradeCurse');
+  const favor = maturing('ChaosRarityBlessing');
+  const creation = maturing('ChaosElementalBlessing');
+  /** Hestia's pickup moved after Cage02: Cage03, Cage02, Hestia, Apollo, Cage01, gold. */
+  const hestiaAfterCage02 = () =>
+    applyProjectCommand(createGoldenFGHProject(), catalog, {
+      kind: 'MoveRoomAction',
+      action: createRoomActionAddress(
+        underworldH,
+        combat05,
+        roomActionKey({ kind: 'interactLocalReward', groupKey: 'cages', slotKey: 'cage3' }),
+      ),
+      toIndex: 2,
+    });
+
+  it('keeps the first cage boon at its spawn and rebuilds the next at that close', () => {
+    // Native order: Cage03, Hestia, Cage02, Apollo.
+    const project = createGoldenFGHProject();
+    const baseline = evaluateH(project, creation);
+    const evaluation = evaluateH(project, favor);
+    expect(rareChance(evaluation, hestia)).toEqual(rareChance(baseline, hestia));
+    expect(rareChance(evaluation, apollo)[0]).toBeGreaterThan(rareChance(baseline, apollo)[0]!);
+  });
+
+  it('resets a cage boon still on its spawn build at a later cage fight’s interval', () => {
+    const project = withSeededSteadyGrowthTargets(hestiaAfterCage02(), [
+      combat05,
+      'HestiaManaBoon',
+    ]);
+    const interval = (seed: (branch: RewardBranch) => RewardBranch) => (branch: RewardBranch) =>
+      seed(withSteadyGrowthDueAt(branch, encounterEndOrdinal(combat05, 'Cage02')));
+    const baseline = evaluateH(project, interval(creation));
+    expect(rareChance(evaluateH(project, favor), hestia)).toEqual(
+      rareChance(evaluateH(project, creation), hestia),
+    );
+    expect(rareChance(evaluateH(project, interval(favor)), hestia)[0]).toBeGreaterThan(
+      rareChance(baseline, hestia)[0]!,
+    );
+    // Apollo opens on Hestia's close, after the interval, either way.
+    expect(rareChance(evaluateH(project, interval(favor)), apollo)[0]).toBeGreaterThan(
+      rareChance(baseline, apollo)[0]!,
+    );
+  });
+});
+
 /** A Steady Growth boon acquired before the biome, due as `ordinal` ends, with its targets. */
 const seededSteadyGrowthOffer = createTraitOfferAddress(
   createEncounterPhaseAddress(
@@ -358,14 +444,14 @@ const seededSteadyGrowthOffer = createTraitOfferAddress(
  * The seeded Steady Growth's targets at its landing rooms: combat09's second
  * cage and, six encounters later, the H Boss.
  */
-function withSeededSteadyGrowthTargets(project: ProjectDocument): ProjectDocument {
+function withSeededSteadyGrowthTargets(
+  project: ProjectDocument,
+  firstLanding: readonly [string, string] = [combat09, 'HestiaManaBoon'],
+): ProjectDocument {
   const boss = project.route.biomes
     .find((biome) => biome.biomeKey === 'H')!
     .topology!.occurrences.find((occurrence) => occurrence.gameName.startsWith('H_Boss'))!;
-  return [
-    [combat09, 'HestiaManaBoon'],
-    [boss.occurrenceId, 'HermesWeaponBoon'],
-  ].reduce(
+  return [firstLanding, [boss.occurrenceId, 'HermesWeaponBoon']].reduce(
     (current, [occurrenceId, targetTraitKey]) =>
       applyProjectCommand(current, catalog, {
         kind: 'ReplaceSteadyGrowthTarget',
@@ -1021,12 +1107,289 @@ describe('upgrade screens that settle without a trait event', () => {
         ?.remaining ?? 0) - 1,
     );
   });
+
+  it('rebuilds unforced, reading the blessing, when a close spends Ordinary’s last use', () => {
+    // Build audit, Chaos maturation: the last use is spent before the close's
+    // rebuild loop, so that rebuild already reads the matured blessing.
+    const branch = waitingSince(ordinaryPair('ChaosRarityBlessing', 1));
+    expect(resolveTraitOfferSource(catalog, branch.state, 'Apollo', {}).freshRarityOverride).toBe(
+      'Common',
+    );
+    const settled = settleEncounterTraitOffer(
+      catalog,
+      branch,
+      screenOwner,
+      Object.freeze({
+        kind: 'traits' as const,
+        giverKey: 'Apollo',
+        options: Object.freeze([
+          { traitKey: 'ApolloWeaponBoon', rarity: 'Common' },
+          { traitKey: 'ApolloSpecialBoon', rarity: 'Common' },
+          { traitKey: 'ApolloCastBoon', rarity: 'Common' },
+        ]),
+        selectedOptionKey: 'option1' as const,
+      }) as AuthoredTraitOffer,
+      2,
+      'encounterCompleted',
+      undefined,
+      'source',
+    );
+    expect(settled.findingEntries).toEqual([]);
+    expect(waitingRecord(settled.branch)?.build).toBe('closeRebuild');
+    const rebuilt = traitOfferGenerationState(
+      settled.branch.state,
+      createTraitOfferAddress(waiting.origin, 'source'),
+    );
+    expect(rebuilt.traitHistory.activeChaosCurses).toEqual([]);
+    expect(rebuilt.traitHistory.maturedChaosBlessings).toMatchObject([
+      { blessingKey: 'ChaosRarityBlessing' },
+    ]);
+    const source = resolveTraitOfferSource(catalog, rebuilt, 'Apollo', {});
+    expect(source.freshRarityOverride).toBeUndefined();
+    expect(source.boonRarityFacts?.contributions.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a ship room’s wheel loot and a lying delivery', () => {
+  // Build audit, Ship wheels: a countdown delivery spawned at the Intro's end lies
+  // through Combat1; whichever screen closes first rebuilds the other loot, and the
+  // delivery keeps the room-ignoring mark set after its spawn build.
+  const ship = createOccurrenceAddress(oBiome, oOccurrenceIds.combat01);
+  const shrine = createOccurrenceAddress(oBiome, oOccurrenceIds.combat07);
+  const entryKey = hermesShrineDeliveryEntryKey(shrine, 'initial:secondLeft');
+  const deliveryEntry = createAcquisitionEntryAddress(
+    createAcquisitionSiteAddress(ship, 'hermesShrineDelivery'),
+    entryKey,
+  );
+  const delivery = createTraitOfferAddress(deliveryEntry, 'hermes');
+  const wheelOffer = createRewardWheelOfferAddress(oBiome, ship.occurrenceId, 'wheel1', 'offer1');
+  const wheelBoon = createTraitOfferAddress(wheelOffer, 'source');
+  const room = {
+    kind: 'authored',
+    origin: ship,
+    occurrenceId: ship.occurrenceId,
+    gameName: 'O_Combat01',
+    acquisitionSites: {
+      hermesShrineDelivery: {
+        address: deliveryEntry.site,
+        entries: {
+          [entryKey]: {
+            offer: { rewardType: 'ShopHermesUpgrade' },
+            traitOffersByAcquisitionRole: { hermes: null },
+          },
+        },
+      },
+    },
+    rewardWheels: [
+      {
+        wheelKey: 'wheel1',
+        encounterPhaseKey: 'Combat1',
+        producerLifecycleKey: 'RoomReward',
+        offers: [
+          {
+            origin: wheelOffer,
+            offer: { rewardType: 'Boon', payload: { kind: 'BoonSource', source: 'ApolloUpgrade' } },
+            picked: true,
+            traitOffersByAcquisitionRole: { source: null },
+          },
+        ],
+      },
+    ],
+  } as unknown as CanonicalAuthoredRoom;
+  /** The delivery falls due at the Intro's end, then the wheel loot spawns after Combat1. */
+  function lying(cause: 'countdown' | 'rush' = 'countdown'): RewardBranchState {
+    const base = initializeTestRewardBranch() as RewardBranchState;
+    const due = Object.freeze({
+      ...base,
+      state: Object.freeze({
+        ...base.state,
+        pendingHermesShrineDeliveries: Object.freeze({
+          [entryKey]: Object.freeze({
+            entryKey,
+            source: shrine,
+            generationKey: 'initial:secondLeft' as const,
+            rewardType: 'ShopHermesUpgrade',
+            rushed: false,
+            remainingUses: 0,
+            due: Object.freeze({
+              host: ship,
+              encounterPhaseKey: 'Intro',
+              cause,
+              historySequence: 1,
+            }),
+          }),
+        }),
+      }),
+    });
+    const spawned = spawnDueHermesDeliveries(catalog, room, due, 1);
+    return spawnWheelRewardAtEncounterCompletion(catalog, room, 'Combat1', spawned, 2);
+  }
+  const close = (branch: RewardBranchState, owner: TraitOfferAddress, giverKey: string) => {
+    const keys =
+      giverKey === 'Hermes'
+        ? ['HermesWeaponBoon', 'HermesSpecialBoon', 'HermesCastDiscountBoon']
+        : ['ApolloWeaponBoon', 'ApolloSpecialBoon', 'ApolloCastBoon'];
+    const settled = settleEncounterTraitOffer(
+      catalog,
+      branch,
+      owner.owner,
+      Object.freeze({
+        kind: 'traits' as const,
+        giverKey,
+        options: Object.freeze(keys.map((traitKey) => ({ traitKey, rarity: 'Common' }))),
+        selectedOptionKey: 'option1' as const,
+      }) as unknown as AuthoredTraitOffer,
+      3,
+      'acquisitionEntry',
+      undefined,
+      owner.acquisitionRole,
+    );
+    expect(settled.screenCompleted).toBe(true);
+    return settled.branch.state;
+  };
+
+  it('spawns both on their spawn builds, the delivery marked after it', () => {
+    const state = lying().state;
+    expect(traitOfferBuildInForce(state, delivery)).toEqual({ kind: 'spawn' });
+    expect(traitOfferBuildInForce(state, wheelBoon)).toEqual({ kind: 'spawn' });
+  });
+
+  it('rebuilds the lying delivery, still marked, when the wheel screen closes first', () => {
+    expect(traitOfferBuildInForce(close(lying(), wheelBoon, 'Apollo'), delivery)).toEqual({
+      kind: 'closeRebuild',
+      ignoresRoomRarity: true,
+    });
+  });
+
+  it('never marks a rushed item, which reads its room at every build', () => {
+    // Build audit, Hermes Shrine deliveries: a rush sets no IgnoreRoomRarityBonus.
+    expect(traitOfferBuildInForce(close(lying('rush'), wheelBoon, 'Apollo'), delivery)).toEqual({
+      kind: 'closeRebuild',
+    });
+  });
+
+  it('rebuilds the wheel loot, unmarked, when the delivery screen closes first', () => {
+    expect(traitOfferBuildInForce(close(lying(), delivery, 'Hermes'), wheelBoon)).toEqual({
+      kind: 'closeRebuild',
+    });
+  });
+});
+
+describe('a Trial god’s spawn arguments', () => {
+  // Build audit, Room rewards and Trial gods: both gods spawn with BlockRarities
+  // Duo, which only their spawn build reads. The room takes Zeus; Apollo remains,
+  // holding the exempt ApolloSecondStageCastBoon, and Denial turns the rescue off.
+  const room = createOccurrenceAddress(underworldH, createOccurrenceId('freshness-trial'));
+  const reward = createIncomingRewardAddress(underworldH, room.occurrenceId);
+  const remainingGod = createTraitOfferAddress(reward, 'remainingGod');
+  const incoming = Object.freeze({
+    origin: reward,
+    kind: 'resolved',
+    producerKind: 'countedChoice',
+    producerLifecycleKey: 'RoomReward',
+    offer: Object.freeze({
+      rewardType: 'Devotion',
+      payload: Object.freeze({ kind: 'DevotionPair', gods: ['ApolloUpgrade', 'ZeusUpgrade'] }),
+    }),
+    takenPairRole: 'lootB',
+    traitOffersByAcquisitionRole: Object.freeze({
+      lootA: null,
+      lootB: null,
+      remainingGod: trialDuoScreen,
+    }),
+  });
+  const trialRoom = { incomingReward: incoming } as unknown as CanonicalAuthoredRoom;
+  const denial = (): RewardBranchState => {
+    const branch = withHistory(
+      initializeTestRewardBranch(),
+      trialDuoHistory(),
+    ) as RewardBranchState;
+    return Object.freeze({
+      ...branch,
+      state: Object.freeze({
+        ...branch.state,
+        arcanaFear: createTestArcanaFearState({ BanUnpickedBoonsShrineUpgrade: 1 }),
+      }),
+    });
+  };
+  /** The spurned god spawns at its encounter's end, before the end effects. */
+  const spurned = () =>
+    spawnIncomingRewardAtEncounterCompletion(catalog, trialRoom, [], denial(), 2);
+  const opened = (branch: RewardBranchState) =>
+    applyTraitOfferForAcquisition(
+      catalog,
+      branch,
+      incoming as never,
+      'remainingGod',
+      'afterCombat',
+      4,
+    ).findingEntries.map((entry) => entry.finding.code);
+
+  it('spawns both gods and the spurned god with BlockRarities Duo', () => {
+    const entered = spawnIncomingRewardAtEntry(catalog, trialRoom, denial(), 1);
+    for (const role of ['lootA', 'lootB'])
+      expect(traitOfferBuildInForce(entered.state, createTraitOfferAddress(reward, role))).toEqual({
+        kind: 'spawn',
+        blockRarities: ['Duo'],
+      });
+    expect(traitOfferBuildInForce(spurned().state, remainingGod)).toEqual({
+      kind: 'spawn',
+      blockRarities: ['Duo'],
+    });
+  });
+
+  it('keeps the exempt Duo off the spurned god opened on its spawn build', () => {
+    expect(opened(spurned())).toContain('traitOfferGenerationUnavailable');
+  });
+
+  it('drops the block once an interval at the Trial’s end resets the spurned god', () => {
+    const reset = applyTraitOfferTransition(
+      spurned(),
+      invalidatedTraitOffers(room, 'transcendentEmbryoInterval')!,
+    );
+    expect(traitOfferBuildInForce(reset.state, remainingGod)).toEqual({ kind: 'openRebuild' });
+    expect(opened(reset)).toEqual([]);
+  });
+
+  it('drops the block once a delivery screen closes first in the room', () => {
+    const delivery = createAcquisitionEntryAddress(
+      createAcquisitionSiteAddress(room, 'hermesShrineDelivery'),
+      'freshness-delivery',
+    );
+    const closed = settleEncounterTraitOffer(
+      catalog,
+      spurned(),
+      delivery,
+      Object.freeze({
+        kind: 'traits' as const,
+        giverKey: 'Hermes',
+        options: Object.freeze([
+          { traitKey: 'HermesWeaponBoon', rarity: 'Common' },
+          { traitKey: 'HermesSpecialBoon', rarity: 'Common' },
+          { traitKey: 'HermesCastDiscountBoon', rarity: 'Common' },
+        ]),
+        selectedOptionKey: 'option1' as const,
+      }) as unknown as AuthoredTraitOffer,
+      3,
+      'acquisitionEntry',
+      undefined,
+      'hermes',
+    );
+    expect(closed.screenCompleted).toBe(true);
+    expect(traitOfferBuildInForce(closed.branch.state, remainingGod)).toEqual({
+      kind: 'closeRebuild',
+    });
+    expect(opened(closed.branch)).toEqual([]);
+  });
 });
 
 /** An Ordinary curse acquired through its own Chaos screen. */
-function ordinaryPair(): TraitHistoryState {
+function ordinaryPair(
+  blessingKey: 'ChaosWeaponBlessing' | 'ChaosRarityBlessing' = 'ChaosWeaponBlessing',
+  remaining?: number,
+): TraitHistoryState {
   const curse = catalog.chaos.curses.byKey.ChaosCommonCurse!;
-  const blessing = catalog.chaos.blessings.byKey.ChaosWeaponBlessing!;
+  const blessing = catalog.chaos.blessings.byKey[blessingKey]!;
   const offer = normalizeAuthoredChaosTraitOffer(catalog, {
     kind: 'chaos',
     giverKey: 'Chaos',
@@ -1042,7 +1405,7 @@ function ordinaryPair(): TraitHistoryState {
       blessing.operands.map((o) => [o.key, o.byRarity?.Common?.minimum ?? o.minimum]),
     ),
   });
-  return foldTraitHistoryEvents(catalog, [
+  let history = foldTraitHistoryEvents(catalog, [
     Object.freeze({
       kind: 'chaosPair' as const,
       owner: createBiomeAddress('Underworld', 'G'),
@@ -1053,6 +1416,9 @@ function ordinaryPair(): TraitHistoryState {
       offer,
     }),
   ]);
+  for (let used = remaining ?? curse.duration.maximum; used < curse.duration.maximum; used += 1)
+    history = advanceChaosClock(catalog, history, 1, 'godBoonScreens');
+  return history;
 }
 
 describe('room rewards created before combat', () => {

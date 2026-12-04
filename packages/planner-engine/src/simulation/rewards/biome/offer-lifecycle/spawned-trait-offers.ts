@@ -37,7 +37,7 @@ import {
 import { consumeRoomRewardForfeit } from '../../../arcana-fear';
 import { consumeOlympianProviderMaterialized } from '../../../keepsakes/reward-effects';
 import type { SimulationState } from '../../../state/model';
-import type { TraitOfferMarks } from '../../../traits/offer-build';
+import type { TraitOfferMarks, TraitOfferSpawnArguments } from '../../../traits/offer-build';
 
 function withState(
   branch: RewardBranchState,
@@ -342,7 +342,29 @@ function spawnIncomingReward(
     .map((role) => role.key)
     .filter((role) => !settled.includes(role) && spawns(points.get(role)));
   const decided = settleRewardSpawn(catalog, branch, spawn, sequence, unsettled);
-  return withState(decided, spawnPickups(catalog, decided.state, [reward], unsettled));
+  return withState(
+    decided,
+    spawnPickups(
+      catalog,
+      decided.state,
+      [{ ...reward, spawnArguments: rewardSpawnArguments(catalog, reward.offer.rewardType) }],
+      unsettled,
+    ),
+  );
+}
+
+/**
+ * A Trial's gods spawn with `BlockRarities = { Duo = true }`, before combat and
+ * after it (EncounterLogic.lua:1686,1692; RewardLogic.lua:395-397).
+ */
+function rewardSpawnArguments(
+  catalog: Catalog,
+  rewardType: string,
+): TraitOfferSpawnArguments | undefined {
+  const blocked = catalog.traitOfferContexts.byKey.devotionNoDuo?.blockedRarity;
+  return rewardType !== 'Devotion' || blocked === undefined
+    ? undefined
+    : Object.freeze({ blockRarities: Object.freeze([blocked]) });
 }
 
 /**

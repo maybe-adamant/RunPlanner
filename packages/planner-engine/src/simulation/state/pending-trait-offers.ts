@@ -9,7 +9,11 @@ import {
   type TraitOfferOwnerAddress,
 } from '../../authored-project/addresses';
 import type { Catalog } from '../../catalog-schema';
-import type { TraitOfferBuildInForce, TraitOfferMarks } from '../traits/offer-build';
+import type {
+  TraitOfferBuildInForce,
+  TraitOfferMarks,
+  TraitOfferSpawnArguments,
+} from '../traits/offer-build';
 import type { PendingTraitOfferContext, PendingTraitOfferRecord, SimulationState } from './model';
 
 /**
@@ -118,6 +122,7 @@ export interface SpawnedTraitOffer {
   readonly offer: { readonly rewardType: string };
   readonly traitOffersByAcquisitionRole?: Readonly<Record<string, unknown>> | undefined;
   readonly levelResolutionsByAcquisitionRole?: Readonly<Record<string, unknown>> | undefined;
+  readonly spawnArguments?: TraitOfferSpawnArguments | undefined;
   /** Marks its producer sets right after the spawn build, which only later builds read. */
   readonly marks?: TraitOfferMarks | undefined;
 }
@@ -180,6 +185,7 @@ export function spawnPendingTraitOffers(
     const record = Object.freeze({
       context: contextOf(next),
       build: 'spawn' as const,
+      ...(loot.spawnArguments === undefined ? {} : { spawnArguments: loot.spawnArguments }),
       ...(loot.marks === undefined ? {} : { marks: loot.marks }),
     });
     next = withRoom(next, room, {
@@ -226,6 +232,19 @@ export function closePendingTraitOfferRoom(state: SimulationState, room: string)
   return state.pendingTraitOffers[room] === undefined ? state : withRoom(state, room, undefined);
 }
 
+/** A rebuild keeps the loot's marks and drops its spawn arguments. */
+function rebuiltRecord(
+  record: PendingTraitOfferRecord,
+  build: 'closeRebuild' | 'openRebuild',
+  context: PendingTraitOfferContext,
+): PendingTraitOfferRecord {
+  return Object.freeze({
+    context,
+    build,
+    ...(record.marks === undefined ? {} : { marks: record.marks }),
+  });
+}
+
 export function applyTraitOfferContextTransition(
   state: SimulationState,
   transition: TraitOfferContextTransition,
@@ -241,7 +260,7 @@ export function applyTraitOfferContextTransition(
         Object.fromEntries(
           Object.entries(records).map(([key, record]) => [
             key,
-            Object.freeze({ ...record, context, build: 'closeRebuild' as const }),
+            rebuiltRecord(record, 'closeRebuild', context),
           ]),
         ),
       );
@@ -255,7 +274,7 @@ export function applyTraitOfferContextTransition(
             key,
             record.build === 'openRebuild'
               ? record
-              : Object.freeze({ ...record, build: 'openRebuild' as const }),
+              : rebuiltRecord(record, 'openRebuild', record.context),
           ]),
         ),
       );
@@ -281,6 +300,9 @@ export function traitOfferBuildInForce(
   if (record === undefined) return undefined;
   return Object.freeze({
     kind: record.build,
+    ...(record.spawnArguments?.blockRarities === undefined
+      ? {}
+      : { blockRarities: record.spawnArguments.blockRarities }),
     ...(record.build !== 'spawn' && record.marks?.ignoresRoomRarity === true
       ? { ignoresRoomRarity: true as const }
       : {}),
