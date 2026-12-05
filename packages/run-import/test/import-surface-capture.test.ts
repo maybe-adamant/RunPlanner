@@ -717,7 +717,7 @@ describe('run import of the Surface capture', () => {
     expect(grouped(imported.report)).toEqual({
       // O_Combat01, O_Combat02 and O_Combat05 hold one play each: their wheel choices, rewards
       // and replacements follow one another, so the room search finds no other order.
-      assumption: { menace: 14, roomActionOrder: 2 },
+      assumption: { menace: 14 },
       // The record predates the previous-run history.
       notInRecord: { menace: 17, previousRuns: 1 },
     });
@@ -731,10 +731,8 @@ describe('run import of the Surface capture', () => {
       'assumption menace r11 encounterPhase@N-r2-d617151:Encounter -> ReplaceEncounterCustomization(N-r2-d617151 generated)',
       'assumption menace r13 encounterPhase@N-r2-d617113:Encounter -> ReplaceEncounterCustomization(N-r2-d617113 generated)',
       'assumption menace r13 encounterPhase@N-r2-d617113:Encounter -> ReplaceEncounterCustomization(N-r2-d617113 generated)',
-      'assumption roomActionOrder r19 occurrence@N-preboss:postboss',
       'assumption menace r21 encounterPhase@O-r21:Combat1 -> ReplaceEncounterCustomization(O-r21 generated)',
       'assumption menace r22 encounterPhase@O-r22:Combat1 -> ReplaceEncounterCustomization(O-r22 generated)',
-      'assumption roomActionOrder r24 occurrence@O-r24',
       'assumption menace r25 encounterPhase@O-r25:Combat1 -> ReplaceEncounterCustomization(O-r25 generated)',
       'assumption menace r25 encounterPhase@O-r25:Combat2 -> ReplaceEncounterCustomization(O-r25 generated)',
       'assumption menace r26 encounterPhase@O-r26:Encounter -> ReplaceEncounterCustomization(O-r26 generated)',

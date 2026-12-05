@@ -26,19 +26,17 @@ vi.mock('../../src/room-moves', async (original) =>
  * Each fixture's rooms and the bounds its buckets hold today: rooms the import
  * settles (exact or solved) only grow; rooms whose next entry save differs (at
  * most one, where the plan stops), and rooms no save checks, only shrink.
- * Tighten a bound when a change moves it. A Well's purchases and rerolls are
- * the room search's moves, so a room whose unstamped Well purchase or fountain
- * use could fall in either order is guessed by its action order.
+ * Tighten a bound when a change moves it.
  */
 const BASELINE = {
-  surface: { rooms: 29, settled: 15, mismatch: 0, unchecked: 2 },
+  surface: { rooms: 29, settled: 17, mismatch: 0, unchecked: 2 },
   // An Underworld victory, a death, an abandoned run and a victory with Chaos and a Nemesis bet.
-  'underworld-933': { rooms: 41, settled: 30, mismatch: 0, unchecked: 1 },
-  'underworld-930': { rooms: 41, settled: 27, mismatch: 0, unchecked: 1 },
-  'underworld-933-abandoned': { rooms: 41, settled: 29, mismatch: 0, unchecked: 1 },
-  'underworld-1049': { rooms: 41, settled: 28, mismatch: 0, unchecked: 1 },
+  'underworld-933': { rooms: 41, settled: 36, mismatch: 0, unchecked: 1 },
+  'underworld-930': { rooms: 41, settled: 30, mismatch: 0, unchecked: 1 },
+  'underworld-933-abandoned': { rooms: 41, settled: 34, mismatch: 0, unchecked: 1 },
+  'underworld-1049': { rooms: 41, settled: 31, mismatch: 0, unchecked: 1 },
   // A cleared Dream run (Q, P, O, H).
-  dream: { rooms: 40, settled: 24, mismatch: 0, unchecked: 1 },
+  dream: { rooms: 40, settled: 29, mismatch: 0, unchecked: 1 },
   // A fresh profile's first attempt.
   fresh: { rooms: 13, settled: 10, mismatch: 0, unchecked: 1 },
   // A fresh profile's attempt into Oceanus, its Shops untouched.

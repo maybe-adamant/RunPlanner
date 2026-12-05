@@ -13,7 +13,7 @@ import {
 } from '@run-planner/engine/authored-project';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { projectFromRunRecord, RunImportWalk } from '../src/import';
-import { searchRoomMoves } from '../src/room-moves';
+import { chooseRoomSequence, roomSearchEntries, searchRoomMoves } from '../src/room-moves';
 import type { RunRecord } from '../src/run-record';
 import { fixture, occurrence, throughRoom, withoutShrinePlay } from './support/run-import';
 
@@ -69,9 +69,10 @@ describe('the room search over a real room', () => {
     project = projectFromRunRecord(catalog, record).project;
   });
 
-  it('drops a state another order of the same moves reached', () => {
+  it('drops a state another order of the same moves reached, guessing no order', () => {
     // H_PostBoss01 (room 32) before its fountain and rack uses and its Well purchase: without
-    // stamps to order them, the orders reach one state, and the later ones are dropped.
+    // stamps to order them, the orders reach one state, and the later ones are dropped. They
+    // permute independent actions to one outcome, so no order is guessed.
     const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
@@ -79,8 +80,17 @@ describe('the room search over a real room', () => {
     ]);
     const search = searchRoomMoves(walkOn(record, entered, 32).context, 32, { stampOrder: false });
     expect(search.repeated).toBeGreaterThan(0);
-    expect(search.reordered.size).toBeGreaterThan(0);
+    expect(search.reordered.size).toBe(0);
     expect(search.leaves.some((leaf) => leaf.accepted && leaf.counted)).toBe(true);
+    const room = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'H'),
+      createOccurrenceId(postbossOf(project)),
+    );
+    expect(
+      roomSearchEntries(room, search, chooseRoomSequence(search.leaves)).filter(
+        (entry) => entry.area === 'roomActionOrder',
+      ),
+    ).toEqual([]);
   });
 
   it('judges each order of the same moves when repeated states are kept', () => {

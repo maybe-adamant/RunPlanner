@@ -178,7 +178,19 @@ describe('what a room search reports', () => {
     ]);
   });
 
-  it('reports a capped search, and an order another path reached the same state in', () => {
+  it('reports another play on the same sides the save cannot tell apart as an assumption', () => {
+    const choice = chooseRoomSequence([
+      leaf({ label: 'a', nodes: ['state'] }),
+      leaf({ label: 'b', nodes: ['state'] }),
+    ]);
+    expect(choice?.otherPlays.map((other) => other.visible)).toEqual(['b']);
+    // An order reaching the chosen state's outcome is no guess; the other play is.
+    expect(roomSearchEntries(room, quiet, choice)).toEqual([
+      { area: 'roomActionOrder', reason: 'assumption', address: room },
+    ]);
+  });
+
+  it('reports a capped search, and an order another path reached the same state in with another outcome', () => {
     const choice = chooseRoomSequence([leaf({ label: 'a', nodes: ['state'] })]);
     expect(
       roomSearchEntries(room, { capped: true, reordered: new Set(['state']) }, choice),

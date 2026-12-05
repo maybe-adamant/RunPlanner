@@ -239,7 +239,6 @@ describe('run import of Nemesis random events', () => {
     ]);
     expect(entryLines(probed.report).filter((line) => line.includes(' r29 '))).toEqual([
       'assumption npc r29 nemesisRandomEvent@H-r29 -> ReplaceNemesisRandomEventInteraction(H-r29 freeItem)',
-      'assumption roomActionOrder r29 occurrence@H-r29',
     ]);
   });
 

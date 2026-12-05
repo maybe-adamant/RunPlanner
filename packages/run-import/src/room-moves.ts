@@ -1787,7 +1787,7 @@ export interface RoomMoves {
   readonly capped: boolean;
   /** Nodes dropped because an earlier sequence reached their state. */
   readonly repeated: number;
-  /** States sequences reached in more than one action order. */
+  /** States sequences reached in more than one action order, leaving another outcome. */
   readonly reordered: ReadonlySet<string>;
   /** Untaken doors whose cages another sequence put in other slots, by the state it reached. */
   readonly reslotted: ReadonlyMap<string, ReadonlySet<string>>;
@@ -1816,11 +1816,14 @@ export function searchRoomMoves(
   const facts = presses === undefined ? recorded : { ...recorded, presses };
   const leaves: RoomLeaf[] = [];
   /**
-   * Each state reached, with the room's action order and the untaken doors' cage
-   * slots the first path reached it in.
+   * Each state reached, with the room's action order, the untaken doors' cage
+   * slots and the outcome the first path reached it in.
    */
-  const seen = new Map<string, { readonly order: string; readonly slots: CageSlots }>();
-  /** States another path reached in another action order. */
+  const seen = new Map<
+    string,
+    { readonly order: string; readonly slots: CageSlots; readonly outcome: string }
+  >();
+  /** States another path reached in another action order with another outcome. */
   const reordered = new Set<string>();
   const reslotted = new Map<string, Set<string>>();
   let nodes = 0;
@@ -2173,8 +2176,10 @@ export function searchRoomMoves(
     const order = actionOrder(context, facts);
     const first = seen.get(key);
     const slots = cageSlots(path.steps);
+    const outcome = orderOutcome(context, facts);
     if (first !== undefined) {
-      if (first.order !== order) reordered.add(key);
+      // Orders reaching one outcome permute independent actions: no order is guessed.
+      if (first.order !== order && first.outcome !== outcome) reordered.add(key);
       for (const [door, slotted] of slots)
         if (first.slots.get(door) !== slotted)
           reslotted.set(key, (reslotted.get(key) ?? new Set()).add(door));
@@ -2182,7 +2187,7 @@ export function searchRoomMoves(
         repeated += 1;
         return;
       }
-    } else seen.set(key, { order, slots });
+    } else seen.set(key, { order, slots, outcome });
     path = { ...path, nodes: [...path.nodes, key] };
     nodes += 1;
     if (!inRoom(issue()) && (live?.blocked === undefined || nextEntered(context, facts))) {
@@ -2670,6 +2675,20 @@ function actionOrder(context: RunImportContext, facts: RoomFacts): string {
 }
 
 /**
+ * What another order of a node's actions could change: the exit state the room
+ * leaves and the plan's findings.
+ */
+function orderOutcome(context: RunImportContext, facts: RoomFacts): string {
+  return JSON.stringify([
+    stateFingerprint(context, facts, 'beforeRoomExit') ?? null,
+    context
+      .assembly()
+      .evaluation.findings.map((finding) => `${finding.code} ${semanticAddressKey(finding.origin)}`)
+      .sort(),
+  ]);
+}
+
+/**
  * The state a node stands in: the room's authored record with its actions in
  * no order, the walk's issue and frontier, the record facts the path spent and
  * its World Shop Travel Deal refill's decision with the domain the first
@@ -2903,7 +2922,7 @@ export function roomSearchEntries(
     });
   }
   // Another play on the same sides, or a state the chosen sequence passed that
-  // another order of the same moves also reached.
+  // another order of the same moves also reached, leaving another outcome.
   const samePicks = otherPlays.filter((leaf) =>
     Object.entries(leaf.picks).every(([wheelKey, picked]) => picked === chosen.picks[wheelKey]),
   );
