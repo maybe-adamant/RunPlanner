@@ -233,17 +233,21 @@ describe('run import of the Underworld victory', () => {
 
   it('reports every value the record did not answer exactly', () => {
     expect(grouped(imported.report)).toEqual({
-      // The stamps and the one play their chains allow fix all but four rooms' action order.
-      assumption: { fields: 2, roomActionOrder: 4, traitOffer: 1 },
+      // The stamps and the one play their chains allow fix all but seven rooms' action order.
+      assumption: { fields: 2, roomActionOrder: 7, traitOffer: 1 },
       // The Spell screen's unpicked options are never saved.
       notInRecord: { pathOfStars: 1 },
     });
     expect(entryLines(imported.report)).toEqual([
       'assumption roomActionOrder r8 occurrence@F-r8',
+      // Where each Postboss's unstamped Well purchase or fountain use fell is not saved.
+      'assumption roomActionOrder r13 occurrence@F-r11:postboss',
       'assumption roomActionOrder r17 occurrence@G-r17',
+      'assumption roomActionOrder r24 occurrence@G-r22:postboss',
       'assumption fields r26 localReward@H-r26-d627866:cage1 -> ReplaceLocalReward(H-r26-d627866 RoomMoneyDrop)',
       'assumption fields r28 localReward@H-r28-d564300:cage1 -> ReplaceLocalReward(H-r28-d564300 MaxManaDrop)',
       'assumption roomActionOrder r29 occurrence@H-r29',
+      'assumption roomActionOrder r32 occurrence@H-r30:postboss',
       // Which of its two bought boons' screens came first is not saved.
       'assumption traitOffer r39 traitOffer@I-r39:source -> ReplaceTraitOffer(I-r39 OmegaPoseidonProjectileBoon|AmplifyConeBoon|ElementalHealthBoon#option2)',
       'assumption roomActionOrder r39 occurrence@I-r39',

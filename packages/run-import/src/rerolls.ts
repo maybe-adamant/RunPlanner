@@ -165,37 +165,27 @@ function noteGuessedScreens(
     context.note({ area: 'reroll', reason: 'assumption', address, applied, record });
 }
 
+/** The Well or Pool rerolls a record room counts. */
+export function recordedFeatureRerolls(
+  catalog: Catalog,
+  room: RunRecordRoom,
+  screen: 'well' | 'pool',
+): number {
+  return roomScreenRerolls(catalog, room).counts.get(screen) ?? 0;
+}
+
 /**
- * Authors a room's recorded Well or Pool rerolls as unpinned rerolls, each
- * appended by `insert`; returns how many were authored. The record keeps no
- * roll content or order, so only their count is known.
+ * Claims a room's recorded Well or Pool rerolls for its room search, which
+ * places them where the engine offers them; the record keeps no roll content
+ * or order, so only their count is known.
  */
-export function applyFeatureRerolls(
+export function claimFeatureRerolls(
   context: RunImportContext,
   roomIndex: number,
   screen: 'well' | 'pool',
-  address: SemanticAddress,
-  insert: () => ProjectCommand,
-): number {
-  const count = roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room).counts.get(
-    screen,
-  );
-  if (count === undefined) return 0;
-  context.used.add(`screenRerolls:${roomIndex}:${screen}`);
-  for (let inserted = 0; inserted < count; inserted += 1) {
-    const applied = insert();
-    if (!context.applyValid(applied)) {
-      context.note({
-        area: 'reroll',
-        reason: 'refused',
-        address,
-        applied,
-        record: { roomIndex, visit: 0 },
-      });
-      return inserted;
-    }
-  }
-  return count;
+): void {
+  if (roomScreenRerolls(context.catalog, context.roomOf(roomIndex).room).counts.has(screen))
+    context.used.add(`screenRerolls:${roomIndex}:${screen}`);
 }
 
 /** Screen rerolls on screens the plan cannot reroll, such as the World Shop. */

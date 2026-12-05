@@ -4,13 +4,20 @@ import {
   createOccurrenceAddress,
   createRewardWheelAddress,
   createRoomActionAddress,
+  createRoomFeatureAddress,
   createShopOfferAddress,
+  INITIAL_ROLL_KEY,
   isTraitGeneratedPickupSiteKey,
+  parseStygianWellGenerationKey,
+  purgingPoolRerolls,
   resolveRerollTarget,
   roomActionKey,
   SEA_STAR_DUPLICATE_ENTRY_KEY,
   seaStarDuplicateSiteKey,
   semanticAddressKey,
+  stygianWellGenerationItemKey,
+  stygianWellPurchasedGenerationKeys,
+  stygianWellRerolls,
   type AcquisitionRoleAddress,
   type LocalRewardAddress,
   type OccurrenceAddress,
@@ -37,12 +44,15 @@ import {
   findingsAddedSince,
   liveVerbsAtPositionForProjectEvaluationAssembly,
   nextRequiredPlacement,
+  purgingPoolCandidateForProjectEvaluationAssembly,
   rerollPressForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
   roomObjectInteractionsForProjectEvaluationAssembly,
+  stygianWellCandidateForProjectEvaluationAssembly,
   type CountedRewardDomainQuery,
   type LivePickup,
   type LiveRoom,
+  type LiveVerb,
   type SemanticFinding,
 } from '@run-planner/engine/simulation';
 import { introducesNothing } from './acceptance';
@@ -54,11 +64,15 @@ import {
 } from './action-order';
 import { areaOfFinding, isQuestionFinding } from './areas';
 import {
+  poolRecord,
   recordedPedestalTaken,
   recordedPurchases,
   recordedRefillSource,
+  recordedWellOpening,
   travelDealRefillValues,
   unknownShopSlots,
+  wellPurchaseKey,
+  wellTwistResults,
 } from './commerce';
 import { entrySnapshot } from './conformance';
 import { hostsObject, recordedObjectUses, unplacedCopyReason } from './features';
@@ -77,7 +91,7 @@ import type { RunImportArea, RunImportReportEntry } from './report';
 import type { RoomView } from './room-view';
 import { stateFingerprint } from './room-search';
 import { collectedSources, isChallengeSwitch, pickupUseNameOf } from './room-uses';
-import { replaceOwnerReward } from './rerolls';
+import { recordedFeatureRerolls, replaceOwnerReward } from './rerolls';
 import {
   bracketDraws,
   poolSpends,
@@ -122,7 +136,8 @@ const KEPT_PICKUP_FAMILIES: ReadonlySet<string> = new Set(['trait', 'challengeSw
 
 /**
  * Objects whose optional verbs the search takes: purchases, a Ship wheel's
- * choice, a cage's unlock, a fountain's and a keepsake rack's use.
+ * choice, a cage's unlock, a fountain's and a keepsake rack's use. A Well's
+ * and a Pool's verbs are taken as the record spends them (`storeFeatureMoves`).
  */
 const SEARCHED_OBJECTS: ReadonlySet<string> = new Set([
   'worldShop',
@@ -135,10 +150,11 @@ const SEARCHED_OBJECTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Verbs other record readings own: sales and a Well's or Pool's roll, as is a
- * switch's use. A door, cage or wheel press is the search's own.
+ * Verbs the search never takes as a row's own: a placed press, as a switch's
+ * use is another reading's. A new door, cage or wheel press is the search's
+ * through its picker.
  */
-const KEPT_VERBS: ReadonlySet<string> = new Set(['sell', 'reroll']);
+const KEPT_VERBS: ReadonlySet<string> = new Set(['reroll']);
 
 /** The acquisition site of a challenge switch's claim pickups. */
 const CHALLENGE_SWITCH_SITE = 'challengeSwitch';
@@ -234,6 +250,10 @@ interface Tally {
   readonly copies: number;
   /** Door, cage and wheel presses. */
   readonly presses: number;
+  /** Each bought Fateful Twist's result, decided once bought: null where the record names none. */
+  readonly twists: Readonly<Record<string, string | null>>;
+  /** The record's Pool list is pinned on its last reroll. */
+  readonly poolPinned?: true;
 }
 
 /**
@@ -350,6 +370,8 @@ interface Move {
   readonly presses?: number;
   /** A value only the next entry save confirms. */
   readonly guess?: Unread;
+  /** Values the record does not name that keep their draw, as a Well's or Pool's unread roll. */
+  readonly drawn?: Unread;
 }
 
 const EMPTY_TALLY: Tally = Object.freeze({
@@ -361,6 +383,7 @@ const EMPTY_TALLY: Tally = Object.freeze({
   cages: Object.freeze([]),
   copies: 0,
   presses: 0,
+  twists: Object.freeze({}),
 });
 
 const recordAt = (roomIndex: number) => ({ roomIndex, visit: 0 });
@@ -601,6 +624,7 @@ function itemMoves(
   item: LiveItem,
   /** Whether the record leaves a press to make, and what it is checked against. */
   pressing: PressCheck | undefined,
+  tally: Tally,
 ): readonly Move[] {
   // Another reading's pickup is the search's only to goldify, where it is a trait's untaken drop.
   const goldifyOnly = item.kind === 'pickup' && keptPickup(item);
@@ -613,6 +637,13 @@ function itemMoves(
     if (verb.choice?.picker === 'rerollPress' && verb.standing !== true) {
       if (pressing !== undefined)
         moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));
+      continue;
+    }
+    if (
+      item.kind === 'object' &&
+      (item.object === 'stygianWell' || item.object === 'purgingPool')
+    ) {
+      if (verb.standing !== true) moves.push(...storeFeatureMoves(context, facts, verb, tally));
       continue;
     }
     if (
@@ -808,6 +839,336 @@ function itemMoves(
     });
   }
   return moves;
+}
+
+/**
+ * A Stygian Well's or Pool of Purging's verb at the frontier, as the record
+ * spends it. A Well purchase is offered as each recorded item its slot may
+ * show: the opening stock's item is the record's, a reroll's or Travel Deal
+ * restock's is no saved fact. A Pool sale is of a slot the record shows sold
+ * from the list on leaving or, from a list before the last reroll, of its
+ * rightmost slot (no save shows where it stood) as each trait the room lost
+ * besides the list's. A reroll is offered while the record counts one more.
+ */
+function storeFeatureMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  verb: LiveVerb,
+  tally: Tally,
+): readonly Move[] {
+  const reference = verb.reference;
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  if (
+    reference === undefined ||
+    occurrence === undefined ||
+    verb.commands === undefined ||
+    verb.commands.length === 0
+  )
+    return [];
+  const row = roomActionKey(reference);
+  const order = occurrence.roomActions.order;
+  // A placed row stands where it was played: the search does not move it.
+  if (order.some((placed) => roomActionKey(placed) === row)) return [];
+  const label = `${verb.verb} ${row}`;
+  const base = { label, commands: verb.commands, row, reference };
+  switch (reference.kind) {
+    case 'rerollStygianWell':
+    case 'rerollPurgingPool': {
+      const well = reference.kind === 'rerollStygianWell';
+      const made = (well ? stygianWellRerolls(order) : purgingPoolRerolls(order)).length;
+      return [
+        {
+          ...base,
+          drawn: {
+            area: well ? 'well' : 'pool',
+            address: createRoomFeatureAddress(facts.address, {
+              kind: well ? 'stygianWellInventory' : 'purgingPoolInventory',
+            }),
+          },
+          ...(made >= featureRerolls(context, facts, well ? 'well' : 'pool')
+            ? { pruned: 'unrecordedReroll' }
+            : {}),
+        },
+      ];
+    }
+    case 'purchaseStygianWellOffer':
+      return wellPurchaseMoves(context, facts, occurrence, reference.generationKey, base, tally);
+    case 'sellPurgingPoolTrait':
+      return poolSaleMoves(context, facts, occurrence, reference.slotKey, base);
+    default:
+      return [];
+  }
+}
+
+/** The Well or Pool rerolls the record counts across the room's visits. */
+function featureRerolls(context: RunImportContext, facts: RoomFacts, screen: 'well' | 'pool') {
+  return facts.visits.reduce(
+    (total, visit) => total + recordedFeatureRerolls(context.catalog, visit.room, screen),
+    0,
+  );
+}
+
+type FeatureMove = Pick<Move, 'label' | 'commands' | 'row' | 'reference'>;
+
+function wellPurchaseMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  occurrence: RoomOccurrence,
+  generationKey: Parameters<typeof stygianWellGenerationItemKey>[1],
+  base: FeatureMove,
+  tally: Tally,
+): readonly Move[] {
+  const shown = stygianWellGenerationItemKey(occurrence, generationKey) ?? null;
+  const parsed =
+    generationKey === 'travelDealRefill' ? undefined : parseStygianWellGenerationKey(generationKey);
+  const recorded = recordedPurchases(context, facts.occurrenceId);
+  const left = (itemKey: string) =>
+    (recorded.get(wellPurchaseKey(itemKey))?.bought ?? 0) >
+    (tally.bought[wellPurchaseKey(itemKey)] ?? 0);
+  const capability = stygianWellCandidateForProjectEvaluationAssembly(
+    context.assembly(),
+    facts.address,
+  );
+  const roll =
+    parsed === undefined || parsed.rollKey === INITIAL_ROLL_KEY
+      ? undefined
+      : stygianWellRerolls(occurrence.roomActions.order).find(
+          (reroll) => reroll.rerollId === parsed.rollKey,
+        );
+  // The opening stock's recorded item is the slot's; a roll's or restock's may be any it draws.
+  const opening =
+    parsed?.rollKey === INITIAL_ROLL_KEY
+      ? recordedWellOpening(context, facts.occurrenceId, parsed.slotKey)
+      : undefined;
+  const domain =
+    opening !== undefined
+      ? [opening]
+      : parsed === undefined
+        ? (capability?.travelDealRefill?.candidateItemKeys ?? [])
+        : roll === undefined
+          ? (capability?.candidateItemKeysBySlot[parsed.slotKey] ?? [])
+          : (capability?.rolls[roll.rerollId]?.candidateItemKeysBySlot[parsed.slotKey] ?? []);
+  const items = [
+    ...(shown !== null && domain.includes(shown) ? [shown] : []),
+    ...domain.filter((itemKey) => itemKey !== shown),
+  ].filter(left);
+  if (items.length === 0) return [{ ...base, pruned: 'unrecordedPurchase' }];
+  const replace = (itemKey: string): ProjectCommand =>
+    parsed === undefined
+      ? { kind: 'ReplaceStygianWellTravelDealRefill', occurrence: facts.address, itemKey }
+      : roll === undefined
+        ? {
+            kind: 'ReplaceStygianWellOffer',
+            occurrence: facts.address,
+            slotKey: parsed.slotKey,
+            itemKey,
+          }
+        : {
+            kind: 'ReplaceStygianWellRollOffer',
+            action: createRoomActionAddress(
+              createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+              facts.occurrenceId,
+              roomActionKey(roll),
+            ),
+            slotKey: parsed.slotKey,
+            itemKey,
+          };
+  return items.map((itemKey): Move => ({
+    ...base,
+    label: `${base.label} = ${itemKey}`,
+    commands: [...(itemKey === shown ? [] : [replace(itemKey)]), ...base.commands],
+    purchase: { key: wellPurchaseKey(itemKey), rush: false },
+  }));
+}
+
+function poolSaleMoves(
+  context: RunImportContext,
+  facts: RoomFacts,
+  occurrence: RoomOccurrence,
+  slotKey: 'left' | 'middle' | 'right',
+  base: FeatureMove,
+): readonly Move[] {
+  const pruned = [{ ...base, pruned: 'unrecordedSale' }];
+  const record = poolRecord(context, facts.biomeKey, facts.occurrenceId);
+  if (record === undefined || record.unexplained !== undefined) return pruned;
+  const order = occurrence.roomActions.order;
+  const rolls = purgingPoolRerolls(order);
+  const sales = order.flatMap((reference) =>
+    reference.kind === 'sellPurgingPoolTrait' ? [reference] : [],
+  );
+  // The list on leaving is the last roll's: a sale from it is one of the slots the record shows sold.
+  if (rolls.length >= record.rerolls)
+    return record.list.some((entry) => entry.sold && entry.slotKey === slotKey) ? [base] : pruned;
+  if (sales.length >= record.earlier) return pruned;
+  const capability = purgingPoolCandidateForProjectEvaluationAssembly(
+    context.assembly(),
+    facts.address,
+  );
+  const shown = capability?.interaction?.stock ?? [];
+  if ([...shown].reverse().find((entry) => entry.offer !== null)?.slotKey !== slotKey)
+    return pruned;
+  const roll = rolls.at(-1);
+  const pool = occurrence.purgingPool;
+  const listed: Readonly<Partial<Record<string, string | null>>> =
+    roll === undefined
+      ? capability?.refresh === undefined
+        ? (pool?.traitKeyBySlot ?? {})
+        : (pool?.refreshTraitKeyBySlot ?? {})
+      : (pool?.rerollTraitKeyBySlot?.[roll.rerollId] ?? {});
+  const replace = (slot: string, traitKey: string | null): ProjectCommand =>
+    roll === undefined
+      ? {
+          kind: 'ReplacePurgingPoolSlot',
+          occurrence: facts.address,
+          slotKey: slot as typeof slotKey,
+          traitKey,
+          ...(capability?.refresh === undefined ? {} : { list: 'refresh' as const }),
+        }
+      : {
+          kind: 'ReplacePurgingPoolRollSlot',
+          action: createRoomActionAddress(
+            createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+            facts.occurrenceId,
+            roomActionKey(roll),
+          ),
+          slotKey: slot as typeof slotKey,
+          traitKey,
+        };
+  const sold = new Set(sales.flatMap((sale) => sale.content ?? []));
+  return record.lost
+    .filter((traitKey) => !sold.has(traitKey))
+    .map((traitKey): Move => ({
+      ...base,
+      label: `${base.label} = ${traitKey}`,
+      commands: [
+        // A draw repeating the sold trait elsewhere on the list is drawn again.
+        ...Object.entries(listed).flatMap(([slot, listedKey]) =>
+          slot !== slotKey && listedKey === traitKey ? [replace(slot, null)] : [],
+        ),
+        ...(listed[slotKey] === traitKey ? [] : [replace(slotKey, traitKey)]),
+        // The sale names the trait it sells: the new one, as settlement names it.
+        ...(listed[slotKey] === traitKey ? base.commands : base.commands.map(withoutContent)),
+      ],
+    }));
+}
+
+/** A row's placement without the content it names, which settlement names again. */
+function withoutContent(command: ProjectCommand): ProjectCommand {
+  if (command.kind !== 'InsertRoomAction' || !('content' in command.reference)) return command;
+  const { content: _content, ...reference } = command.reference;
+  void _content;
+  return { ...command, reference };
+}
+
+/**
+ * The results a bought Fateful Twist branches on once bought: each the record
+ * leaves unexplained, or its draw where none is. Undefined when every Twist
+ * bought on the path is decided.
+ */
+interface TwistBranch {
+  readonly label: string;
+  readonly commands: readonly ProjectCommand[];
+  readonly twists: Tally['twists'];
+  readonly unread?: Unread;
+}
+
+function twistBranches(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+): readonly TwistBranch[] | undefined {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  if (occurrence?.stygianWell === undefined) return undefined;
+  const taken = Object.values(tally.twists).flatMap((result) => (result === null ? [] : [result]));
+  for (const generationKey of stygianWellPurchasedGenerationKeys(occurrence.roomActions.order)) {
+    if (generationKey in tally.twists) continue;
+    const itemKey = stygianWellGenerationItemKey(occurrence, generationKey);
+    if (itemKey === null || itemKey === undefined) continue;
+    const results = wellTwistResults(context, facts.occurrenceId, itemKey, taken);
+    if (results === undefined) continue;
+    const twist = (result: string | null) => ({ ...tally.twists, [generationKey]: result });
+    if (results.length === 0)
+      return [
+        {
+          label: `twist ${generationKey} unread`,
+          commands: [],
+          twists: twist(null),
+          unread: {
+            area: 'well',
+            address: createRoomFeatureAddress(facts.address, {
+              kind: 'stygianWellTwist',
+              generationKey,
+            }),
+          },
+        },
+      ];
+    return results.map((result) => {
+      const command: ProjectCommand = {
+        kind: 'ReplaceStygianWellTwistResult',
+        occurrence: facts.address,
+        generationKey,
+        itemKey: result,
+      };
+      return {
+        label: `twist ${generationKey} = ${result}`,
+        commands: holdsCommand(context, command) ? [] : [command],
+        twists: twist(result),
+      };
+    });
+  }
+  return undefined;
+}
+
+/**
+ * The record's Pool list pinned on the last reroll once it is placed: the
+ * list on leaving is that roll's, its sold slots' traits included. Undefined
+ * before the last reroll, without rerolls, or once pinned.
+ */
+function poolPin(
+  context: RunImportContext,
+  facts: RoomFacts,
+  tally: Tally,
+): readonly ProjectCommand[] | undefined {
+  if (tally.poolPinned === true) return undefined;
+  const record = poolRecord(context, facts.biomeKey, facts.occurrenceId);
+  if (record === undefined || record.rerolls === 0) return undefined;
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  const last = purgingPoolRerolls(occurrence?.roomActions.order ?? [])[record.rerolls - 1];
+  if (last === undefined) return undefined;
+  const action = createRoomActionAddress(
+    createBiomeAddress(facts.address.routeKey, facts.biomeKey),
+    facts.occurrenceId,
+    roomActionKey(last),
+  );
+  // Each slot is pinned where the roll's draw differs, in slot order, against the list so far.
+  return context.probe(() => {
+    const pinned: ProjectCommand[] = [];
+    for (const { slotKey, traitKey } of record.list) {
+      const command: ProjectCommand = {
+        kind: 'ReplacePurgingPoolRollSlot',
+        action,
+        slotKey,
+        traitKey,
+      };
+      if (holdsCommand(context, command)) continue;
+      // One the engine refuses is kept, and the pin refused with it.
+      if (!context.apply(command)) return [...pinned, command];
+      pinned.push(command);
+    }
+    return pinned;
+  });
 }
 
 /** What a press move is checked against before the search takes it. */
@@ -1776,6 +2137,31 @@ export function searchRoomMoves(
         });
       return;
     }
+    // A bought Fateful Twist's result, which the record names by what the room gained.
+    const twists = twistBranches(context, facts, path.tally);
+    if (twists !== undefined) {
+      for (const branch of twists)
+        context.probe(() => {
+          const next = apply(
+            path,
+            branch.label,
+            branch.commands,
+            { ...path.tally, twists: branch.twists },
+            branch.unread === undefined ? {} : { unread: branch.unread },
+          );
+          if (next !== undefined) visit(next);
+        });
+      return;
+    }
+    // The last Pool reroll shows the record's list.
+    const pin = poolPin(context, facts, path.tally);
+    if (pin !== undefined) {
+      context.probe(() => {
+        const next = apply(path, 'pin pool list', pin, { ...path.tally, poolPinned: true });
+        if (next !== undefined) visit(next);
+      });
+      return;
+    }
     // The save's trait stamps fix the order of the actions that granted them.
     rootInversions ??= stampInversions(context, facts.biomeKey, facts.occurrenceId);
     rootGaps ??= skeletonGaps(context, facts.biomeKey, facts.occurrenceId, roomOrder().length);
@@ -1823,7 +2209,9 @@ export function searchRoomMoves(
           }
         : undefined;
     const offered = [
-      ...(gap?.items ?? []).flatMap((item) => itemMoves(context, facts, item, pressing)),
+      ...(gap?.items ?? []).flatMap((item) =>
+        itemMoves(context, facts, item, pressing, path.tally),
+      ),
       ...(path.tally.copies < facts.copies
         ? copySymmetry
           ? standingCopyMoves(context, facts, path.copyable ?? [])
@@ -1887,6 +2275,7 @@ export function searchRoomMoves(
           const applied = apply(path, move.label, move.commands, tally, {
             ...(move.unread === undefined ? {} : { unread: move.unread }),
             ...(move.guess === undefined ? {} : { guess: move.guess }),
+            ...(move.drawn === undefined ? {} : { drawn: move.drawn }),
           });
           // A copy is made as its pickup is taken, and its duplicate taken right after.
           const copied =
@@ -2133,7 +2522,7 @@ function uncountedFacts(
       (tally.bought[key] ?? 0) !== recorded.bought ||
       (tally.rushed[key] ?? 0) !== recorded.rushed
     )
-      uncounted.push({ area: 'shop', count: 1 });
+      uncounted.push({ area: key.startsWith(wellPurchaseKey('')) ? 'well' : 'shop', count: 1 });
   if (tally.refill?.bought === true && (tally.bought[REFILL_PURCHASE] ?? 0) !== 1)
     uncounted.push({ area: 'shop', count: 1 });
   const occurrence = authoredOccurrence(
@@ -2165,6 +2554,20 @@ function uncountedFacts(
     ) ?? false;
   if (pedestalTaken !== recordedPedestalTaken(context, facts.occurrenceId))
     uncounted.push({ area: 'shop', count: 1 });
+  // The Well's and Pool's rerolls and the Pool's sales.
+  const order = occurrence?.roomActions.order ?? [];
+  const wellRerolls = Math.abs(
+    stygianWellRerolls(order).length - featureRerolls(context, facts, 'well'),
+  );
+  if (wellRerolls > 0) uncounted.push({ area: 'well', count: wellRerolls });
+  const pool = poolRecord(context, facts.biomeKey, facts.occurrenceId);
+  const poolActions =
+    Math.abs(purgingPoolRerolls(order).length - featureRerolls(context, facts, 'pool')) +
+    Math.abs(
+      order.filter((reference) => reference.kind === 'sellPurgingPoolTrait').length -
+        (pool === undefined ? 0 : pool.list.filter((entry) => entry.sold).length + pool.earlier),
+    );
+  if (poolActions > 0) uncounted.push({ area: 'pool', count: poolActions });
   const left = usesLeft(context, facts);
   const overused = [...left].filter(
     ([name, count]) => count < 0 && count < (rootLeft.get(name) ?? 0),
@@ -2298,6 +2701,8 @@ function nodeKey(
     tally.refill === undefined ? null : [tally.refill.bought, [...tally.refill.names].sort()],
     [...tally.cages].sort(),
     tally.copies,
+    canonicalText(tally.twists),
+    tally.poolPinned === true,
   ]);
 }
 

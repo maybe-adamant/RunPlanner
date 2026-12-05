@@ -15,20 +15,16 @@ import {
   type HermesShrineGenerationKey,
   type HermesShrineSlotKey,
   type OccurrenceAddress,
+  type PurgingPoolSlotKey,
   type OccurrenceId,
   type ProjectCommand,
   type RoomOccurrence,
   type SemanticAddress,
   type ShopState,
-  type StygianWellGenerationKey,
   type StygianWellSlotKey,
   hermesShrineInitialSlotKey,
   INITIAL_ROLL_KEY,
-  parseStygianWellGenerationKey,
-  purgingPoolRerolls,
   stygianWellGenerationKey,
-  stygianWellPurchasedGenerationKeys,
-  stygianWellRerolls,
 } from '@run-planner/engine/authored-project';
 import {
   HERMES_SHRINE_SHOP_PROFILE_KEY,
@@ -50,14 +46,13 @@ import type {
   RunRecordStore,
   RunRecordStoreKind,
 } from './run-record/model';
-import { insertRoomAction, roomActionAddress } from './actions';
 import type { RunImportContext } from './import';
 import type { RoomView } from './room-view';
 import type { RunImportArea } from './report';
 import { isQuestionFinding } from './areas';
 import { authoredOccurrence, occurrenceIdOf } from './occurrences';
 import { authorAcceptedAnswer } from './open-questions';
-import { applyFeatureRerolls } from './rerolls';
+import { claimFeatureRerolls, recordedFeatureRerolls } from './rerolls';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -70,7 +65,7 @@ const shrineSlots = (context: RunImportContext) =>
 const wellSlots = (context: RunImportContext) =>
   profileSlots<StygianWellSlotKey>(context, STYGIAN_WELL_SHOP_PROFILE_KEY);
 /** The Pool's realized list is the authored model's three slots, in sale-slot order. */
-const POOL_SLOTS = ['left', 'middle', 'right'] as const;
+const POOL_SLOTS: readonly PurgingPoolSlotKey[] = ['left', 'middle', 'right'];
 
 interface StoreVisit {
   readonly roomIndex: number;
@@ -802,14 +797,13 @@ export function readStoreOverview(
 
 /**
  * What a room's stores show during it, authored once their room is entered:
- * the Shrine's Travel Deal refill once a rush stocks it, an opened Well's
- * rerolls and purchases, and Pool sales. Shop and Shrine purchases are the
- * room search's moves (`recordedPurchases`).
+ * the Shrine's Travel Deal refill once a rush stocks it, and the Pool's list.
+ * Purchases, sales and Well and Pool rerolls are the room search's moves
+ * (`recordedPurchases`, `poolRecord`).
  */
 export function importCommerce(context: RunImportContext): void {
   for (const { biomeKey, occurrence } of pendingOccurrences(context)) {
     importShrineRefill(context, biomeKey, occurrence);
-    importWell(context, biomeKey, occurrence);
     importPool(context, biomeKey, occurrence);
   }
 }
@@ -894,10 +888,11 @@ export type RecordedPurchases = ReadonlyMap<
 >;
 
 /**
- * An occurrence's recorded Shop and Shrine purchases: each stock slot bought
- * (`shop:<offer>` or `shrine:<generation>`), its rushes, and a Shrine's
- * Travel Deal refill. A World Shop's refill purchase is in no purchase list:
- * the room search reads it from the room's uses.
+ * An occurrence's recorded Shop, Shrine and Well purchases: each stock slot
+ * bought (`shop:<offer>` or `shrine:<generation>`), its rushes, a Shrine's
+ * Travel Deal refill, and each item an opened Well sold (`wellPurchaseKey`),
+ * from whichever roll or restock. A World Shop's refill purchase is in no
+ * purchase list: the room search reads it from the room's uses.
  */
 export function recordedPurchases(
   context: RunImportContext,
@@ -935,6 +930,14 @@ export function recordedPurchases(
     }
     const refill = shrine.store.refill?.purchase;
     if (refill !== undefined) add('shrine:travelDealRefill', refill.delivery === 'rushed');
+  }
+  const well = openedWell(context, occurrenceId);
+  if (well !== undefined) {
+    for (const purchase of well.store.purchases ?? []) {
+      const name = well.store.stock.find((option) => option.slot === purchase.slot)?.name;
+      if (name !== undefined) add(wellPurchaseKey(name), false);
+    }
+    for (const name of well.store.unstockedPurchases ?? []) add(wellPurchaseKey(name), false);
   }
   return purchases;
 }
@@ -1122,10 +1125,19 @@ function readWell(context: RunImportContext, biomeKey: string, occurrence: RoomO
         record: record(visit.roomIndex),
       });
     if (!opened) return;
+    // Its rerolls and purchases are the room search's; purchases the record could not
+    // tell apart are not counted.
+    claimFeatureRerolls(context, visit.roomIndex, 'well');
+    if (visit.store.purchases === undefined)
+      context.note({
+        area: 'well',
+        reason: 'notInRecord',
+        address,
+        record: record(visit.roomIndex),
+      });
     // An opened Well's recorded opening stock is its initial roll. The edit that
     // added the Well stocked every slot; each recorded item replaces its draw, and
     // an unrecorded slot is drawn again past them.
-    context.used.add(`wellOpened:${occurrence.occurrenceId}`);
     const known = roomShopItems(context);
     const recorded = wellSlots(context).map((slotKey, index) => {
       const stock = visit.store.stock.find((option) => option.slot === index + 1);
@@ -1170,404 +1182,205 @@ function readWell(context: RunImportContext, biomeKey: string, occurrence: RoomO
   }
 }
 
-/** An opened Well's rerolls, then its purchases on the roll they were made from. */
-function importWell(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
-  const visit = storeVisit(context, occurrence.occurrenceId, 'well');
-  if (visit === undefined || !context.used.has(`wellOpened:${occurrence.occurrenceId}`)) return;
-  const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
-  const address = createOccurrenceAddress(biome, occurrence.occurrenceId);
-  const rerolls = `wellRerolls:${occurrence.occurrenceId}`;
-  if (!context.used.has(rerolls)) {
-    context.used.add(rerolls);
-    applyFeatureRerolls(
-      context,
-      visit.roomIndex,
-      'well',
-      createRoomFeatureAddress(address, { kind: 'stygianWellPresence' }),
-      () => ({
-        kind: 'InsertStygianWellReroll',
-        occurrence: address,
-        index: actionCount(context, biomeKey, occurrence.occurrenceId),
-      }),
-    );
-    return;
-  }
-  const well = authoredOccurrence(
-    context.assembly().project,
-    biomeKey,
-    occurrence.occurrenceId,
-  )?.stygianWell;
-  const used = `wellPurchases:${occurrence.occurrenceId}`;
-  if (
-    well === undefined ||
-    !context.used.has(`wellOpened:${occurrence.occurrenceId}`) ||
-    context.used.has(used) ||
-    wellSlots(context).some((slotKey) => well.offerKeyBySlot[slotKey] === null)
-  )
-    return;
-  context.used.add(used);
-  if (visit.store.purchases === undefined) {
-    context.note({ area: 'well', reason: 'notInRecord', address, record: record(visit.roomIndex) });
-    return;
-  }
-  // The record keeps no roll order: with rerolls, every purchase is placed on the last roll.
-  const lastRoll = stygianWellRerolls(
-    authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)?.roomActions
-      .order ?? [],
-  ).at(-1);
-  const rollKey = lastRoll?.rerollId ?? INITIAL_ROLL_KEY;
-  // A roll's edit stocked its slots; a recorded item replaces a different draw.
-  const pin = (slotKey: StygianWellSlotKey, itemKey: string) =>
-    lastRoll === undefined ||
-    authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)?.stygianWell
-      ?.rerollOfferKeyBySlot?.[lastRoll.rerollId]?.[slotKey] === itemKey ||
-    context.applyValid({
-      kind: 'ReplaceStygianWellRollOffer',
-      action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, lastRoll),
-      slotKey,
-      itemKey,
-    });
-  const purchase = (slotKey: StygianWellSlotKey, itemKey: string) => {
-    const generationKey = stygianWellGenerationKey(rollKey, slotKey);
-    const feature = createRoomFeatureAddress(address, { kind: 'stygianWellOffer', generationKey });
-    if (
-      !pin(slotKey, itemKey) ||
-      !context.applyValid({
-        kind: 'SetStygianWellPurchase',
-        occurrence: address,
-        generationKey,
-        purchased: true,
-      })
-    ) {
-      context.note({
-        area: 'well',
-        reason: 'refused',
-        address: feature,
-        record: record(visit.roomIndex),
-      });
-      return false;
-    }
-    retractWellPurchase(context, biomeKey, address, generationKey, visit.roomIndex);
-    importTwist(context, address, visit, generationKey, itemKey);
-    if (lastRoll !== undefined)
-      noteOnce(
-        context,
-        `wellRolls:${occurrence.occurrenceId}`,
-        'well',
-        'assumption',
-        createRoomFeatureAddress(address, { kind: 'stygianWellInventory' }),
-        visit.roomIndex,
-      );
-    return true;
-  };
-  for (const recorded of visit.store.purchases) {
-    const slotKey: StygianWellSlotKey | undefined = wellSlots(context)[recorded.slot - 1];
-    const itemKey = slotKey === undefined ? undefined : (well.offerKeyBySlot[slotKey] ?? undefined);
-    if (slotKey === undefined || itemKey === undefined) {
-      context.note({ area: 'well', reason: 'refused', address, record: record(visit.roomIndex) });
-      continue;
-    }
-    purchase(slotKey, itemKey);
-  }
-  // Travel Deal restocks one slot after the first purchase; its item is the one bought unstocked.
-  const [refill, ...extra] = visit.store.unstockedPurchases ?? [];
-  if (refill === undefined) return;
-  const feature = createRoomFeatureAddress(address, {
-    kind: 'stygianWellOffer',
-    generationKey: 'travelDealRefill',
-  });
-  // The first purchase's edit stocked the refill; the recorded item replaces a different draw.
-  const stockedRefill = authoredOccurrence(
-    context.assembly().project,
-    biomeKey,
-    occurrence.occurrenceId,
-  )?.stygianWell?.travelDealRefillKey;
-  if (
-    (stockedRefill !== refill &&
-      !context.applyValid({
-        kind: 'ReplaceStygianWellTravelDealRefill',
-        occurrence: address,
-        itemKey: refill,
-      })) ||
-    !context.applyValid({
-      kind: 'SetStygianWellPurchase',
-      occurrence: address,
-      generationKey: 'travelDealRefill',
-      purchased: true,
-    })
-  )
-    context.note({
-      area: 'well',
-      reason: 'refused',
-      address: feature,
-      record: record(visit.roomIndex),
-    });
-  else {
-    retractWellPurchase(context, biomeKey, address, 'travelDealRefill', visit.roomIndex);
-    importTwist(context, address, visit, 'travelDealRefill', refill);
-  }
-  // One restock per Well: another unstocked purchase came from a reroll, so it
-  // takes a free slot of its group on the last roll; without one it is unowned.
-  for (const itemKey of extra) {
-    const taken = new Set(
-      stygianWellPurchasedGenerationKeys(
-        authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)
-          ?.roomActions.order ?? [],
-      ).flatMap((key) => {
-        const parsed = parseStygianWellGenerationKey(key);
-        return parsed?.rollKey === rollKey ? [parsed.slotKey] : [];
-      }),
-    );
-    const slotKey =
-      lastRoll === undefined
-        ? undefined
-        : wellSlots(context).find(
-            (candidate) => !taken.has(candidate) && wellSlotHolds(context, candidate, itemKey),
-          );
-    if (slotKey === undefined || !purchase(slotKey, itemKey))
-      context.note({
-        area: 'well',
-        reason: 'refused',
-        address: feature,
-        record: record(visit.roomIndex),
-      });
-  }
+/** An opened Well's record visit: only one the player opened has its stock and purchases. */
+function openedWell(context: RunImportContext, occurrenceId: string): StoreVisit | undefined {
+  const visit = storeVisit(context, occurrenceId, 'well');
+  return visit !== undefined &&
+    (visit.room.uses[context.catalog.roomFeatureObjects.stygianWell.objectName] ?? 0) > 0
+    ? visit
+    : undefined;
 }
 
-/** Whether the item belongs to the RoomShop group a slot draws from. */
-function wellSlotHolds(
+/** The record key of a Well purchase: the Well records its purchases by item. */
+export const wellPurchaseKey = (itemKey: string): string => `well:${itemKey}`;
+
+/** The item an opened Well's recorded opening stock holds in a slot; undefined where it names none. */
+export function recordedWellOpening(
   context: RunImportContext,
+  occurrenceId: string,
   slotKey: StygianWellSlotKey,
-  itemKey: string,
-): boolean {
-  const profile = context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY];
-  const groupKey = profile?.slots.values.find((slot) => slot.key === slotKey)?.groupKey;
-  return (
-    groupKey !== undefined &&
-    profile?.groups.byKey[groupKey]?.options.values.some((option) => option.key === itemKey) ===
-      true
-  );
-}
-
-/** The number of actions an occurrence orders, where an appended action goes. */
-function actionCount(context: RunImportContext, biomeKey: string, occurrenceId: string): number {
-  return (
-    authoredOccurrence(context.assembly().project, biomeKey, occurrenceId)?.roomActions.order
-      .length ?? 0
-  );
-}
-
-function retractWellPurchase(
-  context: RunImportContext,
-  biomeKey: string,
-  address: ReturnType<typeof createOccurrenceAddress>,
-  generationKey: StygianWellGenerationKey,
-  roomIndex: number,
-): void {
-  const feature = createRoomFeatureAddress(address, { kind: 'stygianWellOffer', generationKey });
-  context.retractable(
-    [
-      feature,
-      roomActionAddress(context, biomeKey, address.occurrenceId, {
-        kind: 'purchaseStygianWellOffer',
-        generationKey,
-      }),
-    ],
-    { kind: 'SetStygianWellPurchase', occurrence: address, generationKey, purchased: false },
-    { area: 'well', reason: 'refused', address: feature, record: record(roomIndex) },
-  );
-}
-
-/** A Fateful Twist's result is the one Twist item its room gained. */
-function importTwist(
-  context: RunImportContext,
-  address: ReturnType<typeof createOccurrenceAddress>,
-  visit: StoreVisit,
-  generationKey: StygianWellGenerationKey,
-  itemKey: string | null,
-): void {
-  const grant = context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
-    .flatMap((group) => group.options.values)
-    .find((option) => option.key === itemKey)?.stygianWell?.grant;
-  if (grant?.kind !== 'twist') return;
-  const pool = grant.pool;
-  const gained = new Set([
-    ...visit.room.traits.acquired.map((trait) => trait.name),
-    ...Object.keys(visit.room.uses),
-  ]);
-  const results = pool.filter((key) => gained.has(key));
-  const feature = createRoomFeatureAddress(address, { kind: 'stygianWellTwist', generationKey });
-  const command: ProjectCommand | undefined =
-    results[0] === undefined
-      ? undefined
-      : {
-          kind: 'ReplaceStygianWellTwistResult',
-          occurrence: address,
-          generationKey,
-          itemKey: results[0],
-        };
-  // The purchase's edit stocked a result; the recorded one replaces a different draw.
-  const stocked = authoredOccurrence(
-    context.assembly().project,
-    address.biomeKey,
-    address.occurrenceId,
-  )?.stygianWell?.twistResultKeyByGeneration?.[generationKey];
-  if (
-    command === undefined ||
-    results.length > 1 ||
-    (stocked !== results[0] && !context.applyValid(command))
-  )
-    context.note({
-      area: 'well',
-      reason: command === undefined || results.length > 1 ? 'notInRecord' : 'refused',
-      address: feature,
-      record: record(visit.roomIndex),
-    });
+): string | undefined {
+  const visit = openedWell(context, occurrenceId);
+  const slot = wellSlots(context).indexOf(slotKey) + 1;
+  const name = visit?.store.stock.find((option) => option.slot === slot)?.name;
+  return name !== undefined && roomShopItems(context).has(name) ? name : undefined;
 }
 
 /**
- * The Pool's realized list is its remaining slots plus the sold ones; a sold
- * slot's trait is the one eligible trait its room lost. A sold slot past the
- * list was sold from the initial list before a reroll.
+ * The results a Fateful Twist bought as `itemKey` may have given: the Twist
+ * items its room gained more often than its direct purchases and the
+ * `taken` results explain. Undefined for an item that is no Twist.
+ */
+export function wellTwistResults(
+  context: RunImportContext,
+  occurrenceId: string,
+  itemKey: string,
+  taken: readonly string[],
+): readonly string[] | undefined {
+  const grant = context.catalog.rewards.shops.byKey[STYGIAN_WELL_SHOP_PROFILE_KEY]?.groups.values
+    .flatMap((group) => group.options.values)
+    .find((option) => option.key === itemKey)?.stygianWell?.grant;
+  if (grant?.kind !== 'twist') return undefined;
+  const visit = openedWell(context, occurrenceId);
+  if (visit === undefined) return [];
+  const purchases = recordedPurchases(context, occurrenceId);
+  const left = (name: string) =>
+    visit.room.traits.acquired.filter((trait) => trait.name === name).length +
+    (visit.room.uses[name] ?? 0) -
+    (purchases.get(wellPurchaseKey(name))?.bought ?? 0) -
+    taken.filter((result) => result === name).length;
+  return grant.pool.filter((name) => left(name) > 0);
+}
+
+/** One slot of the Pool's list on leaving, a sold one with the trait its sale took. */
+export interface PoolListEntry {
+  readonly slotKey: PurgingPoolSlotKey;
+  readonly traitKey: string;
+  readonly sold: boolean;
+  /** Several lost traits could be the sold one: the first is taken. */
+  readonly ambiguous: boolean;
+}
+
+/** What the record says a Pool did: its list on leaving, its rerolls and earlier sales. */
+export interface PoolRecord {
+  readonly roomIndex: number;
+  readonly rerolls: number;
+  /** The list on show on leaving: the last roll's, else the one on show at opening. */
+  readonly list: readonly PoolListEntry[];
+  /** Sales made from a list before the last reroll, which left no gap in the list on leaving. */
+  readonly earlier: number;
+  /** The traits the room lost beside the list's sold ones, which the earlier sales took. */
+  readonly lost: readonly string[];
+  /** A sale no lost trait explains: its slot, or the Pool's for an earlier sale. */
+  readonly unexplained?: PurgingPoolSlotKey | 'inventory';
+}
+
+/**
+ * The Pool's record once its list is reached. A Pool room grants no trait, so
+ * every sale shows among the room's lost traits; a sold slot past the list
+ * marks a sale made from a list before the last reroll. Undefined where the
+ * Pool was not used or its list is unreached.
+ */
+export function poolRecord(
+  context: RunImportContext,
+  biomeKey: string,
+  occurrenceId: string,
+): PoolRecord | undefined {
+  const occurrence = authoredOccurrence(context.assembly().project, biomeKey, occurrenceId);
+  if (occurrence?.purgingPool === undefined) return undefined;
+  const visit = context.visitRooms(occurrenceId).find((entry) => entry.room.pool !== undefined);
+  if (visit === undefined) return undefined;
+  const { index: roomIndex, room } = visit;
+  const pool = room.pool!;
+  if (
+    (room.uses[context.catalog.roomFeatureObjects.purgingPool.objectName] ?? 0) === 0 &&
+    pool.sales === 0
+  )
+    return undefined;
+  const capability = purgingPoolCandidateForProjectEvaluationAssembly(
+    context.assembly(),
+    createOccurrenceAddress(
+      createBiomeAddress(context.assembly().project.route.routeKey, biomeKey),
+      occurrence.occurrenceId,
+    ),
+  );
+  if (capability === undefined) return undefined;
+  // Every trait the list on show could hold, whatever the slots were stocked with.
+  const eligible = new Set(
+    capability.refresh?.eligibleTraitKeys ?? capability.assessment.eligibleTraitKeys,
+  );
+  const claimed = new Set(pool.slots.map((entry) => entry.name));
+  const lostNow = () =>
+    room.traits.removed.filter((name) => eligible.has(name) && !claimed.has(name));
+  const list: PoolListEntry[] = [];
+  let unexplained: PoolRecord['unexplained'];
+  for (const [index, slotKey] of POOL_SLOTS.entries()) {
+    const slot = index + 1;
+    const listed = pool.slots.find((entry) => entry.slot === slot)?.name;
+    if (listed !== undefined) {
+      list.push({ slotKey, traitKey: listed, sold: false, ambiguous: false });
+      continue;
+    }
+    if (!pool.soldSlots.includes(slot)) continue;
+    const [traitKey, ...others] = lostNow();
+    if (traitKey === undefined) {
+      unexplained ??= slotKey;
+      continue;
+    }
+    claimed.add(traitKey);
+    list.push({ slotKey, traitKey, sold: true, ambiguous: others.length > 0 });
+  }
+  const earlier = pool.soldSlots.filter((slot) => slot > POOL_SLOTS.length).length;
+  const lost = lostNow();
+  const rerolls = recordedFeatureRerolls(context.catalog, room, 'pool');
+  if (earlier > 0 && (rerolls === 0 || lost.length < earlier)) unexplained ??= 'inventory';
+  return {
+    roomIndex,
+    rerolls,
+    list,
+    earlier,
+    lost,
+    ...(unexplained === undefined ? {} : { unexplained }),
+  };
+}
+
+/**
+ * The Pool's list as the record shows it, once reached: without rerolls, the
+ * list on show at opening holds the recorded one, its sold slots' traits
+ * included. With rerolls the record shows only the last roll's, which the
+ * room search pins as it places that roll. A sale the record does not explain
+ * stops the plan.
  */
 function importPool(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const used = `pool:${occurrence.occurrenceId}`;
-  if (context.used.has(`${used}:slots`) || occurrence.purgingPool === undefined) return;
-  const visit = context
-    .visitRooms(occurrence.occurrenceId)
-    .find((entry) => entry.room.pool !== undefined);
-  if (visit === undefined) return;
-  const { index: roomIndex, room } = visit;
-  const pool = room.pool!;
+  if (context.used.has(used)) return;
+  const recorded = poolRecord(context, biomeKey, occurrence.occurrenceId);
+  if (recorded === undefined) return;
+  context.used.add(used);
+  const { roomIndex, list: entries } = recorded;
+  claimFeatureRerolls(context, roomIndex, 'pool');
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
   const address = createOccurrenceAddress(biome, occurrence.occurrenceId);
-  if (!context.used.has(used)) {
-    context.used.add(used);
-    if (
-      (room.uses[context.catalog.roomFeatureObjects.purgingPool.objectName] ?? 0) === 0 &&
-      pool.sales === 0
-    ) {
-      context.used.add(`${used}:slots`);
-      return;
-    }
-    applyFeatureRerolls(
-      context,
-      roomIndex,
-      'pool',
-      createRoomFeatureAddress(address, { kind: 'purgingPoolInventory' }),
-      () => ({
-        kind: 'InsertPurgingPoolReroll',
-        occurrence: address,
-        index: actionCount(context, biomeKey, occurrence.occurrenceId),
-      }),
-    );
+  if (recorded.unexplained !== undefined) {
+    context.halt({
+      area: 'pool',
+      code: 'unexplainedSale',
+      address: createRoomFeatureAddress(
+        address,
+        recorded.unexplained === 'inventory'
+          ? { kind: 'purgingPoolInventory' }
+          : { kind: 'purgingPoolOffer', slotKey: recorded.unexplained },
+      ),
+      record: record(roomIndex),
+    });
     return;
   }
-  // The list is authored once the Pool's own frontier is reached.
-  const capability = purgingPoolCandidateForProjectEvaluationAssembly(context.assembly(), address);
-  if (capability === undefined) return;
-  context.used.add(`${used}:slots`);
-  // Every listed trait and each sold slot's pick are claimed once across the list.
-  const claimed = new Set(pool.slots.map((entry) => entry.name));
-  // The record keeps only the list left on leaving: with rerolls it is assumed
-  // to be both the initial list and the last roll's, which every sale names.
-  const lastRoll = purgingPoolRerolls(occurrence.roomActions.order).at(-1);
-  const sell = (
-    slotKey: (typeof POOL_SLOTS)[number],
-    traitKey = authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)
-      ?.purgingPool?.traitKeyBySlot[slotKey],
-  ): boolean => {
-    if (lastRoll === undefined)
-      return insertRoomAction(context, biomeKey, occurrence.occurrenceId, {
-        kind: 'sellPurgingPoolTrait',
-        slotKey,
-      });
-    const sale = Object.freeze({
-      kind: 'sellPurgingPoolTrait' as const,
-      slotKey,
-      rollKey: lastRoll.rerollId,
-    });
-    const sold =
-      traitKey !== null &&
-      traitKey !== undefined &&
-      context.applyValid({
-        kind: 'ReplacePurgingPoolRollSlot',
-        action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, lastRoll),
-        slotKey,
-        traitKey,
-      }) &&
-      context.applyValid({
-        kind: 'InsertRoomAction',
-        action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, sale),
-        reference: sale,
-        index: actionCount(context, biomeKey, occurrence.occurrenceId),
-      });
-    if (sold)
-      noteOnce(
-        context,
-        `poolRolls:${occurrence.occurrenceId}`,
-        'pool',
-        'assumption',
-        createRoomFeatureAddress(address, { kind: 'purgingPoolInventory' }),
-        roomIndex,
-      );
-    return sold;
-  };
+  if (recorded.rerolls > 0) {
+    for (const { slotKey, ambiguous } of entries)
+      if (ambiguous)
+        context.note({
+          area: 'pool',
+          reason: 'assumption',
+          address: createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey }),
+          record: record(roomIndex),
+        });
+    return;
+  }
   // The record's list is the one on show at opening: the regenerated one when
   // the fountain use made the entry list stale.
-  const list = capability.refresh === undefined ? {} : { list: 'refresh' as const };
+  const capability = purgingPoolCandidateForProjectEvaluationAssembly(context.assembly(), address);
+  const list = capability?.refresh === undefined ? {} : { list: 'refresh' as const };
   const listed = (): Readonly<Partial<Record<string, string | null>>> => {
     const stocked = authoredOccurrence(
       context.assembly().project,
       biomeKey,
       occurrence.occurrenceId,
     )?.purgingPool;
-    return capability.refresh === undefined
+    return capability?.refresh === undefined
       ? (stocked?.traitKeyBySlot ?? {})
       : (stocked?.refreshTraitKeyBySlot ?? {});
   };
-  const recorded: {
-    readonly slotKey: (typeof POOL_SLOTS)[number];
-    readonly slot: number;
-    readonly traitKey: string;
-    readonly ambiguous: boolean;
-  }[] = [];
-  for (const [index, slotKey] of POOL_SLOTS.entries()) {
-    const slot = index + 1;
-    const feature = createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey });
-    let traitKey = pool.slots.find((entry) => entry.slot === slot)?.name;
-    let ambiguous = false;
-    if (traitKey === undefined && pool.soldSlots.includes(slot)) {
-      // Every trait the list on show could hold, whatever the slots were stocked with.
-      const eligible = new Set(
-        capability.refresh?.eligibleTraitKeys ?? capability.assessment.eligibleTraitKeys,
-      );
-      const sold = room.traits.removed.filter((name) => eligible.has(name) && !claimed.has(name));
-      traitKey = sold[0];
-      ambiguous = sold.length > 1;
-      // A Pool room grants no trait, so every sale shows among the room's lost
-      // traits; a sale they do not explain leaves its slot open and stops the plan.
-      if (traitKey === undefined) {
-        context.halt({
-          area: 'pool',
-          code: 'unexplainedSale',
-          address: feature,
-          record: record(roomIndex),
-        });
-        continue;
-      }
-      claimed.add(traitKey);
-    }
-    if (traitKey !== undefined) recorded.push({ slotKey, slot, traitKey, ambiguous });
-  }
-  // A sold slot past the list marks a sale that left no gap: the list on leaving is the last
-  // roll's, which holds the recorded list, and the sale was made from the initial list.
-  const earlier = pool.soldSlots.filter((slot) => slot > POOL_SLOTS.length);
-  if (earlier.length > 0) {
-    sellBeforeReroll();
-    return;
-  }
-  const replace = (slotKey: (typeof POOL_SLOTS)[number], traitKey: string | null) =>
+  const replace = (slotKey: PurgingPoolSlotKey, traitKey: string | null) =>
     context.apply({
       kind: 'ReplacePurgingPoolSlot',
       occurrence: address,
@@ -1579,17 +1392,17 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
   // slots' draws together, then a draw repeating one of them is drawn again past them.
   const writtenTogether = context.transaction(
     () =>
-      recorded.every(
+      entries.every(
         ({ slotKey, traitKey }) => listed()[slotKey] === traitKey || replace(slotKey, traitKey),
       ) &&
       POOL_SLOTS.every(
         (slotKey) =>
-          recorded.some((entry) => entry.slotKey === slotKey) ||
-          !recorded.some((entry) => entry.traitKey === listed()[slotKey]) ||
+          entries.some((entry) => entry.slotKey === slotKey) ||
+          !entries.some((entry) => entry.traitKey === listed()[slotKey]) ||
           replace(slotKey, null),
       ),
   );
-  for (const { slotKey, slot, traitKey, ambiguous } of recorded) {
+  for (const { slotKey, traitKey, sold, ambiguous } of entries) {
     const feature = createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey });
     const command: ProjectCommand = {
       kind: 'ReplacePurgingPoolSlot',
@@ -1613,7 +1426,7 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
         address: feature,
         record: record(roomIndex),
       });
-      if (pool.soldSlots.includes(slot))
+      if (sold)
         context.halt({
           area: 'pool',
           code: 'refusedSale',
@@ -1630,126 +1443,5 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
         applied: command,
         record: record(roomIndex),
       });
-    if (pool.soldSlots.includes(slot) && !sell(slotKey))
-      context.note({
-        area: 'pool',
-        reason: 'refused',
-        address: feature,
-        record: record(roomIndex),
-      });
-  }
-  function sellBeforeReroll(): void {
-    const inventory = createRoomFeatureAddress(address, { kind: 'purgingPoolInventory' });
-    const eligible = new Set(
-      capability?.refresh?.eligibleTraitKeys ?? capability?.assessment.eligibleTraitKeys,
-    );
-    // Each takes an initial-list slot from the right: no save shows where it stood.
-    const sales: {
-      readonly slotKey: (typeof POOL_SLOTS)[number];
-      readonly traitKey: string;
-      readonly ambiguous: boolean;
-    }[] = [];
-    for (const slotKey of [...POOL_SLOTS].reverse().slice(0, earlier.length)) {
-      const lost = room.traits.removed.filter((name) => eligible.has(name) && !claimed.has(name));
-      if (lost[0] === undefined) break;
-      claimed.add(lost[0]);
-      sales.push({ slotKey, traitKey: lost[0], ambiguous: lost.length > 1 });
-    }
-    if (lastRoll === undefined || sales.length < earlier.length) {
-      context.halt({
-        area: 'pool',
-        code: 'unexplainedSale',
-        address: inventory,
-        record: record(roomIndex),
-      });
-      return;
-    }
-    const authored = () =>
-      authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId);
-    const roll = roomActionAddress(context, biomeKey, occurrence.occurrenceId, lastRoll);
-    const pinRoll = ({ slotKey, traitKey }: (typeof recorded)[number]) =>
-      authored()?.purgingPool?.rerollTraitKeyBySlot?.[lastRoll.rerollId]?.[slotKey] === traitKey ||
-      context.applyValid({ kind: 'ReplacePurgingPoolRollSlot', action: roll, slotKey, traitKey });
-    const replace = (slotKey: (typeof POOL_SLOTS)[number], traitKey: string | null) =>
-      context.apply({
-        kind: 'ReplacePurgingPoolSlot',
-        occurrence: address,
-        slotKey,
-        traitKey,
-        ...list,
-      });
-    // The sold trait is stocked at its slot, a draw repeating it elsewhere drawn again, and its
-    // sale placed before the first reroll.
-    const sellInitial = ({ slotKey, traitKey }: (typeof sales)[number]) => {
-      const sale = Object.freeze({ kind: 'sellPurgingPoolTrait' as const, slotKey });
-      const firstRoll =
-        authored()?.roomActions.order.findIndex(
-          (reference) => reference.kind === 'rerollPurgingPool',
-        ) ?? -1;
-      return (
-        firstRoll >= 0 &&
-        POOL_SLOTS.every(
-          (other) => other === slotKey || listed()[other] !== traitKey || replace(other, null),
-        ) &&
-        (listed()[slotKey] === traitKey || replace(slotKey, traitKey)) &&
-        context.applyValid({
-          kind: 'InsertRoomAction',
-          action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, sale),
-          reference: sale,
-          index: firstRoll,
-        })
-      );
-    };
-    // The recorded list stands on the last roll; a sale from it is that roll's.
-    const sold = context.transaction(
-      () =>
-        recorded.every((entry) => pool.soldSlots.includes(entry.slot) || pinRoll(entry)) &&
-        sales.every(sellInitial) &&
-        recorded.every(
-          ({ slot, slotKey, traitKey }) =>
-            !pool.soldSlots.includes(slot) || sell(slotKey, traitKey),
-        ),
-    );
-    if (!sold) {
-      context.halt({
-        area: 'pool',
-        code: 'refusedSale',
-        address: inventory,
-        record: record(roomIndex),
-      });
-      return;
-    }
-    noteOnce(
-      context,
-      `poolRolls:${occurrence.occurrenceId}`,
-      'pool',
-      'assumption',
-      inventory,
-      roomIndex,
-    );
-    for (const { slotKey, traitKey, ambiguous } of sales)
-      if (ambiguous)
-        context.note({
-          area: 'pool',
-          reason: 'assumption',
-          address: createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey }),
-          applied: {
-            kind: 'ReplacePurgingPoolSlot',
-            occurrence: address,
-            slotKey,
-            traitKey,
-            ...list,
-          },
-          record: record(roomIndex),
-        });
-    for (const { slotKey, traitKey, ambiguous } of recorded)
-      if (ambiguous)
-        context.note({
-          area: 'pool',
-          reason: 'assumption',
-          address: createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey }),
-          applied: { kind: 'ReplacePurgingPoolRollSlot', action: roll, slotKey, traitKey },
-          record: record(roomIndex),
-        });
   }
 }

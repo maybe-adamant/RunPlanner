@@ -1,50 +1,101 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RoomActionReference } from '@run-planner/engine/authored-project';
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord } from '../src/import';
 import type { RunRecord } from '../src/run-record';
 import { describeEntry, fixture, occurrence, throughRoom } from './support/run-import';
 
 describe('run import of door, wheel, cage and Hub rerolls', () => {
-  it('authors recorded Well and Pool rerolls unpinned, placing purchases and sales on the last', () => {
-    const record = fixture('underworld-933-abandoned');
-    const rooms = record.rooms.slice(0, 14);
-    const { exit: _exit, ...last } = rooms[13]!;
-    void _exit;
-    const imported = projectFromRunRecord(catalog, {
+  describe('a Well rerolled in the room search', () => {
+    // The Dream run's room as if its Well had been rerolled once and TemporaryMoveSpeedTrait,
+    // which the opening stock did not hold, bought from the reroll at `worldTime`.
+    const withWellReroll = (
+      record: RunRecord,
+      roomIndex: number,
+      worldTime: number,
+    ): RunRecord => ({
       ...record,
-      route: { biomes: ['F'], dream: false },
-      outcome: { kind: 'abandoned', endingRoom: last.name },
-      rooms: [...rooms.slice(0, 13), { ...last, spentRerolls: { WellShop: 1, SellTraits: 1 } }],
+      rooms: record.rooms.map((room, index) => {
+        if (index === roomIndex)
+          return {
+            ...room,
+            spentRerolls: { ...room.spentRerolls, WellShop: 1 },
+            store: { ...room.store!, unstockedPurchases: ['TemporaryMoveSpeedTrait'] },
+            traits: {
+              ...room.traits,
+              acquired: [
+                ...room.traits.acquired,
+                { name: 'TemporaryMoveSpeedTrait', worldTime, remainingUses: 8 },
+              ],
+            },
+          };
+        if (index !== roomIndex + 1 || room.entry === undefined) return room;
+        return {
+          ...room,
+          entry: {
+            ...room.entry,
+            numRerolls: (room.entry.numRerolls ?? 0) - 1,
+            wellShopPurchases: { ...room.entry.wellShopPurchases, TemporaryMoveSpeedTrait: 1 },
+            traits: { ...room.entry.traits, TemporaryMoveSpeedTrait: { remainingUses: 8 } },
+          },
+        };
+      }),
     });
-    const postboss = occurrence(imported.project, 'F-r11:postboss');
-    // The opening stock stays the initial roll; the record keeps no later roll's content.
-    expect(postboss.stygianWell?.offerKeyBySlot.secondRight).toBe('TemporaryForcedSecretDoorTrait');
-    expect(postboss.roomActions.order.slice(-4)).toEqual([
-      { kind: 'rerollStygianWell', rerollId: 'r1' },
-      { kind: 'rerollPurgingPool', rerollId: 'r1' },
-      // Placed rows record the item content they act on.
-      {
-        kind: 'purchaseStygianWellOffer',
-        generationKey: 'r1:secondRight',
-        content: ['TemporaryForcedSecretDoorTrait'],
-      },
-      { kind: 'sellPurgingPoolTrait', slotKey: 'middle', rollKey: 'r1', content: ['CastNovaBoon'] },
-    ]);
-    expect(postboss.stygianWell?.rerollOfferKeyBySlot).toEqual({
-      r1: { secondRight: 'TemporaryForcedSecretDoorTrait' },
+    const wellRows = (references: readonly RoomActionReference[]) =>
+      references.filter((reference) => reference.kind.includes('StygianWell'));
+
+    it('buys from the opening stock before the reroll and from the reroll after it', () => {
+      // Dream_PostBoss03 bought TemporaryImprovedSecondaryTrait from its opening stock.
+      const imported = projectFromRunRecord(
+        catalog,
+        withWellReroll(throughRoom(fixture('dream'), 32), 32, 792),
+      );
+      expect(imported.report.rooms?.[32]?.verdict).toBe('accepted');
+      const postboss = occurrence(imported.project, 'O-r30:postboss');
+      expect(wellRows(postboss.roomActions.order)).toEqual([
+        {
+          kind: 'purchaseStygianWellOffer',
+          generationKey: 'initial:secondRight',
+          content: ['TemporaryImprovedSecondaryTrait'],
+        },
+        { kind: 'rerollStygianWell', rerollId: 'r1' },
+        {
+          kind: 'purchaseStygianWellOffer',
+          generationKey: 'r1:secondLeft',
+          content: ['TemporaryMoveSpeedTrait'],
+        },
+      ]);
+      // The reroll's unbought slots keep their draws, which the record does not name.
+      expect(
+        imported.report.entries
+          .filter((entry) => entry.area === 'well' && entry.record?.roomIndex === 32)
+          .map(describeEntry),
+      ).toEqual([
+        'notInRecord well r32 roomFeature@O-r30:postboss -> InsertStygianWellReroll(O-r30:postboss)',
+      ]);
     });
-    expect(postboss.purgingPool?.rerollTraitKeyBySlot).toEqual({ r1: { middle: 'CastNovaBoon' } });
-    expect(
-      imported.report.entries
-        .filter((entry) => entry.reason === 'assumption' && entry.record?.roomIndex === 13)
-        .map(describeEntry),
-    ).toEqual(
-      expect.arrayContaining([
-        'assumption well r13 roomFeature@F-r11:postboss',
-        'assumption pool r13 roomFeature@F-r11:postboss',
-      ]),
-    );
+
+    it("uses a Fields room's Well once its cages are collected", () => {
+      // H_Combat11's second cage granted LobAmmoMagnetismTrait before the Well's purchase.
+      const imported = projectFromRunRecord(
+        catalog,
+        withWellReroll(throughRoom(fixture('dream'), 37), 37, 920),
+      );
+      expect(imported.report.rooms?.[37]?.verdict).toBe('accepted');
+      const order = occurrence(imported.project, 'H-r37').roomActions.order;
+      const lastCage = order.findLastIndex((reference) => reference.kind === 'completeFieldsCage');
+      const firstWell = order.findIndex((reference) => reference.kind.includes('StygianWell'));
+      expect(firstWell).toBeGreaterThan(lastCage);
+      expect(wellRows(order)).toEqual([
+        { kind: 'rerollStygianWell', rerollId: 'r1' },
+        {
+          kind: 'purchaseStygianWellOffer',
+          generationKey: 'r1:secondLeft',
+          content: ['TemporaryMoveSpeedTrait'],
+        },
+      ]);
+    });
   });
 
   describe('a Pool sale that left no gap in the recorded list', () => {
@@ -70,7 +121,8 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
           : room,
       );
 
-    it('sells from the initial list before the reroll, whose list the record keeps', () => {
+    it('sells from the initial list, placing no reroll the engine does not offer', () => {
+      // Run 933 holds no card enabling Pool rerolls: the recorded one stays undone and reported.
       const rooms = record.rooms.slice(0, 14);
       const { exit: _exit, ...last } = rooms[13]!;
       void _exit;
@@ -82,19 +134,14 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
       });
       const pool = occurrence(imported.project, 'F-r11:postboss');
       expect(pool.purgingPool?.traitKeyBySlot.right).toBe('CastNovaBoon');
-      expect(pool.purgingPool?.rerollTraitKeyBySlot).toEqual({
-        r1: {
-          left: 'DemeterCastBoon',
-          middle: 'HestiaSpecialBoon',
-          right: 'ElementalBaseDamageBoon',
-        },
-      });
       expect(
         pool.roomActions.order.filter((reference) => reference.kind.includes('PurgingPool')),
-      ).toEqual([
-        { kind: 'sellPurgingPoolTrait', slotKey: 'right', content: ['CastNovaBoon'] },
-        { kind: 'rerollPurgingPool', rerollId: 'r1' },
-      ]);
+      ).toEqual([{ kind: 'sellPurgingPoolTrait', slotKey: 'right', content: ['CastNovaBoon'] }]);
+      expect(
+        imported.report.entries
+          .filter((entry) => entry.area === 'pool' && entry.record?.roomIndex === 13)
+          .map(describeEntry),
+      ).toEqual(['assumption pool r13 occurrence@F-r11:postboss']);
     });
 
     it('stops at a sale no reroll explains', () => {

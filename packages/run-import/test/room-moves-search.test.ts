@@ -4,6 +4,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
   createBiomeAddress,
+  createOccurrenceAddress,
   createOccurrenceId,
   createRoomActionAddress,
   roomActionKey,
@@ -36,14 +37,26 @@ function without(
     .roomActions.order.filter((action) => kinds.includes(action.kind))
     .reduce(
       (document, action) =>
-        applyProjectCommand(document, catalog, {
-          kind: 'RemoveRoomAction',
-          action: createRoomActionAddress(
-            biome,
-            createOccurrenceId(occurrenceId),
-            roomActionKey(action),
-          ),
-        }),
+        applyProjectCommand(
+          document,
+          catalog,
+          // A Well purchase is taken back by its own command.
+          action.kind === 'purchaseStygianWellOffer'
+            ? {
+                kind: 'SetStygianWellPurchase',
+                occurrence: createOccurrenceAddress(biome, createOccurrenceId(occurrenceId)),
+                generationKey: action.generationKey,
+                purchased: false,
+              }
+            : {
+                kind: 'RemoveRoomAction',
+                action: createRoomActionAddress(
+                  biome,
+                  createOccurrenceId(occurrenceId),
+                  roomActionKey(action),
+                ),
+              },
+        ),
       project,
     );
 }
@@ -57,11 +70,12 @@ describe('the room search over a real room', () => {
   });
 
   it('drops a state another order of the same moves reached', () => {
-    // H_PostBoss01 (room 32) before its fountain and rack uses: without stamps to order them,
-    // both orders reach one state, and the second is dropped.
+    // H_PostBoss01 (room 32) before its fountain and rack uses and its Well purchase: without
+    // stamps to order them, the orders reach one state, and the later ones are dropped.
     const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
+      'purchaseStygianWellOffer',
     ]);
     const search = searchRoomMoves(walkOn(record, entered, 32).context, 32, { stampOrder: false });
     expect(search.repeated).toBeGreaterThan(0);
@@ -74,6 +88,7 @@ describe('the room search over a real room', () => {
     const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
+      'purchaseStygianWellOffer',
     ]);
     const search = searchRoomMoves(walkOn(record, entered, 32).context, 32, {
       stampOrder: false,
@@ -90,6 +105,7 @@ describe('the room search over a real room', () => {
     const entered = without(project, 'H', postbossOf(project), [
       'useFountain',
       'interactKeepsakeRack',
+      'purchaseStygianWellOffer',
     ]);
     expect(searchRoomMoves(walkOn(record, entered, 32).context, 32, { limit: 1 })).toMatchObject({
       nodes: 1,
@@ -104,8 +120,10 @@ describe('the room search over a real room', () => {
       onRoomSearch: (roomIndex) => searched.push(roomIndex),
     });
     const capped = imported.report.entries.filter((entry) => entry.reason === 'searchCapped');
+    // F_PostBoss01 (room 13) also plays its fountain, rack and two Well purchases.
     expect(capped.map((entry) => [entry.area, entry.record?.roomIndex])).toEqual([
       ['roomActionOrder', 8],
+      ['roomActionOrder', 13],
     ]);
     expect(imported.kind).toBe('complete');
     expect(searched).toEqual([...Array(14).keys()]);
