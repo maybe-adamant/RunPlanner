@@ -339,9 +339,9 @@ function appendVisit(
     }
     if (index > 0) appendDeparture(writer, visit.target.room, true, 'newRoom');
     appendCanonicalRoomLifecycle(writer, catalog, local, fail, {
-      // A side room has no other door: its unlock precedes its commit.
-      beforeEvent(eventWriter, event) {
-        if (event.kind === 'roomCommitted') appendPhantomExit(eventWriter, catalog, local);
+      // A side room's only door, its hidden return door, is created as its doors open.
+      afterEvent(eventWriter, event) {
+        if (event.kind === 'doorsOpened') appendPhantomExit(eventWriter, catalog, local);
       },
       departureDestination: 'restore',
     });

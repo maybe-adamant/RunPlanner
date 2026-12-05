@@ -974,6 +974,7 @@ export function createHistoryFold(seed?: HistoryStateView, from?: HistoryFoldSta
       case 'hermesShrinePurchaseReached':
       case 'hermesShrineRushReached':
       case 'encounterInteractionReached':
+      case 'doorsOpened':
       case 'roomCommitted':
         break;
     }

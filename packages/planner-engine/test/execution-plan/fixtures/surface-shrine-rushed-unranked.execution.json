@@ -5899,7 +5899,7 @@
                   "remainingUses": 2,
                   "rushed": true,
                   "dueOccurrenceId": "surface-o-combat07",
-                  "dueSequence": 362
+                  "dueSequence": 381
                 },
                 {
                   "sourceKey": "hermesShrineDelivery:%5B%22Surface%22%2C%22O%22%2C%22surface-o-combat07%22%2C%22travelDealRefill%22%5D",
@@ -10287,7 +10287,7 @@
                   "remainingUses": 0,
                   "rushed": false,
                   "dueOccurrenceId": "surface-q-preboss",
-                  "dueSequence": 836
+                  "dueSequence": 881
                 }
               ],
               "stygianWell": {
@@ -10804,5 +10804,5 @@
       }
     }
   ],
-  "planFingerprint": "72f437eb"
+  "planFingerprint": "95e7a566"
 }

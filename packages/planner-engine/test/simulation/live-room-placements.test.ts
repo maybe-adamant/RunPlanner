@@ -23,8 +23,10 @@ import {
   spawnedLootForProjectEvaluationAssembly,
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
+import { loadDreamHeraArtificerEchoCheckpoint } from '@run-planner/test-fixtures/checkpoints/dream';
 import {
   loadSurfaceNOHermesShrineDeliveryCheckpoint,
+  loadSurfaceNShrineSideRoomDeliveryCheckpoint,
   loadSurfaceScheduledLifecycleCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/surface';
 import {
@@ -42,6 +44,7 @@ import {
 import { purchaseTestHermesShrineOffer, settleTestEdit } from '@run-planner/test-fixtures/shared';
 import {
   loadSurfaceNOProject,
+  nLocalOccurrenceId,
   oBiome,
   oOccurrenceIds,
   placeDueHermesShrineDeliveries,
@@ -998,6 +1001,52 @@ describe('what the walk reached', () => {
     expect(roomWalk(opened, fWell).reached({ kind: 'doorsOpened' })).toBe(true);
     const after = liveRoomForProjectEvaluationAssembly(catalog, opened, fWell)!;
     expect(objectsAt(after, after.frontier)).toContain('stygianWell');
+  });
+
+  it('opens no doors while a required row they wait on is unplaced, rows taken before it or not', () => {
+    // Echo's replay is the Bridge's last required row: the talk ranked before it is taken
+    // as the doors step runs, but the doors stay shut.
+    const bridge = createOccurrenceAddress(
+      createBiomeAddress('Dream', 'H'),
+      createOccurrenceId('78369aea-a352-409f-9ab6-0694e96e0339'),
+    );
+    const replay = roomOrder(loadDreamHeraArtificerEchoCheckpoint(), bridge)[1]!;
+    const assembly = simulateProjectAssembly(
+      catalog,
+      settleTestEdit(loadDreamHeraArtificerEchoCheckpoint(), {
+        kind: 'RemoveRoomAction',
+        action: createRoomActionAddress(
+          createBiomeAddress('Dream', 'H'),
+          bridge.occurrenceId,
+          roomActionKey(replay),
+        ),
+      }),
+    );
+    expect(roomWalk(assembly, bridge).reached({ kind: 'doorsOpened' })).toBe(false);
+  });
+
+  it('offers a side room’s Shrine only once its reward opens the doors', () => {
+    const side = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'N'),
+      nLocalOccurrenceId('combat11', 'sideDoor1'),
+    );
+    const reward = {
+      kind: 'interactIncomingReward',
+      producerPoint: 'roomRewardPickup',
+      acquisitionRole: 'self',
+    } as const;
+    const project = loadSurfaceNShrineSideRoomDeliveryCheckpoint();
+    const assembly = simulateProjectAssembly(
+      catalog,
+      withRoomOrder(
+        project,
+        side,
+        roomOrder(project, side).filter((row) => roomActionKey(row) !== roomActionKey(reward)),
+      ),
+    );
+    expect(roomWalk(assembly, side).reached({ kind: 'doorsOpened' })).toBe(false);
+    const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, side)!;
+    expect(objectsAt(live, live.frontier)).not.toContain('hermesShrine');
   });
 
   it('stops at a required pickup on the ground before the wheel choice a placed row waits on', () => {

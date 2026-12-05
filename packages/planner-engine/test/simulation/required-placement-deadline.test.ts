@@ -51,7 +51,7 @@ function stop(project: ProjectDocument) {
 }
 
 describe('a required row left unplaced', () => {
-  it('falls due before a later-window row placed after it', () => {
+  it('falls due at Doors open, before a Well purchase placed after it', () => {
     const shop = room('Underworld', 'F', 'golden-f-preboss-shop:postboss');
     const fountain = { kind: 'useFountain' } as const;
     const finding = stop(
@@ -69,13 +69,7 @@ describe('a required row left unplaced', () => {
         shop.occurrenceId,
         roomActionKey(fountain),
       ),
-      evidence: {
-        deadline: 'action',
-        deadlineAction: roomActionKey({
-          kind: 'purchaseStygianWellOffer',
-          generationKey: 'initial:secondLeft',
-        }),
-      },
+      evidence: { deadline: 'doorsOpened' },
     });
   });
 

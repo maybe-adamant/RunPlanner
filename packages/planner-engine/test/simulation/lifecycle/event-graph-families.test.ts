@@ -746,13 +746,14 @@ describe('Boss', () => {
     ).not.toThrow();
   });
 
-  it('makes an unplaced Boss drop due at leave', () => {
+  it('makes an unplaced Boss drop due at Doors open', () => {
     const run = corpusRun('execution/f-opening');
     const reference = observe(run, fBoss).reference('collectRequiredReward');
     const room = observe(simulate(removed(run.project, fBoss, reference)), fBoss);
 
-    expect(room.fragment.blockedDeadline).toEqual({ kind: 'leave' });
+    expect(room.fragment.blockedDeadline).toEqual({ kind: 'doorsOpened' });
     expect(room.walk).toContain('bossDefeated(Encounter)');
+    expect(room.walk).not.toContain('doorsOpened');
   });
 });
 
@@ -795,9 +796,8 @@ describe('Postboss', () => {
     ]);
   });
 
-  it('draws no doors in the walk and reaches the next row right after the fountain', () => {
-    // A Postboss room's way on is fixed: its Doors open draws nothing, so the walk
-    // has no door event; the Timeline places Doors open between these rows.
+  it('opens its doors in the walk right after the fountain, drawing none', () => {
+    // A Postboss room's way on is fixed: its doors open with the fountain and draw nothing.
     const room = observe(corpusRun('execution/f-opening'), fPostboss);
     const rack = room.rank('interactKeepsakeRack');
 
@@ -805,7 +805,10 @@ describe('Postboss', () => {
       generatesOutgoing: false,
     });
     expect(room.walk).not.toContain('outgoingGenerationCheckpoint');
-    expect(room.walk[position(room.walk, 'fountainUsed') + 1]).toBe(rack);
+    expect(room.walk.slice(position(room.walk, 'fountainUsed') + 1).slice(0, 2)).toEqual([
+      'doorsOpened',
+      rack,
+    ]);
     expectInOrder(room.timeline, [room.rank('useFountain'), 'doorsOpened', rack]);
   });
 });
@@ -876,8 +879,9 @@ describe('Fields', () => {
   it('draws the doors in the walk once the last cage reward is taken', () => {
     const room = observe(corpusRun('checkpoint/underworld-fgh'), hFields);
     const last = position(room.walk, room.rank('interactLocalReward:cages:cage1'));
-    expect(room.walk.slice(last + 1, last + 3)).toEqual([
+    expect(room.walk.slice(last + 1, last + 4)).toEqual([
       'acquisitionPointReached',
+      'doorsOpened',
       'outgoingGenerationCheckpoint',
     ]);
   });
@@ -937,7 +941,9 @@ describe('the rest', () => {
     const walk = walkTokens(hub, new Map());
 
     expect(walk.filter((token) => token.startsWith('encounter'))).toEqual([]);
-    expect(walk[position(walk, 'roomEntered') + 1]).toBe('outgoingGenerationCheckpoint');
+    expect(
+      walk.slice(position(walk, 'roomEntered') + 1, position(walk, 'roomEntered') + 3),
+    ).toEqual(['doorsOpened', 'outgoingGenerationCheckpoint']);
   });
 
   it('opens a Preboss shop’s doors at entry, before its purchases', () => {
@@ -1051,10 +1057,11 @@ describe('the rest', () => {
   it('starts and completes a World Shop’s encounter at entry, then draws its doors', () => {
     const room = observe(corpusRun('checkpoint/underworld-f-midshop-pom-frontier'), fMidShop);
     const entered = position(room.walk, 'roomEntered');
-    expect(room.walk.slice(entered, entered + 4)).toEqual([
+    expect(room.walk.slice(entered, entered + 5)).toEqual([
       'roomEntered',
       'encounterStarted(Encounter)',
       'encounterCompleted(Encounter)',
+      'doorsOpened',
       'outgoingGenerationCheckpoint',
     ]);
     expect(room.walk).not.toContain('encounterDepthAdvanced(Encounter)');

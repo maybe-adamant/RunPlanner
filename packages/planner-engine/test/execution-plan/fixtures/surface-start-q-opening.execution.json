@@ -10499,7 +10499,7 @@
                   "remainingUses": 0,
                   "rushed": false,
                   "dueOccurrenceId": "surface-q-preboss",
-                  "dueSequence": 837
+                  "dueSequence": 882
                 }
               ],
               "stygianWell": {
@@ -11016,5 +11016,5 @@
       }
     }
   ],
-  "planFingerprint": "5808c26f"
+  "planFingerprint": "c696a119"
 }

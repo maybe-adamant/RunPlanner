@@ -72,20 +72,6 @@ function authoredRoom(
   return room?.kind === 'authored' ? room : undefined;
 }
 
-/** The required action whose settlement makes the room's exit usable, when one is ranked. */
-function exitUsableRow(room: CanonicalAuthoredRoom): RoomActionRow | undefined {
-  return room.roomActionRoster.rows.reduce<RoomActionRow | undefined>(
-    (last, candidate) =>
-      !candidate.stale &&
-      candidate.rank !== null &&
-      candidate.participation === 'required' &&
-      (last === undefined || candidate.rank > last.rank!)
-        ? candidate
-        : last,
-    undefined,
-  );
-}
-
 /** Whether a walked event is the one a ranked row's player action emits. */
 function rowSettledBy(event: HistoryEvent, row: RoomActionRow): boolean {
   const reference = row.reference;
@@ -194,32 +180,6 @@ function walkedRoomAction(
         room.occurrenceId,
         row.key,
       );
-}
-
-/** The exit rows whose settlement the doors-open marker reads. */
-const DOOR_EXIT_ACTIONS: ReadonlySet<RoomActionRow['reference']['kind']> = new Set([
-  'interactAcquisitionEntry',
-  'interactShopOffer',
-  'interactLocalReward',
-  'interactEncounter',
-  'purchaseStygianWellOffer',
-]);
-
-/**
- * Whether the doors open at this walked event: at outgoing generation, unless
- * a required action ranked after it (a flushed Shrine delivery) or a room with
- * no outgoing generation makes the exit usable at that action instead.
- */
-function doorsOpenAt(room: CanonicalAuthoredRoom, event: HistoryEvent): boolean {
-  const generates = room.roomActionRoster.eventGraph.events.some(
-    (event) => event.kind === 'doorsOpened' && event.generatesOutgoing,
-  );
-  const exit = exitUsableRow(room);
-  const atExitRow =
-    exit !== undefined && (!generates || exit.bounds.enabler?.kind === 'doorsOpened');
-  return atExitRow
-    ? DOOR_EXIT_ACTIONS.has(exit.reference.kind) && rowSettledBy(event, exit)
-    : event.kind === 'outgoingGenerationCheckpoint';
 }
 
 /**
@@ -727,7 +687,7 @@ export function withGoldEvents(
         room: enteredRoom.origin,
       }),
     ]);
-  const doorsOpenHere = room !== undefined && doorsOpenAt(room, event);
+  const doorsOpenHere = room !== undefined && event.kind === 'doorsOpened';
   const roomAction = room === undefined ? undefined : walkedRoomAction(room, event);
   const doorsOpen: readonly GoldEventPublication[] = doorsOpenHere
     ? [Object.freeze({ kind: 'doorsOpen' as const, sequence: event.sequence, room: roomOrigin! })]

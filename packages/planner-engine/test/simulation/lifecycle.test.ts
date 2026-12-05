@@ -1137,6 +1137,7 @@ describe('single-room lifecycle execution', () => {
       'producerPointReached',
       'producerPointReached',
       'producerRoleAdvanced',
+      'doorsOpened',
       'outgoingGenerationCheckpoint',
       'roomCommitted',
       'roomCountersAdvanced',
@@ -1148,9 +1149,9 @@ describe('single-room lifecycle execution', () => {
       role: 'source',
       lifecyclePoint: 'roomRewardPickup',
     });
-    expect(fragment.events[13]).toMatchObject({ kind: 'roomCountersAdvanced' });
+    expect(fragment.events[14]).toMatchObject({ kind: 'roomCountersAdvanced' });
     expect(fragment.events.map((event) => event.sequence)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     ]);
     expect(fragment.events.every((event) => event.origin === origin)).toBe(true);
     expect(Object.isFrozen(fragment)).toBe(true);
@@ -1251,6 +1252,7 @@ describe('single-room lifecycle execution', () => {
         'encounterDepthAdvanced',
         'encounterCompleted',
         'encounterEndEffectsApplied',
+        'doorsOpened',
         'outgoingGenerationCheckpoint',
         'roomCommitted',
         'roomCountersAdvanced',
@@ -1298,6 +1300,7 @@ describe('single-room lifecycle execution', () => {
       'producerPointReached',
       'producerPointReached',
       'producerRoleAdvanced',
+      'doorsOpened',
       'outgoingGenerationCheckpoint',
       'roomCommitted',
       'roomCountersAdvanced',
@@ -1332,6 +1335,7 @@ describe('single-room lifecycle execution', () => {
       'roomEntered',
       'encounterStarted',
       'encounterCompleted',
+      'doorsOpened',
       'outgoingGenerationCheckpoint',
       'roomCommitted',
       'roomCountersAdvanced',

@@ -946,14 +946,8 @@ function roomStop(
     passed.some((event) => event.kind === 'roomCommitted')
   )
     return stop('exit', entries.length, 'before');
-  // Doors open generates the room's doors in its own stage; exit work is the leave stage.
-  const generation = room.roomActionRoster.eventGraph.events.some(
-    (event) => event.kind === 'doorsOpened' && event.generatesOutgoing,
-  )
-    ? ROOM_WALK_STAGES.doorsOpened
-    : -1;
-  const exitWork = ROOM_WALK_STAGES.leave;
-  const generated = generation >= 0 && passed.some((event) => event.operationIndex >= generation);
+  // Doors open is passed with its own event, which every room's walk emits.
+  const opened = passed.some((event) => event.kind === 'doorsOpened');
   const phaseEvent = (kind: HistoryEvent['kind'], phaseKey: string, event: HistoryEvent) =>
     event.kind === kind && 'phaseKey' in event && event.phaseKey === phaseKey;
   /** Whether an event is the boundary's own: the walk settles that boundary with it. */
@@ -978,7 +972,7 @@ function roomStop(
       case 'wheelsOpen':
         return event.kind === 'offerPointMaterialized' && event.offerPoint === boundary.wheelKey;
       case 'doorsOpened':
-        return false;
+        return event.kind === 'doorsOpened';
     }
   };
   const boundaryPassed = (index: number): boolean => {
@@ -999,6 +993,7 @@ function roomStop(
       case 'bossDefeated':
       case 'combatEnded':
       case 'wheelsOpen':
+      case 'doorsOpened':
         return passed.some((event) => boundaryEvent(index, event));
       case 'encounterEnd': {
         if (passed.some((event) => boundaryEvent(index, event))) return true;
@@ -1013,10 +1008,6 @@ function roomStop(
           passed.some((event) => event.sequence > completed.sequence)
         );
       }
-      case 'doorsOpened':
-        return generation >= 0
-          ? generated
-          : exitWork >= 0 && passed.some((event) => event.operationIndex >= exitWork);
     }
   };
   // An entry is reached at the contact only when every boundary before it was passed: a
@@ -1075,12 +1066,12 @@ function roomStop(
   if (doorsOpened < 0)
     throw new BiomeMaterializationContractError(`${room.gameName} has no Doors open boundary`);
   // A door's generation or offer, or the store they draw from, blocks inside the doors
-  // opening. A missing Timeline action blocks only after the doors opened (its window
-  // follows outgoing generation).
+  // opening, which ends with the doors stage. A missing Timeline action blocks only after
+  // the doors opened (its window follows them).
   if (
-    (generated || (generation >= 0 && atContact?.operationIndex === generation)) &&
+    (opened || atContact?.kind === 'doorsOpened') &&
     located.finding.origin.kind !== 'roomAction' &&
-    !passed.some((event) => event.operationIndex > generation)
+    !passed.some((event) => event.operationIndex > ROOM_WALK_STAGES.doorsOpened)
   )
     return stop('timeline', doorsOpened, 'entry');
   const unpassed = entries.findIndex(

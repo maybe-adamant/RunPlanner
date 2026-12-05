@@ -195,7 +195,7 @@ function placementDeadline(
     (event) =>
       event.sequence > sequence &&
       semanticAddressKey(event.origin) === roomKey &&
-      (event.kind === 'outgoingGenerationCheckpoint' || event.kind === 'roomCommitted'),
+      (event.kind === 'doorsOpened' || event.kind === 'roomCommitted'),
   );
   const closing =
     closingEvent === undefined
@@ -2340,6 +2340,7 @@ const chronologySeamTable: { readonly [K in HistoryEvent['kind']]: ChronologySea
     requiredObjectCompleted: { step: advanceOnly },
     producerPointReached: { step: advanceOnly },
     producerRoleAdvanced: { step: reachedOfferSettled },
+    doorsOpened: { step: advanceOnly },
     outgoingGenerationCheckpoint: { step: outgoingGenerationCheckpoint },
     hermesShrineDeliveriesScheduled: { step: hermesShrineDeliveriesScheduled },
     hermesShrinePurchaseReached: { step: hermesShrinePurchaseReached },

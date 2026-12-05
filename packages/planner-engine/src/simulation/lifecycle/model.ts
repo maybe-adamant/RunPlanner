@@ -160,6 +160,10 @@ export type RoomLifecycleEvent =
       readonly role: string;
       readonly lifecyclePoint: ProducerLifecyclePointKey;
     })
+  | (RoomLifecycleEventBase & {
+      /** The room's exits unlock: every room's doors step, where its required work is done. */
+      readonly kind: 'doorsOpened';
+    })
   | (RoomLifecycleEventBase & { readonly kind: 'outgoingGenerationCheckpoint' })
   | (RoomLifecycleEventBase & {
       /** Shrine purchases are scheduled at the source-room cleanup boundary. */

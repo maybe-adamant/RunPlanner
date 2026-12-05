@@ -844,7 +844,7 @@ and publication, which takes complete plans only, never sees one. Door, cage, wh
 their rank as real store draws against every target's current reward; a
 rerolled owner then offers its current reward onward and acquires the reward
 held beside its first draw. A hidden return door settles at its room's first
-outgoing generation, publishing the placeholder and reward it settled when
+doors opening, publishing the placeholder and reward it settled when
 either was unpinned. A rerolled screen's whole chain settles with its offer:
 the earlier screens are judged against the final screen's build in force
 and spend once, when the screen closes. Well and Pool rolls settle at their

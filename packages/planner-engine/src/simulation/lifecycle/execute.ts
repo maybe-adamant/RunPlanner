@@ -466,14 +466,12 @@ function createRoomActionSchedule(context: ExecutionContext) {
     .filter((row) => row.rank !== null && !skippedInteraction(row) && !row.stale)
     .sort((left, right) => left.rank! - right.rank!);
   let cursor = 0;
-  let shrineScheduled = false;
 
   const scheduleShrineDeliveries = (
     operationIndex: number,
     initial: ExecutionState,
   ): ExecutionState => {
-    if (shrineScheduled || context.input.hermesShrine === undefined) return initial;
-    shrineScheduled = true;
+    if (context.input.hermesShrine === undefined) return initial;
     const purchaseActions = roster.rows.flatMap((row) =>
       row.reference.kind === 'purchaseHermesShrineOffer' ? [row.reference] : [],
     );
@@ -818,12 +816,10 @@ function createRoomActionSchedule(context: ExecutionContext) {
   /** The room is left: every ranked row is taken and no required row is left unplaced. */
   const leave = (operationIndex: number, initial: ExecutionState): ExecutionState => {
     if (initial.blockedAt !== undefined) return initial;
-    // A room without doors schedules its Shrine's deliveries as it is left.
-    const doorless = !context.profile.generatesOutgoing;
     const state = advance(
       { kind: 'rank', rank: Number.POSITIVE_INFINITY },
       operationIndex,
-      doorless ? scheduleShrineDeliveries(operationIndex, initial) : initial,
+      initial,
     );
     if (state.blockedAt !== undefined) return state;
     const missing = unplacedBefore(leavePoint);
@@ -1056,12 +1052,13 @@ export function executeRoomLifecycle(
       roomEffects.requiredObjects(at('afterCombat'), state, 'requiredObjectCompleted'),
     ),
     ...points.filter((point) => point !== 'beforeCombat').map(rewardPoint('afterCombat')),
-    ...when(
-      profile.generatesOutgoing,
-      (state) => schedule.doorsOpen(ROOM_WALK_STAGES.doorsOpened, state),
-      (state) => appendEvent(state, at('doorsOpened'), { kind: 'outgoingGenerationCheckpoint' }),
-      (state) => schedule.doorsOpened(ROOM_WALK_STAGES.doorsOpened, state),
+    // Every room's exits unlock; only a room with doors generates them as they do.
+    (state) => schedule.doorsOpen(ROOM_WALK_STAGES.doorsOpened, state),
+    (state) => appendEvent(state, at('doorsOpened'), { kind: 'doorsOpened' }),
+    ...when(profile.generatesOutgoing, (state) =>
+      appendEvent(state, at('doorsOpened'), { kind: 'outgoingGenerationCheckpoint' }),
     ),
+    (state) => schedule.doorsOpened(ROOM_WALK_STAGES.doorsOpened, state),
     (state) => schedule.leave(ROOM_WALK_STAGES.leave, state),
     (state) => roomEffects.commit(at('leave'), state),
     (state) => appendEvent(state, at('exit'), { kind: 'roomExited' }),
