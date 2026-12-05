@@ -575,8 +575,8 @@ export function doorsReadyAfterRank<Row extends DoorsRow>(
 /**
  * The last rank that settles before the doors open, as the game sees the room:
  * a required row they wait on still unplaced holds them after every placed row.
- * The walk keeps `doorsReadyAfterRank`, since it stops at that unplaced row
- * and runs no row ranked past the doors before it.
+ * The walk keeps `doorsReadyAfterRank`: it takes the placed rows that may
+ * precede the doors, then stops at that unplaced row.
  */
 export function doorsHeldThroughRank(rows: readonly DoorsRow[]): number {
   const ready = doorsReadyAfterRank(rows);
