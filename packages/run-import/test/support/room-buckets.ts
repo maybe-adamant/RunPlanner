@@ -2,7 +2,7 @@ import { catalog } from '@run-planner/hades2-catalog';
 import { traitMaxHealthRollWidth } from '@run-planner/engine/authored-project';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 import { compareImportToRecord } from '../../src/conformance';
-import type { RunImport } from '../../src/import';
+import type { RunImport, RunImportOptions } from '../../src/import';
 import { RecordOccurrences } from '../../src/occurrences';
 import type { RunImportReportEntry, RunImportRoomUncheckedReason } from '../../src/report';
 import type { RunRecord } from '../../src/run-record';
@@ -111,12 +111,16 @@ function parentRooms(imported: RunImport, occurrences: RecordOccurrences) {
 const CHECK_REASONS = new Set(['mismatch', 'stopped']);
 
 /** Imports `record` and buckets each of its rooms at its next entry save. */
-export function measureRun(name: string, record: RunRecord): RunMeasurement {
+export function measureRun(
+  name: string,
+  record: RunRecord,
+  options?: RunImportOptions,
+): RunMeasurement {
   const began = performance.now();
   const {
     result: { imported, late },
     samples: taken,
-  } = timedCalls(() => importObservingLateEdits(catalog, record));
+  } = timedCalls(() => importObservingLateEdits(catalog, record, options));
   const importMs = performance.now() - began;
 
   const occurrences = new RecordOccurrences(catalog, record);

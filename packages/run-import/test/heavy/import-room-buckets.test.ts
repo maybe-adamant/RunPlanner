@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
+import type { RunImportOptions } from '../../src/import';
 import type { ComposedRoom } from '../support/composed-rooms';
 import { fixture } from '../support/run-import';
 import {
@@ -41,7 +42,14 @@ const BASELINE = {
   fresh: { rooms: 13, settled: 10, mismatch: 0, unchecked: 1 },
   // A fresh profile's attempt into Oceanus, its Shops untouched.
   'fresh-oceanus': { rooms: 22, settled: 17, mismatch: 0, unchecked: 1 },
+  // An Underworld victory played under a plan with every previous-run flag off.
+  'underworld-1077': { rooms: 41, settled: 26, mismatch: 0, unchecked: 1 },
 } as const;
+
+/** The import options a fixture's run was played under, where not its history's. */
+const OPTIONS: Partial<Record<keyof typeof BASELINE, RunImportOptions>> = {
+  'underworld-1077': { previousRuns: {} },
+};
 
 describe('import room buckets over the capture fixtures', () => {
   const measurements: RunMeasurement[] = [];
@@ -70,7 +78,7 @@ describe('import room buckets over the capture fixtures', () => {
     'buckets each room of %s at its next entry save',
     (name) => {
       composed.length = 0;
-      const measurement = measureRun(name, fixture(name));
+      const measurement = measureRun(name, fixture(name), OPTIONS[name]);
       measurements.push(measurement);
       const counts = bucketCounts(measurement.rows);
       const baseline = BASELINE[name];

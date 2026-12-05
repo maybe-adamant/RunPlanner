@@ -1,7 +1,11 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import type { ProjectDocument } from '@run-planner/engine/authored-project';
-import { projectFromRunRecord, RunImportWalk, type RunImport } from '../../src/import';
-import type { RoomSearchOptions } from '../../src/room-moves';
+import {
+  projectFromRunRecord,
+  RunImportWalk,
+  type RunImport,
+  type RunImportOptions,
+} from '../../src/import';
 import type { RunRecord } from '../../src/run-record';
 
 /** One authored edit into a record room the walk's turn had already passed. */
@@ -45,7 +49,7 @@ function ownedParts(project: ProjectDocument): Map<string, string[]> {
 export function importObservingLateEdits(
   catalog: Catalog,
   record: RunRecord,
-  options?: RoomSearchOptions,
+  options?: RunImportOptions,
 ): { readonly imported: RunImport; readonly late: readonly LateEdit[] } {
   const proto = RunImportWalk.prototype as unknown as {
     apply: (this: RunImportWalk, command: { readonly kind: string }) => boolean;

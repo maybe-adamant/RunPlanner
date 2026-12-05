@@ -16,8 +16,8 @@ describe('run import of a steered run under its plan flags', () => {
 
   it("passes the doors the history's flags refuse and settles every room it reaches", () => {
     expect(imported.project.route).not.toHaveProperty('previousRuns');
-    // The known next gap is H_Bridge01 (room 28): Fields twin doors to one H_Combat07,
-    // outside the flags.
+    // It stops at H_Bridge01 (room 28), its Fields doors' cage outcome unanswered;
+    // underworld-1077 passes the same Bridge's twin doors to H_Combat07.
     const reached = imported.kind === 'stopped' ? imported.stop.record!.roomIndex : Infinity;
     expect(reached).toBeGreaterThanOrEqual(28);
     // F_Combat04 (room 4) and G_Combat05 (room 16) take the doors the history forbids.
