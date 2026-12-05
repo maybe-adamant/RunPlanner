@@ -1034,6 +1034,8 @@ function branchValues(
   reason: SemanticFinding,
 ): readonly Branch[] | undefined {
   const origin = reason.origin;
+  if (reason.code === 'anomalyOutcomeMissing' && origin.kind === 'anomalyClearedPhase')
+    return anomalyOutcomes(origin);
   if (reason.code !== 'rewardMissing') return undefined;
   if (origin.kind === 'rewardWheelOffer') return unpickedOfferValues(context, origin);
   if (origin.kind === 'localReward' && origin.groupKey === 'cages') {
@@ -1074,6 +1076,26 @@ function branchValues(
     });
   }
   return undefined;
+}
+
+/**
+ * An entered Anomaly's challenge, succeeded and failed: success leaves its reward
+ * a live pickup whose verb and the record's counts settle the room, so the
+ * sequence the next entry save accepts decides it.
+ */
+function anomalyOutcomes(
+  phase: Extract<SemanticAddress, { readonly kind: 'anomalyClearedPhase' }>,
+): readonly Branch[] | undefined {
+  const occurrenceId = phase.encounter.owner.occurrenceId;
+  if (occurrenceId === undefined) return undefined;
+  const occurrence = createOccurrenceAddress(
+    createBiomeAddress(phase.routeKey, phase.biomeKey),
+    occurrenceId as OccurrenceId,
+  );
+  return [true, false].map((success) => ({
+    label: `anomaly ${success ? 'succeeded' : 'failed'}`,
+    commands: [{ kind: 'ReplaceAnomalySuccess', occurrence, success }],
+  }));
 }
 
 /** The engine's counted-reward domain of an owner, judging `rewardTypes` only (none for an empty list). */

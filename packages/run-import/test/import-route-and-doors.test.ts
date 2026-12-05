@@ -329,11 +329,50 @@ describe('run import door assignment', () => {
     ]);
   });
 
-  it("succeeds the entered Anomaly's challenge when its reward was picked up", () => {
-    const imported = projectFromRunRecord(catalog, oceanusWithAnomalyDoors(true));
+  it("succeeds the entered Anomaly's challenge whose reward the Artificer transformed", () => {
+    // Run 1069's G_Combat07, whose reward the Artificer turned into a RoomMoneyDrop, as if its
+    // door had been a B_Combat05 Anomaly map: one exit, so its second door's draw never left
+    // the store. No use names the room's own reward, so only the solve tells success.
+    const map = fixture('underworld-circe').rooms[ANOMALY]!;
+    const record = throughRoom(fixture('underworld-1069'), 21);
+    const transformed: RunRecord = {
+      ...record,
+      rooms: record.rooms.map((room, index) => {
+        if (index === 20)
+          return {
+            ...room,
+            doors: room.doors?.map((door) =>
+              door.door === 568792 ? { ...door, room: map.name } : door,
+            ),
+            exit: map.name,
+          };
+        if (index === 21)
+          return {
+            ...room,
+            name: map.name,
+            encounters: map.encounters,
+            ...(map.kills === undefined ? {} : { kills: map.kills }),
+            doors: [{ door: 554466, room: 'G_PreBoss01', reward: { type: 'Shop' } }],
+          };
+        if (index !== 22 || room.entry?.rewardStores?.RunProgress === undefined) return room;
+        const stores = room.entry.rewardStores;
+        return {
+          ...room,
+          entry: {
+            ...room.entry,
+            rewardStores: { ...stores, RunProgress: { ...stores.RunProgress, MaxManaDrop: 5 } },
+          },
+        };
+      }),
+    };
+    expect(transformed.rooms[21]?.uses).not.toHaveProperty('MetaCardPointsCommonBigDrop');
+    const imported = projectFromRunRecord(catalog, transformed, { previousRuns: {} });
+    expect(imported.kind).toBe('complete');
+    expect(imported.report.rooms?.[21]?.verdict).toBe('accepted');
     expect(occurrence(imported.project, 'G-r21').state).toMatchObject({
       kind: 'anomaly',
       success: true,
+      reward: { dispositionByAcquisitionRole: { self: { kind: 'artificer' } } },
     });
   });
 });

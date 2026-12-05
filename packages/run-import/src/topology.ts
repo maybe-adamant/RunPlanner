@@ -20,7 +20,6 @@ import type { SemanticFinding } from '@run-planner/engine/simulation';
 import type { RunRecordDoor } from './run-record/model';
 import type { RunImportContext } from './import';
 import type { RunImportReportEntry } from './report';
-import { roomRewardUseCount } from './vocabulary';
 
 type Origin<K extends SemanticAddress['kind']> = Extract<SemanticAddress, { readonly kind: K }>;
 
@@ -48,8 +47,6 @@ export function answerTopology(context: RunImportContext, reason: SemanticFindin
     case 'batchRewardStoreMissing':
     case 'baseRewardStoreUnavailable':
       return origin.kind === 'batchRewardStore' && batchRewardStore(context, origin);
-    case 'anomalyOutcomeMissing':
-      return origin.kind === 'anomalyClearedPhase' && anomalyOutcome(context, origin);
     default:
       return false;
   }
@@ -471,30 +468,6 @@ function anomalyPossibleAt(context: RunImportContext, target: TargetAddress): bo
           if (semanticAddressKey(candidate.origin) === key)
             return candidate.anomaly?.selectedPossible !== false;
   return true;
-}
-
-/**
- * An entered Anomaly's challenge, asked in its own turn: it succeeded when its
- * reward was picked up and failed otherwise. A record that does not say what
- * its reward was leaves it unanswered.
- */
-function anomalyOutcome(context: RunImportContext, phase: Origin<'anomalyClearedPhase'>): boolean {
-  const occurrenceId = phase.encounter.owner.occurrenceId;
-  if (occurrenceId === undefined || !context.inTurn(occurrenceId)) return false;
-  const rewardUses = roomRewardUseCount(context.catalog, context.turnRoom().room);
-  if (rewardUses === undefined) return false;
-  const occurrence = createOccurrenceAddress(
-    createBiomeAddress(phase.routeKey, phase.biomeKey),
-    occurrenceId as OccurrenceId,
-  );
-  if (
-    context.transaction(() =>
-      context.apply({ kind: 'ReplaceAnomalySuccess', occurrence, success: rewardUses > 0 }),
-    )
-  )
-    return true;
-  context.refuse();
-  return false;
 }
 
 const roomRefusedAt = (context: RunImportContext, target: TargetAddress, gameName: string) => {

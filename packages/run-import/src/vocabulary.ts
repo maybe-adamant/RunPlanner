@@ -1,10 +1,5 @@
 import type { Catalog } from '@run-planner/engine/catalog-schema';
-import {
-  locallyValidRewardOffers,
-  offerGod,
-  pickupUseName,
-  type ResolvedRewardOffer,
-} from '@run-planner/engine/reward-kernel';
+import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import type {
   RunRecord,
   RunRecordDoorReward,
@@ -82,34 +77,6 @@ export function recordedOffer(
         };
   }
   return { rewardType: type };
-}
-
-/**
- * How many times the room's uses record its entered reward: under its type's
- * name and every name its acquisition roles are used by, a god's reward also
- * under the god's loot name. A room reward records only `lootName`, so a reward
- * whose type needs a god it does not name (Devotion's pair) is undefined.
- */
-export function roomRewardUseCount(catalog: Catalog, room: RunRecordRoom): number | undefined {
-  const type = room.reward?.type;
-  if (type === undefined) return undefined;
-  const lootName = room.reward?.lootName;
-  const declaration = catalog.rewards.rewardTypes.byKey[type];
-  if (declaration?.payloadDomain !== undefined && lootName === undefined) return undefined;
-  const offer = (lootName === undefined || declaration === undefined
-    ? undefined
-    : locallyValidRewardOffers(catalog.rewards, type).find(
-        (candidate) => offerGod(candidate) === lootName,
-      )) ?? { rewardType: type };
-  const names = new Set([
-    type,
-    ...(lootName === undefined ? [] : [lootName]),
-    ...(declaration?.acquisitionRoles.values ?? []).flatMap((role) => {
-      const name = pickupUseName(catalog.rewards, offer, role.key);
-      return name === undefined ? [] : [name];
-    }),
-  ]);
-  return [...names].reduce((count, name) => count + (room.uses[name] ?? 0), 0);
 }
 
 /**
