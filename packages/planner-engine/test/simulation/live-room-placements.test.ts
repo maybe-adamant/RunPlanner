@@ -27,7 +27,9 @@ import { loadDreamHeraArtificerEchoCheckpoint } from '@run-planner/test-fixtures
 import {
   loadSurfaceNOHermesShrineDeliveryCheckpoint,
   loadSurfaceNShrineSideRoomDeliveryCheckpoint,
+  loadSurfacePSteadyGrowthShrineFrontierCheckpoint,
   loadSurfaceScheduledLifecycleCheckpoint,
+  loadSurfaceShrineTravelDealCheckpoint,
 } from '@run-planner/test-fixtures/checkpoints/surface';
 import {
   loadUnderworldFStygianWellCheckpoint,
@@ -1047,6 +1049,127 @@ describe('what the walk reached', () => {
     expect(roomWalk(assembly, side).reached({ kind: 'doorsOpened' })).toBe(false);
     const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, side)!;
     expect(objectsAt(live, live.frontier)).not.toContain('hermesShrine');
+  });
+
+  describe('rows placed ahead of an unplaced fountain', () => {
+    const nPostboss = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'N'),
+      createOccurrenceId('4799357e-0c49-4f63-8027-4aa8c20b3329:postboss'),
+    );
+    const rack = { kind: 'interactKeepsakeRack' } as const;
+    const fountain = { kind: 'useFountain' } as const;
+    /** The plan with its Postboss order replaced, its rack swapping in Golden Touch. */
+    const ordered = (
+      project: ProjectDocument,
+      room: OccurrenceAddress,
+      order: readonly RoomActionReference[],
+    ): ProjectDocument => {
+      const withOrder = withRoomOrder(project, room, order);
+      return {
+        ...withOrder,
+        route: {
+          ...withOrder.route,
+          biomes: withOrder.route.biomes.map((biome) =>
+            biome.biomeKey !== room.biomeKey || biome.topology === null
+              ? biome
+              : {
+                  ...biome,
+                  topology: {
+                    ...biome.topology,
+                    occurrences: biome.topology.occurrences.map((candidate) =>
+                      candidate.occurrenceId === room.occurrenceId
+                        ? { ...candidate, keepsakeRack: { keepsakeKey: 'GoldifyKeepsake' } }
+                        : candidate,
+                    ),
+                  },
+                },
+          ),
+        },
+      };
+    };
+
+    it('keeps a used rack reached, with the fountain due at Doors open after it', () => {
+      const assembly = simulateProjectAssembly(
+        catalog,
+        ordered(loadSurfacePSteadyGrowthShrineFrontierCheckpoint(), nPostboss, [rack]),
+      );
+      expect(
+        assembly.evaluation.route.biomes.find((biome) => biome.biomeKey === 'N')?.issue?.reasons,
+      ).toEqual([
+        expect.objectContaining({
+          code: 'roomActionPlacementRequired',
+          evidence: expect.objectContaining({ deadline: 'doorsOpened' }),
+        }),
+      ]);
+      const walk = roomWalk(assembly, nPostboss);
+      expect(walk.reached({ kind: 'doorsOpened' })).toBe(false);
+      const timeline = canonicalRoom(assembly, nPostboss)!.roomLifecycleTimeline.entries;
+      const rackEntry = timeline.findIndex(
+        (entry) => entry.kind === 'action' && entry.action.key === roomActionKey(rack),
+      );
+      expect(walk.entry(rackEntry)).toBe('settled');
+      expect(timeline[rackEntry + 1]).toMatchObject({
+        kind: 'boundary',
+        boundary: { kind: 'doorsOpened' },
+      });
+      const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, nPostboss)!;
+      expect(live.frontier).toBe(1);
+      expect(objectsAt(live, live.frontier)).toEqual(['fountain']);
+    });
+
+    it('offers no Well or Pool before the fountain a used rack precedes', () => {
+      const project = createUnderworldFWellCheckpoint();
+      const assembly = simulateProjectAssembly(
+        catalog,
+        ordered(
+          project,
+          fWell,
+          roomOrder(project, fWell).filter((row) => row.kind !== 'useFountain'),
+        ),
+      );
+      expect(roomWalk(assembly, fWell).reached({ kind: 'doorsOpened' })).toBe(false);
+      const live = liveRoomForProjectEvaluationAssembly(catalog, assembly, fWell)!;
+      expect(objectsAt(live, live.frontier)).not.toContain('stygianWell');
+      expect(objectsAt(live, live.frontier)).not.toContain('purgingPool');
+    });
+
+    it('opens the Shrine once the fountain follows the rack', () => {
+      const project = loadSurfaceShrineTravelDealCheckpoint();
+      const postboss = createOccurrenceAddress(
+        createBiomeAddress('Surface', 'N'),
+        createOccurrenceId('surface-n-preboss:postboss'),
+      );
+      const before = simulateProjectAssembly(catalog, withRoomOrder(project, postboss, [rack]));
+      const waiting = liveRoomForProjectEvaluationAssembly(catalog, before, postboss)!;
+      expect(objectsAt(waiting, waiting.frontier)).not.toContain('hermesShrine');
+
+      const valid = withRoomOrder(project, postboss, [
+        rack,
+        fountain,
+        ...roomOrder(project, postboss).filter(
+          (row) => row.kind !== 'useFountain' && row.kind !== 'interactKeepsakeRack',
+        ),
+      ]);
+      const assembly = simulateProjectAssembly(catalog, valid);
+      expect(placementFindings(assembly, postboss)).toEqual(new Set());
+      expect(roomWalk(assembly, postboss).reached({ kind: 'leave' })).toBe(true);
+    });
+  });
+
+  it('takes an optional drop placed before a missing room reward, Doors open after it', () => {
+    const project = loadSurfaceScheduledLifecycleCheckpoint();
+    // The reward and the due delivery left unplaced, the optional clocked drop placed.
+    const drop = roomOrder(project, pCombat)[2]!;
+    const assembly = simulateProjectAssembly(catalog, withRoomOrder(project, pCombat, [drop]));
+    const walk = roomWalk(assembly, pCombat);
+    expect(walk.reached({ kind: 'doorsOpened' })).toBe(false);
+    const timeline = canonicalRoom(assembly, pCombat)!.roomLifecycleTimeline.entries;
+    const actions = timeline.flatMap((entry, index) => (entry.kind === 'action' ? [index] : []));
+    expect(actions.map((index) => walk.entry(index))).toEqual(['settled']);
+    expect(timeline[actions.at(-1)! + 1]).toMatchObject({
+      kind: 'boundary',
+      boundary: { kind: 'doorsOpened' },
+    });
   });
 
   it('stops at a required pickup on the ground before the wheel choice a placed row waits on', () => {

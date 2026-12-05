@@ -461,8 +461,11 @@ created pickup starts optional, and one turns required once its creating row
 stands at or before Doors open as known so far, which can only move Doors open
 later; it ends when nothing changes. A required row they wait on that is still
 unplaced holds them after every placed row, so in an unfinished room every
-placed creating row stands before Doors open. A required replacement picked up
-late therefore keeps the doors shut over a conversion ranked before it. Moving a
+placed creating row stands before Doors open. The walk still takes every placed
+row that may precede the doors (one not usable only once they are open, such as
+a Keepsake Rack used before the fountain) and stops before Doors open, which the
+Timeline draws after those rows. A required replacement picked up late
+therefore keeps the doors shut over a conversion ranked before it. Moving a
 creating row across Doors open changes its pickup's participation, which
 settles like any other edit; saved plans keep their rows and the walk judges
 them. Only the owner places a row:

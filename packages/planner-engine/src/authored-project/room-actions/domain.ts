@@ -960,7 +960,6 @@ function createdPickupParticipation(
         rank: rankOf.get(key) ?? null,
         stale: false,
         bounds: action.bounds,
-        dependencies: action.dependencies,
       };
     });
   for (let changed = true; changed;) {

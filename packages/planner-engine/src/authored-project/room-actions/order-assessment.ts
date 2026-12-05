@@ -546,14 +546,14 @@ export interface DoorsRow {
   readonly rank: number | null;
   readonly stale: boolean;
   readonly bounds: RoomActionContribution['bounds'];
-  readonly dependencies: readonly RoomActionDependency[];
 }
 
 /**
  * When the doors can open: after the last placed required row they wait on,
  * every required row but those that follow them. A required row they wait on
- * still unplaced holds them, once the row that spawns it is taken (an optional
- * pickup the Artificer transforms); the walk also waits for every encounter to end.
+ * still unplaced holds them after every placed row that may precede them, so
+ * a Keepsake Rack used before an unplaced fountain stays taken; the walk also
+ * waits for every encounter to end.
  */
 export function doorsReadyAfterRank<Row extends DoorsRow>(
   rows: readonly Row[],
@@ -562,14 +562,12 @@ export function doorsReadyAfterRank<Row extends DoorsRow>(
     (row) => !row.stale && row.participation === 'required' && !opensAfterDoors(row.bounds),
   );
   const unplaced = waitedOn.filter((row) => row.rank === null);
-  const rankOf = new Map(rows.map((row) => [row.key, row.stale ? null : row.rank]));
-  const sourceRanks = unplaced.flatMap((row) =>
-    row.dependencies.flatMap((dependency) =>
-      dependency.authoringOnly === true ? [] : [rankOf.get(keyOf(dependency.action)) ?? 0],
-    ),
-  );
+  const held =
+    unplaced.length === 0
+      ? waitedOn
+      : rows.filter((row) => !row.stale && row.rank !== null && !opensAfterDoors(row.bounds));
   return {
-    afterRank: Math.max(0, ...waitedOn.map((row) => row.rank ?? 0), ...sourceRanks),
+    afterRank: Math.max(0, ...held.map((row) => row.rank ?? 0)),
     unplaced,
   };
 }
