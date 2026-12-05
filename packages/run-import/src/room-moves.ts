@@ -29,6 +29,7 @@ import {
 import {
   offerGod,
   pickupUseName,
+  sameRewardOffer,
   type ResolvedRewardOffer,
 } from '@run-planner/engine/reward-kernel';
 import {
@@ -329,7 +330,8 @@ interface Move {
   readonly use?: string;
   readonly conversion?: 'transforms' | 'goldifies';
   readonly purchase?: { readonly key: string; readonly rush: boolean };
-  readonly draw?: Replaced;
+  /** Draws the record leaves unknown that the move makes. */
+  readonly draws?: readonly Replaced[];
   /** Why the record rules it out wherever it is offered. */
   readonly pruned?: string;
   /** The row the room requires, and so takes before anything optional. */
@@ -344,8 +346,8 @@ interface Move {
   readonly copy?: true;
   /** The copied pickup's row stands already, its use counted. */
   readonly standing?: true;
-  /** A door, cage or wheel press. */
-  readonly press?: true;
+  /** The door, cage and wheel presses it makes. */
+  readonly presses?: number;
   /** A value only the next entry save confirms. */
   readonly guess?: Unread;
 }
@@ -731,7 +733,7 @@ function itemMoves(
               ...counted,
               label: `${base} -> ${type}${god === undefined ? '' : ` ${god}`}`,
               commands: value.commands,
-              draw: { storeKey: artificerStore, rewardType: type },
+              draws: [{ storeKey: artificerStore, rewardType: type }],
               ...(unread ? { unread: unreadAt } : {}),
               ...(value.supported === false
                 ? { pruned: 'unsupportedReplacement' }
@@ -810,25 +812,32 @@ function itemMoves(
 
 /** What a press move is checked against before the search takes it. */
 interface PressCheck {
-  /** The draws it may replace: ones the stores lost. */
-  readonly keep: (draw: Replaced) => boolean;
+  /** The draws it may replace together: ones the stores lost. */
+  readonly keep: (draws: readonly Replaced[]) => boolean;
   /** Whether an edit settles where the search stands, nothing kept. */
   readonly settles: (commands: readonly ProjectCommand[]) => boolean;
+  /** The presses the record still counts in the room. */
+  readonly owed: number;
 }
 
 /**
  * A door, cage or wheel press at the frontier, one move per target and per
- * value the draw it replaced may take. The press draws what its target shows
- * now, the record's reward; what the target showed before it is redrawn from
- * the engine's domain of whatever drew it: the target's first draw, or its
- * last earlier press. Which target was pressed and what it replaced are not
- * saved: the stores' losses (`keep`) and the next entry save judge them.
+ * values the draws it replaced may take. The last press draws what its target
+ * shows now, the record's reward; what the target showed before it is redrawn
+ * from the engine's domain of whatever drew it: the target's first draw, or
+ * its last earlier press. Which target was pressed and what it replaced are
+ * not saved: the stores' losses (`keep`) and the next entry save judge them.
+ *
+ * Presses one at a time pass through each earlier result as the target's
+ * shown reward, which a chain returning to that reward cannot: there the
+ * target's remaining presses are made in one move, each earlier result one
+ * of the domain's draws and at least one of them the shown reward again.
  */
 function pressMoves(
   context: RunImportContext,
   facts: RoomFacts,
   surface: RerollSurface,
-  { keep, settles }: PressCheck,
+  { keep, settles, owed }: PressCheck,
 ): readonly Move[] {
   const assembly = context.assembly();
   return (rerollSurfaceForProjectEvaluationAssembly(assembly, surface)?.targets ?? []).flatMap(
@@ -843,34 +852,82 @@ function pressMoves(
       const types = countedDomain(context, drew, [], false);
       if (types === undefined) return [];
       const label = `press ${JSON.stringify(target)}`;
-      return types.rewardTypes.flatMap((rewardType): Move[] => {
-        const draw = { storeKey: types.storeKey, rewardType };
-        if (!keep(draw)) return [];
-        const commands = (value: ResolvedRewardOffer, index: number): ProjectCommand[] => [
-          { ...insert, index, reward: current },
-          earlier === undefined
-            ? replaceOwnerReward(owner, value)
-            : { kind: 'ReplaceRerollReward', action: earlier, reward: value },
-        ];
-        // The first value of the type, in the engine's order, that settles with the press: which
-        // value a press may replace hangs on what it draws, which the domain alone does not judge.
-        // A value whose only findings are questions, as a redrawn boon's unread screen, is the
-        // walk's to answer.
-        const value = (countedDomain(context, drew, [rewardType], false)?.candidates ?? []).find(
-          (candidate) =>
-            candidate.result.supported &&
-            candidate.result.findings.every(isQuestionFinding) &&
-            settles(commands(candidate.value, insert.index)),
-        )?.value;
-        if (value === undefined) return [];
-        return places.map((index): Move => ({
-          label: `${label}${index === insert.index ? '' : ` @${index}`} <- ${rewardType}`,
-          commands: commands(value, index),
-          press: true,
-          draw,
+      const draw = (rewardType: string): Replaced => ({ storeKey: types.storeKey, rewardType });
+      // The domain's values of a type, in the engine's order; a value whose only findings are
+      // questions, as a redrawn boon's unread screen, is the walk's to answer.
+      const values = (rewardType: string) =>
+        (countedDomain(context, drew, [rewardType], false)?.candidates ?? [])
+          .filter(
+            (candidate) =>
+              candidate.result.supported && candidate.result.findings.every(isQuestionFinding),
+          )
+          .map((candidate) => candidate.value);
+      /**
+       * The presses inserted at `index` drawing `results` then the shown reward,
+       * and what the target showed before them redrawn as `replaced`, left as it
+       * stands where it is the shown reward.
+       */
+      const commands = (
+        replaced: ResolvedRewardOffer,
+        results: readonly ResolvedRewardOffer[],
+        index: number,
+      ): ProjectCommand[] => [
+        ...[...results, current].map((reward, offset): ProjectCommand => ({
+          ...insert,
+          index: index + offset,
+          reward,
+        })),
+        ...(sameRewardOffer(replaced, current)
+          ? []
+          : [
+              earlier === undefined
+                ? replaceOwnerReward(owner, replaced)
+                : { kind: 'ReplaceRerollReward' as const, action: earlier, reward: replaced },
+            ]),
+      ];
+      const moves = (
+        lost: readonly string[],
+        replaced: ResolvedRewardOffer,
+        results: readonly ResolvedRewardOffer[],
+      ) =>
+        places.map((index): Move => ({
+          label: `${label}${index === insert.index ? '' : ` @${index}`} <- ${lost.join(',')}`,
+          commands: commands(replaced, results, index),
+          presses: lost.length,
+          draws: lost.map(draw),
           guess: { area: 'reroll', address: drew },
         }));
+      // One press: the first value of the type, in the engine's order, that settles with it.
+      // Which value a press may replace hangs on what it draws, which the domain alone does not
+      // judge.
+      const single = types.rewardTypes.flatMap((rewardType): Move[] => {
+        if (!keep([draw(rewardType)])) return [];
+        const value = values(rewardType).find(
+          (candidate) =>
+            !sameRewardOffer(candidate, current) && settles(commands(candidate, [], insert.index)),
+        );
+        return value === undefined ? [] : moves([rewardType], value, []);
       });
+      // A whole chain: each earlier draw of the shown reward's type is the shown reward, any
+      // other the type's first value; the chain is judged whole, as its middle never stood.
+      const chains: Move[] = [];
+      const extend = (lost: readonly string[]): void => {
+        if (lost.length >= 2 && lost.includes(current.rewardType)) {
+          const chosen = lost.map((rewardType) =>
+            rewardType === current.rewardType ? current : values(rewardType)[0],
+          );
+          if (chosen.every((value) => value !== undefined)) {
+            const [replaced, ...results] = chosen as ResolvedRewardOffer[];
+            if (settles(commands(replaced!, results, insert.index)))
+              chains.push(...moves(lost, replaced!, results));
+          }
+        }
+        if (lost.length >= owed) return;
+        for (const rewardType of types.rewardTypes)
+          if (keep([...lost, rewardType].map(draw))) extend([...lost, rewardType]);
+      };
+      if (owed >= 2) extend([]);
+      return [...single, ...chains];
     },
   );
 }
@@ -1443,10 +1500,10 @@ export function searchRoomMoves(
   // composes all of them), and, once a sequence doing what the record counts reached the next
   // save, one of the multisets that save explains.
   const losses = savedLosses(context, facts.visits);
-  const drawPruned = (tally: Tally, draw: Replaced | undefined) =>
-    draw !== undefined &&
-    (!withinSavedLosses(losses, [...tally.draws, draw]) ||
-      (solutions !== undefined && !drawsFit([...tally.draws, draw], solutions)));
+  const drawPruned = (tally: Tally, draws: readonly Replaced[]) =>
+    draws.length > 0 &&
+    (!withinSavedLosses(losses, [...tally.draws, ...draws]) ||
+      (solutions !== undefined && !drawsFit([...tally.draws, ...draws], solutions)));
   // A sweep that only marks a reading done (one it tried and left) is replayed too: else the
   // replay's later sweep tries that reading again, in another state.
   const sweep = (path: Path): Path => {
@@ -1517,7 +1574,7 @@ export function searchRoomMoves(
 
   /** Authors one value of a question the record leaves open, continuing from it. */
   const takeBranch = (path: Path, branch: Branch, then: (next: Path) => void): void => {
-    if (drawPruned(path.tally, branch.draw)) return;
+    if (branch.draw !== undefined && drawPruned(path.tally, [branch.draw])) return;
     const tally: Tally = {
       ...path.tally,
       ...(branch.draw === undefined ? {} : { draws: [...path.tally.draws, branch.draw] }),
@@ -1760,8 +1817,9 @@ export function searchRoomMoves(
     const pressing: PressCheck | undefined =
       path.tally.presses < facts.presses
         ? {
-            keep: (draw) => !drawPruned(path.tally, draw),
+            keep: (draws) => !drawPruned(path.tally, draws),
             settles: (commands) => context.probe(() => applyMove(context, commands, inRoom)),
+            owed: facts.presses - path.tally.presses,
           }
         : undefined;
     const offered = [
@@ -1813,7 +1871,7 @@ export function searchRoomMoves(
             (usesLeft(context, facts).get(move.use) ?? 0) < (move.standing === true ? 1 : 2))
         )
           continue;
-        if (drawPruned(path.tally, move.draw)) continue;
+        if (move.draws !== undefined && drawPruned(path.tally, move.draws)) continue;
         // A row whose stamped trait the record already names is checked before it is settled.
         const predicted = appends ? predictedTraits(context, facts, move) : undefined;
         if (predicted !== undefined && stampsOrder(roomOrder().length, predicted)) {
@@ -1981,9 +2039,9 @@ function takeMove(tally: Tally, move: Move): Tally {
       : move.purchase.rush
         ? { rushed: addCount(tally.rushed, move.purchase.key) }
         : { bought: addCount(tally.bought, move.purchase.key) }),
-    ...(move.draw === undefined ? {} : { draws: [...tally.draws, move.draw] }),
+    ...(move.draws === undefined ? {} : { draws: [...tally.draws, ...move.draws] }),
     ...(move.copy === true ? { copies: tally.copies + 1 } : {}),
-    ...(move.press === true ? { presses: tally.presses + 1 } : {}),
+    ...(move.presses === undefined ? {} : { presses: tally.presses + move.presses }),
   };
 }
 

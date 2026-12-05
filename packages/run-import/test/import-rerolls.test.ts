@@ -110,6 +110,44 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
     });
   });
 
+  it('authors a press chain that returns to the shown reward as one move', () => {
+    // The Dream run's H_Combat02 as if its untaken H_Combat07 door's third cage had been pressed
+    // twice, back to the WeaponUpgrade it showed: the next entry save's stores lost one more
+    // MaxManaDrop and WeaponUpgrade, and its pool two rerolls.
+    const record = throughRoom(fixture('dream'), 34);
+    const imported = projectFromRunRecord(catalog, {
+      ...record,
+      rooms: record.rooms.map((room, index) => {
+        if (index === 34) return { ...room, rerolls: 2 };
+        if (index !== 35 || room.entry === undefined) return room;
+        const { MaxManaDrop: _lost, ...run } = room.entry.rewardStores?.['RunProgress'] ?? {};
+        void _lost;
+        return {
+          ...room,
+          entry: {
+            ...room.entry,
+            numRerolls: (room.entry.numRerolls ?? 0) - 2,
+            rewardStores: {
+              ...room.entry.rewardStores,
+              RunProgress: { ...run, WeaponUpgrade: (run['WeaponUpgrade'] ?? 0) - 1 },
+            },
+          },
+        };
+      }),
+    });
+    expect(imported.kind).toBe('complete');
+    const door = occurrence(imported.project, 'H-r34-d621199').state;
+    expect(door.kind === 'fieldsCombat' ? door.cages['cage3']?.offer : undefined).toEqual({
+      rewardType: 'WeaponUpgrade',
+    });
+    expect(door.kind === 'fieldsCombat' ? door.rerolledCages : undefined).toMatchObject({
+      cage3: {
+        results: { r1: { rewardType: 'MaxManaDrop' }, r2: { rewardType: 'WeaponUpgrade' } },
+        pressId: 'r2',
+      },
+    });
+  });
+
   it("authors a bought boon's rerolled final rows after a guessed earlier screen", () => {
     // The Dream run's O_PreBoss01 sold an Ares boon whose screen The Champions rerolled once.
     const imported = projectFromRunRecord(catalog, throughRoom(fixture('dream'), 30));
