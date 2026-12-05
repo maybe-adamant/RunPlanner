@@ -3030,26 +3030,28 @@ function TestProtocol.testRerolledScreensAreStrictEarlierScreens()
 end
 
 -- A Trial publishes its pair in stored order, the god the plan takes beside it,
--- and its two entry pickups as one choice group.
-function TestProtocol.testTrialPairTakenGodAndEntryChoiceGroup()
+-- and guides only the entry pickup the plan takes, then the after-combat one.
+function TestProtocol.testTrialPairTakenGodAndTakenEntryPickup()
     local trial = "surface-o-devotion"
     local decoded = assert(protocol.decode(decode("surface-nopq")))
     local room = occurrenceOf(decoded, trial)
     lu.assertEquals(room.overview.incomingReward.gods, { "AresUpgrade", "HephaestusUpgrade" })
     lu.assertNil(room.overview.incomingReward.source)
     lu.assertEquals(room.overview.takenGod, "AresUpgrade")
-    local grouped = {}
+    local pickups = {}
     for _, row in ipairs(room.roomGuide) do
-        if row.choiceGroup ~= nil then grouped[#grouped + 1] = row.subject.source end
+        if row.subject.kind == "reward" and row.subject.rewardType == "Devotion" then
+            pickups[#pickups + 1] = row.subject.source
+        end
     end
-    lu.assertEquals(grouped, { "AresUpgrade", "HephaestusUpgrade" })
+    lu.assertEquals(pickups, { "AresUpgrade", "HephaestusUpgrade" })
     for _, case in ipairs({
         { function(plan) occurrenceOf(plan, trial).overview.takenGod = "ZeusUpgrade" end,
             "takenGod must name one of its incoming reward's gods" },
         { function(plan) occurrenceOf(plan, trial).overview.incomingReward.spurnedSource = "HephaestusUpgrade" end,
             "has unknown field spurnedSource" },
-        { function(plan) occurrenceOf(plan, trial).roomGuide[2].choiceGroup = nil end,
-            "has a choice group of one row" },
+        { function(plan) occurrenceOf(plan, trial).roomGuide[1].choiceGroup = "trial" end,
+            "has unknown field choiceGroup" },
         { function(plan) occurrenceOf(plan, trial).roomGuide[1].qualifiers.devotionRole = "chosen" end,
             "has unknown field devotionRole" },
     }) do

@@ -6757,15 +6757,7 @@
           "verb": "collect",
           "subject": { "kind": "reward", "rewardType": "Devotion", "source": "AresUpgrade" },
           "qualifiers": {},
-          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]",
-          "choiceGroup": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]"
-        },
-        {
-          "key": "[\"interactIncomingReward\",\"beforeCombat\",\"lootB\"]",
-          "verb": "collect",
-          "subject": { "kind": "reward", "rewardType": "Devotion", "source": "HephaestusUpgrade" },
-          "qualifiers": {},
-          "choiceGroup": "[\"incomingReward\",\"Surface\",\"O\",\"surface-o-devotion\"]"
+          "transactionOwner": "[\"acquisitionRole\",\"Surface\",\"O\",\"[\\\"incomingReward\\\",\\\"Surface\\\",\\\"O\\\",\\\"surface-o-devotion\\\"]\",\"lootA\"]"
         },
         {
           "key": "[\"interactIncomingReward\",\"afterCombat\",\"remainingGod\"]",
@@ -12202,5 +12194,5 @@
       }
     }
   ],
-  "planFingerprint": "0f5a4053"
+  "planFingerprint": "21c64824"
 }

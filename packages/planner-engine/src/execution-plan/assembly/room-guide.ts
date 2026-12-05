@@ -1,8 +1,6 @@
 import { semanticAddressKey } from '../../authored-project/addresses';
 import { routeRoomDeclaration } from '../../authored-project/route-profile';
 import { roomActionKey } from '../../authored-project/room-actions/key';
-import { pairMemberRoles } from '../../authored-project/room-actions/pair-pick';
-import type { RoomActionReference } from '../../authored-project/model';
 import type { Catalog } from '../../catalog-schema';
 import {
   hubActionPhrases,
@@ -147,43 +145,6 @@ function doorShows(row: ExecutionGuideRow): boolean {
 }
 
 /**
- * A Trial's taken entry pickup stands with its other god's, in pair order:
- * the player takes either, so both are one choice group keyed by the room's
- * reward. The taken row keeps its screen rerolls just before it. Any other row
- * stands alone.
- */
-function pairChoice(
-  catalog: Catalog,
-  room: CanonicalAuthoredRoom,
-  reference: RoomActionReference,
-  rows: readonly ExecutionGuideRow[],
-  phrases: ReadonlyMap<string, ActionPhrase>,
-): readonly ExecutionGuideRow[] {
-  const incoming = room.incomingReward;
-  if (
-    reference.kind !== 'interactIncomingReward' ||
-    incoming === undefined ||
-    incoming.takenPairRole !== reference.acquisitionRole
-  )
-    return rows;
-  const choiceGroup = semanticAddressKey(incoming.origin);
-  const taken = rows.at(-1)!;
-  return pairMemberRoles(catalog, incoming.offer).flatMap((role) => {
-    if (role === reference.acquisitionRole)
-      return [...rows.slice(0, -1), Object.freeze({ ...taken, choiceGroup })];
-    const key = roomActionKey({ ...reference, acquisitionRole: role });
-    const phrase = phrases.get(key);
-    if (phrase === undefined) throw new Error(`room guide action ${key} has no phrase`);
-    return [
-      Object.freeze({
-        ...guideRow(key, phrase, `${room.gameName} ${key}`, undefined),
-        choiceGroup,
-      }),
-    ];
-  });
-}
-
-/**
  * The complete-valid room's actions in Timeline order, each told as a verb,
  * subject and qualifiers, then its door choice where the door shows a reward
  * or preview art, then for a Hub visit's main room each side room it enters;
@@ -242,7 +203,7 @@ export function assembleExecutionRoomGuide(
           transactionOwner: owner,
         }),
     );
-    return pairChoice(catalog, room, entry.action.reference, [...rerolls, row], phrases.rows);
+    return [...rerolls, row];
   });
   const exit =
     phrases.exit === undefined

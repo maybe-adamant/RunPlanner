@@ -260,11 +260,10 @@ door choice's `rewards`. A goldify row names its subject like any other row;
 it joins that pickup's `goldify` acquisition, which the module completes when
 the Time Piece destroys the pickup.
 
-A Trial shows its two entry pickups, each naming its own god, in the pair's
-stored order where the Timeline places the one it takes; they share one
-`choiceGroup`, which marks rows the player takes one of. The god the plan
-leaves joins no transaction. The after-combat pickup is a row of its own,
-naming the god that remains.
+A Trial's god choice is made in the plan: its guide shows only the entry
+pickup the plan takes, naming that god where the Timeline places it, and the
+god the plan leaves has no entry row. The after-combat pickup is a row of its
+own, naming the god that remains.
 
 The Artificer is two rows, transform the original with its result and then
 collect the result. A trait, Chaos or Pom level screen rerolled k times has k
@@ -338,10 +337,9 @@ product tells a first entry from a return; the module never infers it from
 room names.
 
 A row clears once the game's state shows its action done, read from the
-outcome it leaves and never from the order of contacts: every row of a
-choice group once the game records the Trial's god taken, whichever it is;
-a row with a transaction owner when that transaction completes; a Shrine purchase or rush on
-the Shrine's native progress; a door, cage, wheel-offer or Hub board reroll
+outcome it leaves and never from the order of contacts: a row
+with a transaction owner when that transaction completes; a Shrine purchase
+or rush on the Shrine's native progress; a door, cage, wheel-offer or Hub board reroll
 when pressed; a Well or Pool reroll on the room's spent rerolls; a screen
 reroll once its screen has been rerolled `roll - 1` times; the required
 drop once collected; a cage or locked door once unlocked; a challenge switch

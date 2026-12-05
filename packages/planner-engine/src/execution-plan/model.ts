@@ -1293,11 +1293,6 @@ export interface ExecutionGuideRow {
   readonly qualifiers: ExecutionGuideQualifiers;
   /** Present only when this action owner's exact occurrence transaction exists. */
   readonly transactionOwner?: string;
-  /**
-   * Rows sharing a choice group are alternatives the player takes one of:
-   * a Trial's two entry pickups. Taking one ends the others.
-   */
-  readonly choiceGroup?: string;
 }
 
 export interface ExecutionDoorTarget {

@@ -10,8 +10,6 @@ local lockedDoors = type(import) == "function" and import("mods/room/features/lo
     or require("mods.room.features.locked_doors")
 local challengeSwitch = type(import) == "function" and import("mods/room/features/challenge_switch.lua")
     or require("mods.room.features.challenge_switch")
-local trial = type(import) == "function" and import("mods/room/features/trial.lua")
-    or require("mods.room.features.trial")
 local eris = type(import) == "function" and import("mods/room/timeline/encounters/eris.lua")
     or require("mods.room.timeline.encounters.eris")
 local routeSession = type(import) == "function" and import("mods/route/session.lua")
@@ -135,8 +133,6 @@ function progress.room(context)
     local sales = saleOrdinals(occurrence)
     local nativeRoom = context.nativeRoom
     return function(row)
-        -- A Trial's entry pickups are one choice: once a god is taken, neither remains.
-        if row.choiceGroup ~= nil and trial.chosenGod(nativeRoom) ~= nil then return true end
         local owner = row.transactionOwner
         if owner ~= nil and context.isCompleted(owner) == true then return true end
         -- Screen roll N is shown once the transaction's screen was rerolled N - 1 times.

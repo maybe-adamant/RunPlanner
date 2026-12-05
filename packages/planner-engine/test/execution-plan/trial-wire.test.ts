@@ -18,7 +18,7 @@ import { loadSurfaceNOCheckpoint } from '@run-planner/test-fixtures/checkpoints/
 
 /**
  * A Trial publishes its pair in stored order and the god its Timeline takes
- * beside it; its guide shows both entry pickups as one choice. The
+ * beside it; its guide shows only the entry pickup the plan takes. The
  * checkpoint's Trial pairs Ares, taken, with Hephaestus.
  */
 const oBiome = createBiomeAddress('Surface', 'O');
@@ -59,25 +59,16 @@ const guideRows = (room: ReturnType<typeof trialRoom>) =>
       key: row.key,
       god: row.subject.kind === 'reward' ? row.subject.source : undefined,
       taken: row.transactionOwner !== undefined,
-      choiceGroup: row.choiceGroup,
     }));
 
 describe('a Trial on the plan wire', () => {
-  const group = JSON.stringify(['incomingReward', 'Surface', 'O', 'surface-o-devotion']);
-
-  it('publishes its pair, the god it takes, and both entry pickups as one choice', () => {
+  it('publishes its pair, the god it takes, and only that entry pickup', () => {
     const room = trialRoom(loadSurfaceNOCheckpoint());
     expect(room.overview.incomingReward?.gods).toEqual(['AresUpgrade', 'HephaestusUpgrade']);
     expect(room.overview.incomingReward?.source).toBeUndefined();
     expect(room.overview.takenGod).toBe('AresUpgrade');
     expect(guideRows(room)).toEqual([
-      { key: roomActionKey(pickup('lootA')), god: 'AresUpgrade', taken: true, choiceGroup: group },
-      {
-        key: roomActionKey(pickup('lootB')),
-        god: 'HephaestusUpgrade',
-        taken: false,
-        choiceGroup: group,
-      },
+      { key: roomActionKey(pickup('lootA')), god: 'AresUpgrade', taken: true },
       {
         key: roomActionKey({
           kind: 'interactIncomingReward',
@@ -86,7 +77,6 @@ describe('a Trial on the plan wire', () => {
         }),
         god: 'HephaestusUpgrade',
         taken: true,
-        choiceGroup: undefined,
       },
     ]);
   });
@@ -119,12 +109,9 @@ describe('a Trial on the plan wire', () => {
     const room = trialRoom(project);
     expect(room.overview.incomingReward?.gods).toEqual(['AresUpgrade', 'HephaestusUpgrade']);
     expect(room.overview.takenGod).toBe('HephaestusUpgrade');
-    expect(guideRows(room).map(({ god, taken, choiceGroup }) => [god, taken, choiceGroup])).toEqual(
-      [
-        ['AresUpgrade', false, group],
-        ['HephaestusUpgrade', true, group],
-        ['AresUpgrade', true, undefined],
-      ],
-    );
+    expect(guideRows(room).map(({ god, taken }) => [god, taken])).toEqual([
+      ['HephaestusUpgrade', true],
+      ['AresUpgrade', true],
+    ]);
   });
 });
