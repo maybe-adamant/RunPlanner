@@ -1427,7 +1427,8 @@ function importTwist(
 
 /**
  * The Pool's realized list is its remaining slots plus the sold ones; a sold
- * slot's trait is the one eligible trait its room lost.
+ * slot's trait is the one eligible trait its room lost. A sold slot past the
+ * list was sold from the initial list before a reroll.
  */
 function importPool(context: RunImportContext, biomeKey: string, occurrence: RoomOccurrence) {
   const used = `pool:${occurrence.occurrenceId}`;
@@ -1471,17 +1472,16 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
   // The record keeps only the list left on leaving: with rerolls it is assumed
   // to be both the initial list and the last roll's, which every sale names.
   const lastRoll = purgingPoolRerolls(occurrence.roomActions.order).at(-1);
-  const sell = (slotKey: (typeof POOL_SLOTS)[number]): boolean => {
+  const sell = (
+    slotKey: (typeof POOL_SLOTS)[number],
+    traitKey = authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId)
+      ?.purgingPool?.traitKeyBySlot[slotKey],
+  ): boolean => {
     if (lastRoll === undefined)
       return insertRoomAction(context, biomeKey, occurrence.occurrenceId, {
         kind: 'sellPurgingPoolTrait',
         slotKey,
       });
-    const traitKey = authoredOccurrence(
-      context.assembly().project,
-      biomeKey,
-      occurrence.occurrenceId,
-    )?.purgingPool?.traitKeyBySlot[slotKey];
     const sale = Object.freeze({
       kind: 'sellPurgingPoolTrait' as const,
       slotKey,
@@ -1560,6 +1560,13 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
     }
     if (traitKey !== undefined) recorded.push({ slotKey, slot, traitKey, ambiguous });
   }
+  // A sold slot past the list marks a sale that left no gap: the list on leaving is the last
+  // roll's, which holds the recorded list, and the sale was made from the initial list.
+  const earlier = pool.soldSlots.filter((slot) => slot > POOL_SLOTS.length);
+  if (earlier.length > 0) {
+    sellBeforeReroll();
+    return;
+  }
   const replace = (slotKey: (typeof POOL_SLOTS)[number], traitKey: string | null) =>
     context.apply({
       kind: 'ReplacePurgingPoolSlot',
@@ -1630,5 +1637,119 @@ function importPool(context: RunImportContext, biomeKey: string, occurrence: Roo
         address: feature,
         record: record(roomIndex),
       });
+  }
+  function sellBeforeReroll(): void {
+    const inventory = createRoomFeatureAddress(address, { kind: 'purgingPoolInventory' });
+    const eligible = new Set(
+      capability?.refresh?.eligibleTraitKeys ?? capability?.assessment.eligibleTraitKeys,
+    );
+    // Each takes an initial-list slot from the right: no save shows where it stood.
+    const sales: {
+      readonly slotKey: (typeof POOL_SLOTS)[number];
+      readonly traitKey: string;
+      readonly ambiguous: boolean;
+    }[] = [];
+    for (const slotKey of [...POOL_SLOTS].reverse().slice(0, earlier.length)) {
+      const lost = room.traits.removed.filter((name) => eligible.has(name) && !claimed.has(name));
+      if (lost[0] === undefined) break;
+      claimed.add(lost[0]);
+      sales.push({ slotKey, traitKey: lost[0], ambiguous: lost.length > 1 });
+    }
+    if (lastRoll === undefined || sales.length < earlier.length) {
+      context.halt({
+        area: 'pool',
+        code: 'unexplainedSale',
+        address: inventory,
+        record: record(roomIndex),
+      });
+      return;
+    }
+    const authored = () =>
+      authoredOccurrence(context.assembly().project, biomeKey, occurrence.occurrenceId);
+    const roll = roomActionAddress(context, biomeKey, occurrence.occurrenceId, lastRoll);
+    const pinRoll = ({ slotKey, traitKey }: (typeof recorded)[number]) =>
+      authored()?.purgingPool?.rerollTraitKeyBySlot?.[lastRoll.rerollId]?.[slotKey] === traitKey ||
+      context.applyValid({ kind: 'ReplacePurgingPoolRollSlot', action: roll, slotKey, traitKey });
+    const replace = (slotKey: (typeof POOL_SLOTS)[number], traitKey: string | null) =>
+      context.apply({
+        kind: 'ReplacePurgingPoolSlot',
+        occurrence: address,
+        slotKey,
+        traitKey,
+        ...list,
+      });
+    // The sold trait is stocked at its slot, a draw repeating it elsewhere drawn again, and its
+    // sale placed before the first reroll.
+    const sellInitial = ({ slotKey, traitKey }: (typeof sales)[number]) => {
+      const sale = Object.freeze({ kind: 'sellPurgingPoolTrait' as const, slotKey });
+      const firstRoll =
+        authored()?.roomActions.order.findIndex(
+          (reference) => reference.kind === 'rerollPurgingPool',
+        ) ?? -1;
+      return (
+        firstRoll >= 0 &&
+        POOL_SLOTS.every(
+          (other) => other === slotKey || listed()[other] !== traitKey || replace(other, null),
+        ) &&
+        (listed()[slotKey] === traitKey || replace(slotKey, traitKey)) &&
+        context.applyValid({
+          kind: 'InsertRoomAction',
+          action: roomActionAddress(context, biomeKey, occurrence.occurrenceId, sale),
+          reference: sale,
+          index: firstRoll,
+        })
+      );
+    };
+    // The recorded list stands on the last roll; a sale from it is that roll's.
+    const sold = context.transaction(
+      () =>
+        recorded.every((entry) => pool.soldSlots.includes(entry.slot) || pinRoll(entry)) &&
+        sales.every(sellInitial) &&
+        recorded.every(
+          ({ slot, slotKey, traitKey }) =>
+            !pool.soldSlots.includes(slot) || sell(slotKey, traitKey),
+        ),
+    );
+    if (!sold) {
+      context.halt({
+        area: 'pool',
+        code: 'refusedSale',
+        address: inventory,
+        record: record(roomIndex),
+      });
+      return;
+    }
+    noteOnce(
+      context,
+      `poolRolls:${occurrence.occurrenceId}`,
+      'pool',
+      'assumption',
+      inventory,
+      roomIndex,
+    );
+    for (const { slotKey, traitKey, ambiguous } of sales)
+      if (ambiguous)
+        context.note({
+          area: 'pool',
+          reason: 'assumption',
+          address: createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey }),
+          applied: {
+            kind: 'ReplacePurgingPoolSlot',
+            occurrence: address,
+            slotKey,
+            traitKey,
+            ...list,
+          },
+          record: record(roomIndex),
+        });
+    for (const { slotKey, traitKey, ambiguous } of recorded)
+      if (ambiguous)
+        context.note({
+          area: 'pool',
+          reason: 'assumption',
+          address: createRoomFeatureAddress(address, { kind: 'purgingPoolOffer', slotKey }),
+          applied: { kind: 'ReplacePurgingPoolRollSlot', action: roll, slotKey, traitKey },
+          record: record(roomIndex),
+        });
   }
 }

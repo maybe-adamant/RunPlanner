@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { catalog } from '@run-planner/hades2-catalog';
 import { projectFromRunRecord } from '../src/import';
+import type { RunRecord } from '../src/run-record';
 import { describeEntry, fixture, occurrence, throughRoom } from './support/run-import';
 
 describe('run import of door, wheel, cage and Hub rerolls', () => {
@@ -44,6 +45,69 @@ describe('run import of door, wheel, cage and Hub rerolls', () => {
         'assumption pool r13 roomFeature@F-r11:postboss',
       ]),
     );
+  });
+
+  describe('a Pool sale that left no gap in the recorded list', () => {
+    // F_PostBoss01 of run 933 sold CastNovaBoon; here the list on leaving is full again, so the
+    // recorder marks the sale with slot 4, past the three slots.
+    const record = fixture('underworld-933-abandoned');
+    const soldBeforeReroll = (rooms: RunRecord['rooms'], spentRerolls: Record<string, number>) =>
+      rooms.map((room, index) =>
+        index === 13 && room.pool !== undefined
+          ? {
+              ...room,
+              pool: {
+                ...room.pool,
+                slots: [
+                  room.pool.slots[0]!,
+                  { slot: 2, name: 'HestiaSpecialBoon', rarity: 'Common', value: 100 },
+                  room.pool.slots[1]!,
+                ],
+                soldSlots: [4],
+              },
+              spentRerolls,
+            }
+          : room,
+      );
+
+    it('sells from the initial list before the reroll, whose list the record keeps', () => {
+      const rooms = record.rooms.slice(0, 14);
+      const { exit: _exit, ...last } = rooms[13]!;
+      void _exit;
+      const imported = projectFromRunRecord(catalog, {
+        ...record,
+        route: { biomes: ['F'], dream: false },
+        outcome: { kind: 'abandoned', endingRoom: last.name },
+        rooms: soldBeforeReroll([...rooms.slice(0, 13), last], { SellTraits: 1 }),
+      });
+      const pool = occurrence(imported.project, 'F-r11:postboss');
+      expect(pool.purgingPool?.traitKeyBySlot.right).toBe('CastNovaBoon');
+      expect(pool.purgingPool?.rerollTraitKeyBySlot).toEqual({
+        r1: {
+          left: 'DemeterCastBoon',
+          middle: 'HestiaSpecialBoon',
+          right: 'ElementalBaseDamageBoon',
+        },
+      });
+      expect(
+        pool.roomActions.order.filter((reference) => reference.kind.includes('PurgingPool')),
+      ).toEqual([
+        { kind: 'sellPurgingPoolTrait', slotKey: 'right', content: ['CastNovaBoon'] },
+        { kind: 'rerollPurgingPool', rerollId: 'r1' },
+      ]);
+    });
+
+    it('stops at a sale no reroll explains', () => {
+      const imported = projectFromRunRecord(catalog, {
+        ...throughRoom(record, 13),
+        rooms: soldBeforeReroll(throughRoom(record, 13).rooms, {}),
+      });
+      expect(imported.kind === 'stopped' && imported.stop).toMatchObject({
+        area: 'pool',
+        code: 'unexplainedSale',
+        record: { roomIndex: 13 },
+      });
+    });
   });
 
   it("authors a bought boon's rerolled final rows after a guessed earlier screen", () => {
