@@ -2,10 +2,13 @@
 
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { catalog } from '@run-planner/hades2-catalog';
 import {
+  applyProjectCommand,
   createBiomeAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createShopOfferAddress,
 } from '@run-planner/engine/authored-project';
 import { loadUnderworldWorldShopTravelDealCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
@@ -98,6 +101,24 @@ describe('a purchase’s price before it is made', () => {
       { name: 'Buy Max Health' },
     );
     expect(shownCost(fromMark)).toEqual(cost);
+  });
+
+  it('prices a Mystery Boon on the live row before its god is chosen', async () => {
+    const f = createBiomeAddress('Underworld', 'F');
+    const project = applyProjectCommand(loadUnderworldWorldShopTravelDealCheckpoint(), catalog, {
+      kind: 'ReplaceShopOfferOption',
+      offer: createShopOfferAddress(f, shop, 'Boon'),
+      value: { optionKey: 'BlindBoxLoot', offer: { rewardType: 'BlindBoxLoot' } },
+    });
+    const view = renderWorkspace(withoutRoomActionOrder(project, 'F', shop), 'Underworld', 'F');
+    act(() => {
+      view.application.store.dispatch(semanticOwnerFocused(createOccurrenceAddress(f, shop)));
+    });
+    await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
+    await view.user.click(await waitFor(() => liveChip('World Shop')));
+    const option = await screen.findByRole('option', { name: 'Buy Mystery Boon' });
+    expect(shownCost(option).price).toMatch(/\d/);
+    expect(shownCost(option).chance).toMatch(/%/);
   });
 
   it('prices a map mark’s picker at an earlier moment’s gap', async () => {

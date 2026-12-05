@@ -332,10 +332,14 @@ export function projectRoomLive(input: {
                     }),
               });
             });
+            // The box is bought before its god is chosen, so its price stands on the purchase.
+            const boxCost =
+              gap === undefined || verb.standing === true ? undefined : costAt(gap, verb.reference);
             return [
               entry({
                 key,
                 label,
+                ...(boxCost === undefined ? {} : { cost: boxCost }),
                 ...(verb.standing === true ? { current: true as const } : {}),
                 take: Object.freeze({
                   kind: 'next' as const,

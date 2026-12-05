@@ -81,3 +81,4 @@
 - A boon that first appeared while a Chaos curse kept boons Common no longer offers an upgrade swap after the curse ends, as in the game.
 - Draft no longer overwrites Ephyra doors it already filled to fit a new pick.
 - A Well, Pool of Purging, Hermes Shrine or door reroll is no longer offered before the room's fountain or reward that opens the doors, and a Keepsake Rack used before the fountain stays in place.
+- A Mystery Boon you are about to buy shows its gold price and chance to afford, like other shop items.
