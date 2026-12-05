@@ -5,7 +5,6 @@ import type {
   AnomalyReplacementProvenance,
   AuthoredAdditionalExit,
   IxionGeneratedChaosOrigin,
-  StygianWellGenerationKey,
   ExitDecision,
   FixedRoomLink,
   HubDecision,
@@ -29,6 +28,7 @@ import {
   selectedOrdinaryBatchIndex,
   hubVisitSlotKeys,
 } from '../query';
+import { decodeStygianWellGenerationKey } from '../../room-state/decoding/well-codec';
 import { exitDecisionSourceKey } from '../source-identity';
 import {
   expectArray,
@@ -125,23 +125,10 @@ function decodeAdditionalExits(
             rawOrigin.sourceOccurrenceId,
             `${additionalPath}.origin.sourceOccurrenceId`,
           ),
-          generationKey: (() => {
-            const generationKey = expectNonBlankString(
-              rawOrigin.generationKey,
-              `${additionalPath}.origin.generationKey`,
-            );
-            if (
-              generationKey !== 'initial:healing' &&
-              generationKey !== 'initial:secondLeft' &&
-              generationKey !== 'initial:secondRight' &&
-              generationKey !== 'travelDealRefill'
-            )
-              failProjectDocument(
-                `${additionalPath}.origin.generationKey`,
-                `unknown Stygian Well generation ${generationKey}`,
-              );
-            return generationKey as StygianWellGenerationKey;
-          })(),
+          generationKey: decodeStygianWellGenerationKey(
+            rawOrigin.generationKey,
+            `${additionalPath}.origin.generationKey`,
+          ),
         });
       } else {
         failProjectDocument(

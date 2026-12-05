@@ -1,5 +1,14 @@
 import { ordinaryPositionFor } from '../../support/route-position';
 import { describe, expect, it } from 'vitest';
+import {
+  createOccurrenceAddress,
+  createRoomActionAddress,
+  roomActionKey,
+} from '@run-planner/engine/authored-project';
+import {
+  createUnderworldFWellCheckpoint,
+  goldenFBiome,
+} from '@run-planner/test-fixtures/underworld';
 
 import {
   applyProjectCommand,
@@ -152,6 +161,57 @@ describe('topology structural codec', () => {
       path: `${encoded.path}.decisions[${shopDecisionIndex}].additional`,
       detail: 'is not a project document field',
     });
+  });
+
+  it('round-trips an Ixion Chaos gate bought from a rerolled Well slot', () => {
+    const well = createOccurrenceAddress(
+      goldenFBiome,
+      createOccurrenceId('golden-f-preboss-shop:postboss'),
+    );
+    let document = applyProjectCommand(createUnderworldFWellCheckpoint(false), catalog, {
+      kind: 'InsertStygianWellReroll',
+      occurrence: well,
+      index: 0,
+    });
+    document = applyProjectCommand(document, catalog, {
+      kind: 'ReplaceStygianWellRollOffer',
+      action: createRoomActionAddress(
+        goldenFBiome,
+        well.occurrenceId,
+        roomActionKey({ kind: 'rerollStygianWell', rerollId: 'r1' }),
+      ),
+      slotKey: 'secondRight',
+      itemKey: 'TemporaryForcedSecretDoorTrait',
+    });
+    document = applyProjectCommand(document, catalog, {
+      kind: 'SetStygianWellPurchase',
+      occurrence: well,
+      generationKey: 'r1:secondRight',
+      purchased: true,
+    });
+    const host = document.route.biomes.flatMap((biome) =>
+      (biome.topology?.occurrences ?? []).flatMap((occurrence) =>
+        occurrence.additionalExits.some(
+          (exit) => exit.kind === 'chaos' && exit.origin?.kind === 'ixionGenerated',
+        )
+          ? [{ biomeKey: biome.biomeKey, occurrenceId: occurrence.occurrenceId }]
+          : [],
+      ),
+    )[0]!;
+    const encoded = encodedTopology(document, 'Underworld', host.biomeKey);
+    const occurrenceIndex = encoded.topology.occurrences.findIndex(
+      (occurrence) => occurrence.occurrenceId === host.occurrenceId,
+    );
+    const gate = encoded.topology.occurrences[occurrenceIndex]!.additionalExits as {
+      origin: { generationKey: string };
+    }[];
+    expect(gate[0]!.origin.generationKey).toBe('r1:secondRight');
+    expect(decodeProjectDocument(encoded.document, catalog)).toEqual(document);
+
+    gate[0]!.origin.generationKey = 'r1:middle';
+    expect(() => decodeProjectDocument(encoded.document, catalog)).toThrow(
+      /additionalExits\[0\]\.origin\.generationKey: must be a Well generation key/,
+    );
   });
 
   it('reports the exit-decision attachment contact before a later malformed attachment', () => {

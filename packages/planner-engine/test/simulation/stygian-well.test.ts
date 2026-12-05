@@ -5,10 +5,12 @@ import {
   createAdditionalExitAddress,
   createOccurrenceAddress,
   createOccurrenceId,
+  createRoomActionAddress,
   createRoomFeatureAddress,
   createIncomingRewardAddress,
   createTraitOfferAddress,
   forcedChaosOccurrenceKeys,
+  roomActionKey,
   semanticAddressKey,
 } from '@run-planner/engine/authored-project';
 import { locateBiome } from '../../src/authored-project/commands/contract';
@@ -730,6 +732,54 @@ describe('Stygian Well consequential purchase state', () => {
     });
 
     expect(chaosOrigins()).toEqual(['initial:secondRight', 'travelDealRefill']);
+  });
+
+  it('generates and removes the Ixion gate bought from a rerolled Well slot', () => {
+    const well = createOccurrenceAddress(
+      goldenFBiome,
+      createOccurrenceId('golden-f-preboss-shop:postboss'),
+    );
+    let project = applyProjectCommand(createUnderworldFWellCheckpoint(false), catalog, {
+      kind: 'InsertStygianWellReroll',
+      occurrence: well,
+      index: 0,
+    });
+    project = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceStygianWellRollOffer',
+      action: createRoomActionAddress(
+        goldenFBiome,
+        well.occurrenceId,
+        roomActionKey({ kind: 'rerollStygianWell', rerollId: 'r1' }),
+      ),
+      slotKey: 'secondRight',
+      itemKey: 'TemporaryForcedSecretDoorTrait',
+    });
+    const purchase = (purchased: boolean) =>
+      applyProjectCommand(project, catalog, {
+        kind: 'SetStygianWellPurchase',
+        occurrence: well,
+        generationKey: 'r1:secondRight',
+        purchased,
+      });
+    const generatedOrigins = () =>
+      project.route.biomes.flatMap((biome) =>
+        (biome.topology?.occurrences ?? []).flatMap((occurrence) =>
+          occurrence.additionalExits.flatMap((exit) =>
+            exit.kind === 'chaos' && exit.origin?.kind === 'ixionGenerated' ? [exit.origin] : [],
+          ),
+        ),
+      );
+    project = purchase(true);
+    expect(generatedOrigins()).toEqual([
+      {
+        kind: 'ixionGenerated',
+        sourceBiomeKey: 'F',
+        sourceOccurrenceId: well.occurrenceId,
+        generationKey: 'r1:secondRight',
+      },
+    ]);
+    project = purchase(false);
+    expect(generatedOrigins()).toEqual([]);
   });
 
   it('removes a later generated gate when an earlier authored gate takes the pending use', () => {
