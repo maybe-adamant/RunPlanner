@@ -307,6 +307,11 @@ Test helpers may construct inputs and observe outputs, but must not reproduce
 production eligibility, topology, lifecycle, reward, focus, or candidate
 policy. Do not test React, Redux Toolkit, or third-party component internals.
 
+Prefer positive, exact-content assertions over absence tests: assert what a
+product contains rather than that something is missing, which also passes on an
+empty or broken result. Keep an absence assertion only where the absence is the
+feature itself, paired with the positive it bounds.
+
 Checked-in execution fixtures are generated protocol products; follow the
 [execution fixture discipline](packages/planner-engine/test/execution-plan/fixtures/README.md)
 when changing one.
