@@ -60,7 +60,7 @@ import {
 } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
 import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
-import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
+import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
@@ -135,6 +135,8 @@ type Step =
       readonly index: number;
       /** Target keys the press cannot name at its index. */
       readonly locked: readonly string[] | undefined;
+      /** The one target the press names, chosen with no list of its own. */
+      readonly target?: string;
       readonly said: string;
     }
   | {
@@ -388,12 +390,14 @@ function SentenceHeader({
  */
 function StepList<T>({
   choiceLabel,
+  itemFace,
   itemIcon,
   itemTrail,
   model,
   onSelect,
 }: {
   readonly choiceLabel: string;
+  readonly itemFace?: (value: T) => ReactNode;
   readonly itemIcon?: (value: T) => ArtworkSource | undefined;
   readonly itemTrail?: (value: T) => ContextualPickerTrail | undefined;
   /** Absent while the step's options load. */
@@ -416,6 +420,7 @@ function StepList<T>({
       {named ? null : <p className="contextual-picker-step-label">{choiceLabel}</p>}
       <ContextualPickerList<T>
         choicesLabel={choiceLabel}
+        {...(itemFace === undefined ? {} : { itemFace: (item) => itemFace(item.value) })}
         {...(itemIcon === undefined ? {} : { itemIcon: (item) => itemIcon(item.value) })}
         {...(itemTrail === undefined ? {} : { itemTrail: (item) => itemTrail(item.value) })}
         loading={shown === undefined}
@@ -478,7 +483,9 @@ function EntriesStep({
         : {
             disabled: true,
             // A reroll the rerolls held cannot pay shows its numbers greyed in place.
-            ...(entry.rerollSpend === undefined ? {} : { inline: true }),
+            ...(entry.rerollSpend === undefined && entry.disabled.inline !== true
+              ? {}
+              : { inline: true }),
             ...(entry.disabled.reason === undefined ? {} : { explanation: entry.disabled.reason }),
           }),
     })),
@@ -516,6 +523,7 @@ function EntriesStep({
             rowKey: take.rowKey,
             index: take.index,
             locked: take.locked,
+            ...(take.target === undefined ? {} : { target: take.target }),
             said,
           },
           stagesOf(take).slice(1),
@@ -629,7 +637,21 @@ function EntriesStep({
       itemIcon={(key) => {
         const entry = byKey.get(key);
         if (entry === undefined) return undefined;
+        // A press's spend shows its die.
+        if (entry.take.kind === 'rerollPress')
+          return entry.rerollSpend === undefined ? rerollDieArtwork : undefined;
         return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, artRoom);
+      }}
+      itemFace={(key) => {
+        const rolls = byKey.get(key)?.rolls;
+        if (rolls === undefined) return undefined;
+        // A press names the reward it rolls away after its verb.
+        return (
+          <span className="verb-picker-rolls">
+            <span className="contextual-picker-item-label">{byKey.get(key)!.label}</span>
+            <ArtworkIcon className="artwork-label-icon" source={offerIcon(rolls)} />
+          </span>
+        );
       }}
       itemTrail={(key) => {
         const spend = byKey.get(key)?.rerollSpend;
@@ -1527,14 +1549,15 @@ export function VerbPicker({
   artRoom,
   children,
   current,
+  entry,
   footer,
+  heading,
   interactions,
   itemKey,
   label,
   menu,
   onApplied,
   refused,
-  rerollTarget,
   restock,
   result,
   rowKey,
@@ -1558,6 +1581,8 @@ export function VerbPicker({
   readonly refused?: string;
   /** What else its mark offers, under the verbs: given the picker's close. */
   readonly footer?: (close: () => void) => ReactNode;
+  /** What the verbs act on, pictured above them: a door with its room and rewards. */
+  readonly heading?: ReactNode;
   readonly interactions: WorkspaceInteractionCatalog;
   /** The live thing whose verbs are listed; a row's picker lists its one thing. */
   readonly itemKey?: string;
@@ -1569,8 +1594,8 @@ export function VerbPicker({
    * for the dialog's Save.
    */
   readonly onApplied?: (staged?: true) => void;
-  /** The one target a press names here, whose result is picked next with no target step. */
-  readonly rerollTarget?: string;
+  /** One pick of the thing, listed alone: a door mark's Unlock or Reroll. */
+  readonly entry?: string;
   /** Opens at the row's current way's result, where that way lists one. */
   readonly result?: true;
   /** The placed row the picker reopens, which its decision is drawn on where a pick names none. */
@@ -1623,10 +1648,9 @@ export function VerbPicker({
       : itemKey === undefined
         ? ([...loaded.items.values()][0] ?? [])
         : (loaded.items.get(itemKey) ?? []);
-  // A press naming its target lists only the presses, never a placed press's own way.
   const entries =
-    rerollTarget !== undefined
-      ? listed.filter((entry) => entry.take.kind === 'rerollPress')
+    entry !== undefined
+      ? listed.filter((candidate) => candidate.key === entry)
       : acts === undefined
         ? listed
         : listed.filter((entry) => entry.acts === undefined || entry.acts === acts);
@@ -1669,10 +1693,11 @@ export function VerbPicker({
           : stage === undefined || picked === undefined
             ? (at?.filled ?? [])
             : [...(at?.filled ?? []), { stage, value: picked }];
+      const bound = next.kind === 'rerollTarget' ? next.target : undefined;
       const press =
-        next.kind === 'rerollTarget' && rerollTarget !== undefined
+        next.kind === 'rerollTarget' && bound !== undefined
           ? requireWorkspaceInteraction(interactions.roomRerolls, next.interactionKey).pressIntent(
-              rerollTarget,
+              bound,
               next.index,
             )
           : undefined;
@@ -1750,11 +1775,20 @@ export function VerbPicker({
             takeOnly={takeOnly === true && way === undefined}
           />
         );
+        const pictured =
+          heading === undefined ? (
+            entries
+          ) : (
+            <>
+              <div className="verb-picker-heading">{heading}</div>
+              {entries}
+            </>
+          );
         return restock === undefined ? (
-          entries
+          pictured
         ) : (
           <>
-            {entries}
+            {pictured}
             <div className="verb-picker-footer">
               <button
                 className="room-map-restock"

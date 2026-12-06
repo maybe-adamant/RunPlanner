@@ -14,7 +14,7 @@ import { semanticOwnerFocused } from '@planner/state/editorSessionSlice';
 import { type PlannerApplication } from '@planner/composition/createApplication';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { openLeavePicker, renderWorkspace } from '@planner-test/support/biome-workbench';
-import { takeLive } from '@planner-test/support/live-row';
+import { liveChip, takeLive } from '@planner-test/support/live-row';
 
 afterEach(cleanup);
 
@@ -46,10 +46,10 @@ async function openDoors(view: ReturnType<typeof renderWorkspace>) {
   return within(details);
 }
 
-/** The room's Doors on the live row, where a press on a door is added. */
-function doorsChip(): HTMLElement | null {
+/** The room's door chips on the live row, where a press on a door is added. */
+function doorChips(): HTMLElement[] {
   const row = document.querySelector<HTMLElement>('.timeline-live-row');
-  return row === null ? null : within(row).queryByRole('button', { name: 'Doors' });
+  return row === null ? [] : within(row).queryAllByRole('button', { name: /^Door \d/ });
 }
 
 /** The room's door presses on its Timeline, in order. */
@@ -58,14 +58,14 @@ function pressRows(): HTMLElement[] {
 }
 
 /**
- * Appends a press on its door: choosing the door stages the press and opens its reward picker,
+ * Appends a press on its door: its chip's Reroll stages the press and opens its reward picker,
  * where the first offered reward is taken, step by step; the press and its reward are then
  * placed as one edit.
  */
 async function appendPress(view: ReturnType<typeof renderWorkspace>, door: RegExp) {
   const count = presses(view.application).length;
   const edits = view.application.store.getState().projectWorkspace.history!.past.length;
-  await takeLive(view.user, 'Doors', 'Reroll', door);
+  await takeLive(view.user, door, 'Reroll');
   await screen.findByRole('listbox');
   // Nothing is placed while the reward is being chosen.
   expect(presses(view.application)).toHaveLength(count);
@@ -109,7 +109,7 @@ describe('RoomRerolls', () => {
     expect(first).not.toEqual(second);
   });
 
-  it('offers no door press at an empty pool or without the card', async () => {
+  it('shows a door press refused at an empty pool, and none without the card', async () => {
     let view = renderWorkspace(
       withArcana(loadUnderworldFGCheckpoint(), ['DoorReroll']),
       'Underworld',
@@ -121,12 +121,16 @@ describe('RoomRerolls', () => {
       await appendPress(view, door);
       await waitFor(() => expect(presses(view.application)).toHaveLength(count + 1));
     }
-    expect(doorsChip()).toBeNull();
+    // The pool spent, each door still lists its press, refused beside the rerolls held.
+    await view.user.click(liveChip(/^Door 1/));
+    expect(
+      (await screen.findByRole('option', { name: /^Reroll/ })).getAttribute('aria-disabled'),
+    ).toBe('true');
     cleanup();
 
     view = renderWorkspace(loadUnderworldFGCheckpoint(), 'Underworld', 'F');
     await openDoors(view);
-    expect(doorsChip()).toBeNull();
+    expect(doorChips()).toEqual([]);
   });
 
   it('edits a press reward on its own Timeline row and shows the final reward on the Leave row', async () => {

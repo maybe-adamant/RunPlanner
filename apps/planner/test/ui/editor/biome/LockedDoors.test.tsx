@@ -83,7 +83,7 @@ describe('locked doors', () => {
     };
     expect((await exitNames()).some((name) => name.startsWith('Door 2'))).toBe(false);
 
-    await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    await takeLive(user, /^Door 2/, 'Unlock');
     await takeStepDefaults(user);
     expect(hostRoom(application).roomActions.order.at(-1)).toEqual({
       kind: 'unlockExit',

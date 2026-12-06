@@ -24,7 +24,8 @@ type RoomRerollsRequirement = Extract<
   { readonly kind: 'roomRerolls' }
 >;
 
-function unavailableReason(reason: 'notRerollable' | 'locked'): string {
+/** Why a press cannot name a target. */
+export function rerollUnavailableReason(reason: 'notRerollable' | 'locked'): string {
   switch (reason) {
     case 'notRerollable':
       return 'This door cannot be rerolled.';
@@ -93,19 +94,11 @@ function bindRoomRerolls(
             label: target.label,
             ...(unavailable === undefined
               ? {}
-              : { disabled: true, explanation: unavailableReason(unavailable) }),
+              : { disabled: true, explanation: rerollUnavailableReason(unavailable) }),
           });
         }),
         selectedKey,
       ),
-    doorTarget: (exitKey: string, locked: readonly string[] = []) =>
-      requirement.targets.find(
-        (target) =>
-          target.target.kind === 'door' &&
-          target.target.exitKey === exitKey &&
-          target.unavailable === undefined &&
-          !locked.includes(target.key),
-      )?.key,
     rowReward: (rowKey: string) => {
       const existing = rowResolvers.get(rowKey);
       if (existing !== undefined) return existing;

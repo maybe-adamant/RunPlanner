@@ -1,17 +1,26 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import {
-  requireWorkspaceInteraction,
   type WorkspaceInteractionCatalog,
   type WorkspaceLiveMapThing,
   type WorkspaceRoomActions,
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
 import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
+import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { offerIcon } from '@planner/ui/artwork/rewardIcon';
+import { hintProps } from '@planner/ui/controls/hint';
+import { RerollSpend } from '@planner/ui/editor/rewards/RerollSpend';
+import { rerollSpendDescription } from '@planner/ui/editor/rewards/rerollSpendDescription';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import { roomActionRemoval } from '../roomActionRemoval';
 import { VerbPicker, type TravelDealRestock } from '../VerbPicker';
 import type { TimelineEditPosition } from './momentAfterEdit';
+
+/** A map mark standing for one door, by its exit, or one Ship wheel offer. */
+export type MapMarkPart =
+  | { readonly kind: 'door'; readonly exitKey: string }
+  | { readonly kind: 'wheelOffer'; readonly offerKey: string };
 
 /**
  * The map's live things as the Timeline's verb pickers, at the moment shown: a thing whose
@@ -48,8 +57,11 @@ export function useRoomMapHotspots({
    * never count.
    */
   readonly interactable: (thing: WorkspaceLiveMapThing) => boolean;
-  /** What the moment lets one door do from its mark: unlock it, or press a reroll of it. */
-  readonly doorActions: (door: { readonly exitKey: string; readonly label: string }) => ReactNode[];
+  /**
+   * What the moment lets one door or wheel offer do from its mark, as its live chip lists it:
+   * unlock the door, or press a reroll of it, of one of its cages or of the offer.
+   */
+  readonly partActions: (part: MapMarkPart, label: string) => ReactNode[];
   readonly announcement: string;
 } {
   const [announcement, setAnnouncement] = useState('');
@@ -164,15 +176,18 @@ export function useRoomMapHotspots({
       </VerbPicker>
     );
   };
-  const doorActions = (door: { readonly exitKey: string; readonly label: string }) => {
+  const partActions = (part: MapMarkPart, label: string) => {
     if (position === undefined || live === undefined) return [];
     // At its own unlock's moment, the door reopens that unlock, its fight a step of it.
-    const unlocked = actions?.rows.find(
-      (candidate) =>
-        candidate.key === row &&
-        candidate.reference.kind === 'unlockExit' &&
-        candidate.reference.exitKey === door.exitKey,
-    );
+    const unlocked =
+      part.kind !== 'door'
+        ? undefined
+        : actions?.rows.find(
+            (candidate) =>
+              candidate.key === row &&
+              candidate.reference.kind === 'unlockExit' &&
+              candidate.reference.exitKey === part.exitKey,
+          );
     const unlockedFooter = unlocked === undefined ? undefined : removeRow(unlocked.key);
     const reopen =
       unlocked === undefined
@@ -187,7 +202,7 @@ export function useRoomMapHotspots({
               interactions={interactions}
               sentence
               key="unlocked"
-              label={door.label}
+              label={label}
               menu={live.menuAt({ kind: 'row', rowKey: unlocked.key })}
               onApplied={(staged) => onApplied({ kind: 'row', rowKey: unlocked.key }, staged)}
             >
@@ -196,49 +211,67 @@ export function useRoomMapHotspots({
               </button>
             </VerbPicker>,
           ];
-    const action = (
-      key: string,
-      word: string,
-      picker: { readonly acts: string } | { readonly rerollTarget: string },
-      itemKey: string,
-    ) => (
-      <VerbPicker
-        announce={setAnnouncement}
-        artRoom={artRoom}
-        interactions={interactions}
-        sentence
-        itemKey={itemKey}
-        key={key}
-        label={door.label}
-        menu={position.menu}
-        onApplied={(staged) => onApplied(position.at, staged)}
-        takeOnly
-        {...picker}
-      >
-        <button className="contextual-picker-trigger room-map-door-action" type="button">
-          {word}
-        </button>
-      </VerbPicker>
+    const item = [...position.items.values()].find((candidate) =>
+      candidate.stands === undefined
+        ? false
+        : part.kind === 'door'
+          ? candidate.stands.kind === 'door' && candidate.stands.exitKey === part.exitKey
+          : candidate.stands.kind === 'wheelOffer' && candidate.stands.offerKey === part.offerKey,
     );
     return [
       ...reopen,
-      ...[...position.items.values()].flatMap((item) => {
-        if (item.object === 'lockedDoors') {
-          const unlock = item.verbs.find((verb) => verb.door === door.exitKey);
-          return unlock?.acts === undefined
-            ? []
-            : [action('unlock', 'Unlock', { acts: unlock.acts }, item.key)];
-        }
-        if (item.object !== 'doorRerolls') return [];
-        const press = item.verbs.find((verb) => verb.action.kind === 'rerollPress');
-        if (press?.action.kind !== 'rerollPress') return [];
-        const target = requireWorkspaceInteraction(
-          interactions.roomRerolls,
-          press.action.interactionKey,
-        ).doorTarget(door.exitKey, press.action.locked);
-        return target === undefined
-          ? []
-          : [action('reroll', 'Reroll', { rerollTarget: target }, item.key)];
+      ...(item?.verbs ?? []).flatMap((verb) => {
+        // A press reads as the live row lists it: the reward it rolls away and its spend.
+        const face = (
+          <>
+            {verb.label}
+            {verb.rolls === undefined ? null : (
+              <ArtworkIcon className="artwork-label-icon" source={offerIcon(verb.rolls)} />
+            )}
+            {verb.rerollSpend === undefined ? null : <RerollSpend spend={verb.rerollSpend} />}
+          </>
+        );
+        const spoken =
+          verb.rerollSpend === undefined
+            ? verb.label
+            : `${verb.label}, ${rerollSpendDescription(verb.rerollSpend)}`;
+        // A press waiting on its door's unlock, or one the rerolls held cannot pay, stands greyed.
+        if (verb.refused !== undefined)
+          return [
+            <button
+              {...hintProps(verb.refused === '' ? undefined : verb.refused, undefined, spoken)}
+              aria-disabled="true"
+              aria-label={spoken}
+              className="contextual-picker-trigger room-map-door-action"
+              key={verb.key}
+              type="button"
+            >
+              {face}
+            </button>,
+          ];
+        return [
+          <VerbPicker
+            announce={setAnnouncement}
+            artRoom={artRoom}
+            entry={verb.key}
+            interactions={interactions}
+            sentence
+            itemKey={item!.key}
+            key={verb.key}
+            label={label}
+            menu={position.menu}
+            onApplied={(staged) => onApplied(position.at, staged)}
+            takeOnly
+          >
+            <button
+              aria-label={spoken}
+              className="contextual-picker-trigger room-map-door-action"
+              type="button"
+            >
+              {face}
+            </button>
+          </VerbPicker>,
+        ];
       }),
     ];
   };
@@ -250,5 +283,5 @@ export function useRoomMapHotspots({
   const interactable = (thing: WorkspaceLiveMapThing) =>
     thing.ownMark !== true &&
     (offers(thing) || (standing !== undefined && thing.verbs?.rows.includes(standing) === true));
-  return { hotspot, interactable, doorActions, announcement };
+  return { hotspot, interactable, partActions, announcement };
 }

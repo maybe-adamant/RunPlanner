@@ -51,7 +51,7 @@ import { LifecycleBoundaryRow } from './RoomLifecycleBoundaryRow';
 import { boundarySpokenLabel } from './lifecycleBoundaryLabel';
 import { TimelineRow } from './TimelineRow';
 import { PurgingPoolRefreshRow } from './commerce/PurgingPoolRefreshRow';
-import { LiveRow, TimelineGapControl } from './LiveActions';
+import { LiveRow, TimelineGapControl, type LivePartChip } from './LiveActions';
 import {
   TimelineMapStageContext,
   TimelineMomentContext,
@@ -89,7 +89,7 @@ import { DoorRerollRowReward } from './RoomRerolls';
 import { UnlockedDoor } from './DecisionWorkbench';
 import { UnlockExitFightControl } from './UnlockExitFightControl';
 import { RewardWheelWorkbench } from './locals/RewardWheelWorkbench';
-import { wheelOfferChips } from './doorSummary';
+import { doorChipsAt, wheelOfferChips, wheelOfferSteps, type DoorChip } from './doorSummary';
 import { NemesisEventPending, NemesisInteractionSentence } from './NemesisEventEditor';
 import { StygianWellTwistChips } from './commerce/StygianWellTwist';
 import { TravelDealLine } from './commerce/PurchaseRowControls';
@@ -429,6 +429,33 @@ export function RoomActionsWorkbench({
       mapStage: entryMapStage(entry, mapOpening(staged.timeline.entries)),
     };
   })();
+  // A door or wheel offer as the unlocks and presses ranked before a gap leave it.
+  const partChip: LivePartChip = (part, gap) => {
+    if (actions === undefined) return undefined;
+    const wheelPhase =
+      part.kind === 'wheelOffer' && mode.kind === 'shipPhase'
+        ? mode.phases.find((phase) => phase.wheel?.key === part.wheelKey)
+        : undefined;
+    const chips: readonly DoorChip[] =
+      part.kind === 'door'
+        ? (doors?.summary?.chips ?? [])
+        : wheelPhase?.wheel === undefined
+          ? []
+          : wheelOfferChips(wheelPhase.wheel, 'first');
+    const steps =
+      part.kind === 'door' ? (doors?.steps ?? []) : wheelOfferSteps(wheelPhase?.wheelRerolls);
+    const ranks = new Map(actions.rows.map((row) => [row.key, row.rank]));
+    const step = steps
+      .filter((candidate) => {
+        const rank = ranks.get(candidate.actionKey);
+        return rank !== null && rank !== undefined && rank <= gap;
+      })
+      .at(-1);
+    const key = part.kind === 'door' ? part.exitKey : part.offerKey;
+    return (step === undefined ? chips : doorChipsAt(chips, step.doors)).find(
+      (chip) => chip.key === key,
+    );
+  };
   const liveRow =
     actions?.live === undefined ? null : (
       <LiveRow
@@ -436,6 +463,7 @@ export function RoomActionsWorkbench({
         artRoom={artRoom}
         interactions={interactions}
         live={actions.live}
+        partChip={partChip}
       />
     );
   // The Timeline's rows in the order the room's sequence gives them, each under its moment.
@@ -723,6 +751,7 @@ export function RoomActionsWorkbench({
         gap={actions.live.gaps.find((gap) => gap.index === rank - 1)}
         interactions={interactions}
         live={actions.live}
+        partChip={partChip}
       />
     );
   const renderRow = (

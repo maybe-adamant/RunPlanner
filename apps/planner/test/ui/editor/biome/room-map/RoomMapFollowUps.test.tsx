@@ -382,7 +382,7 @@ describe('a locked door’s fight as a step of its unlock', () => {
     cleanup();
     const onTimeline = await openRoom(locked(), host, 'G');
     const beforeTimeline = history(onTimeline);
-    await onTimeline.user.click(await waitFor(() => liveChip('Locked doors')));
+    await onTimeline.user.click(await waitFor(() => liveChip(/^Door 2/)));
     await onTimeline.user.click((await screen.findAllByRole('option', { name: /^Unlock/ }))[0]!);
     expect(await takeStepDefaults(onTimeline.user)).toEqual(mapSteps);
     await expectOneEdit(onTimeline, beforeTimeline);
@@ -403,7 +403,7 @@ describe('a locked door’s customized fight', () => {
       'G',
     );
     const before = history(view);
-    await view.user.click(await waitFor(() => liveChip('Locked doors')));
+    await view.user.click(await waitFor(() => liveChip(/^Door 2/)));
     await view.user.click((await screen.findAllByRole('option', { name: /^Unlock/ }))[0]!);
     await view.user.click(await screen.findByRole('option', { name: 'Customize fight' }));
     const editor = await screen.findByRole('dialog');

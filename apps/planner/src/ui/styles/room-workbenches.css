@@ -2742,6 +2742,11 @@ button.timeline-chip {
   border-left: 1px solid rgb(232 228 218 / 22%);
 }
 
+/* A live door or wheel offer chip draws its glyph in the row's text colour. */
+button.timeline-chip.live-chip[data-live-part] {
+  color: inherit;
+}
+
 .door-chip-door > .door-kind-icon {
   width: 1.3rem;
   height: 1.3rem;
@@ -2913,7 +2918,17 @@ button.timeline-chip {
 }
 
 .room-map-door-actions .contextual-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 600;
+}
+
+/* An action the mark cannot take stands greyed: its reason on hover, or its spend beside it. */
+.room-map-door-actions .contextual-picker-trigger[aria-disabled='true'] {
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.45;
 }
 
 .room-map-leave-choice[aria-pressed='true'] {
@@ -4337,6 +4352,12 @@ span.hub-board-status-line {
   cursor: help;
 }
 
+/* The door or wheel offer a chip's actions act on, pictured whole above them. */
+.verb-picker-heading {
+  display: flex;
+  padding: 2px 0 8px;
+}
+
 /* What a map mark offers beyond its verbs: its row's removal. */
 .verb-picker-footer {
   display: flex;
@@ -4388,4 +4409,11 @@ span.hub-board-status-line {
   border-radius: 8px;
   outline: 1.5px solid var(--selection-accent);
   outline-offset: 2px;
+}
+
+/* A press's verb, then the reward it rolls away. */
+.verb-picker-rolls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

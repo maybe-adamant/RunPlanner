@@ -7,6 +7,7 @@ import {
   semanticAddressKey,
   type OccurrenceAddress,
   type ProjectCommand,
+  type ResolvedRerollTarget,
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import type { Catalog, RoomDeclaration } from '@run-planner/engine/catalog-schema';
@@ -39,6 +40,7 @@ import type {
   WorkspaceLiveMapMoment,
   WorkspaceLiveMapThing,
   WorkspaceLiveObjectKind,
+  WorkspaceLiveObjectPart,
   WorkspaceLiveVerb,
   WorkspaceLiveVerbAction,
   WorkspacePurchaseCost,
@@ -52,9 +54,56 @@ import type { OccurrenceActionLabelParts } from './occurrence-action-label';
 import { spawnedRewardFace } from './occurrence-spawned-loot-projection';
 import { liveMapFoeIcon } from '../presentation/room-icon';
 import { purchaseCost } from './occurrence-action-row-projection';
+import { rerollUnavailableReason } from '../interactions/reroll-interactions';
 
 type EngineGap = LiveRoom['gaps'][number];
 type EngineItem = EngineGap['items'][number];
+type EngineObject = Extract<EngineItem, { readonly kind: 'object' }>;
+
+/** Names a room's doors and the Fields cages behind them. */
+export interface WorkspaceLiveDoorNames {
+  readonly door: (exitKey: string) => { readonly label: string; readonly index?: number };
+  /** A cage's place among its room's cages, where known. */
+  readonly cage: (
+    target: Extract<ResolvedRerollTarget, { readonly kind: 'cage' }>,
+  ) => number | undefined;
+}
+
+/** A placed press as a gap's presses read it: what it redrew, and where. */
+export interface WorkspaceLivePlacedPress {
+  readonly index: number;
+  readonly ownerKey: string;
+  readonly reward?: ResolvedRewardOffer;
+}
+
+/**
+ * One door or wheel offer with what can be added to it at a gap: a door's unlock, each its
+ * one-verb object, and each press bound to it or to one of its cages.
+ */
+interface LiveObjectPart {
+  readonly kind: 'part';
+  readonly key: string;
+  readonly label: string;
+  readonly stands: WorkspaceLiveObjectPart;
+  /** Its place among the parts beside it: a door's number. */
+  readonly order: number;
+  readonly unlocks: EngineObject[];
+  readonly presses: {
+    readonly verb: LiveVerb;
+    readonly target: LiveRerollTarget;
+    readonly label: string;
+  }[];
+}
+
+/** The objects whose actions the `+` and Next list by the door or offer they act on. */
+const partedObjects: ReadonlySet<WorkspaceLiveObjectKind> = new Set([
+  'lockedDoors',
+  'doorRerolls',
+  'rewardWheel',
+]);
+
+const isPress = (verb: LiveVerb) =>
+  verb.choice?.timing === 'before' && verb.choice.picker === 'rerollPress';
 type ResetCommand = Extract<ProjectCommand, { readonly kind: 'ResetRoomActionsAfter' }>;
 
 /** An object's name, said by its chip. */
@@ -117,6 +166,13 @@ export function projectRoomLive(input: {
   readonly liveAt?: (position: LivePosition) => LiveGap | undefined;
   /** Names a reference that is not a Timeline row yet, such as an unbought item. */
   readonly labelParts: (reference: RoomActionReference) => OccurrenceActionLabelParts;
+  /** Names the room's doors and cages on the chips its door actions are listed by. */
+  readonly doorNames?: WorkspaceLiveDoorNames;
+  /**
+   * The room's placed door, cage and wheel presses by their place in its action order, each with
+   * the reward owner it redrew and its result where set.
+   */
+  readonly presses?: readonly WorkspaceLivePlacedPress[];
   /** What a purchase not yet made would cost at a gap, asked only for a shown price. */
   readonly purchaseQuote?: (
     gap: number,
@@ -207,6 +263,143 @@ export function projectRoomLive(input: {
     if (verb.reference === undefined) return true;
     const rank = rowByKey.get(roomActionKey(verb.reference))?.rank;
     return rank === null || rank === undefined;
+  };
+  /**
+   * A gap's things with the door actions and wheel offer presses listed by the door or offer
+   * they act on: each door with its unlock and presses, in door order where the doors' objects
+   * stand, and each offer after the wheel. The wheel keeps its other verbs, and the doors' object
+   * its placed presses' own ways. `addsOnly` keeps what adds something new there.
+   */
+  const partsOf = (
+    items: readonly EngineItem[],
+    addsOnly: boolean,
+  ): (EngineItem | LiveObjectPart)[] => {
+    const doors = new Map<string, LiveObjectPart>();
+    const door = (exitKey: string) => {
+      const existing = doors.get(exitKey);
+      if (existing !== undefined) return existing;
+      const name = input.doorNames?.door(exitKey) ?? { label: 'Door' };
+      const created: LiveObjectPart = {
+        kind: 'part',
+        key: `door:${semanticAddressKey(owner)}:${exitKey}`,
+        label: name.label,
+        stands: Object.freeze({ kind: 'door' as const, exitKey }),
+        order: name.index ?? Number.MAX_SAFE_INTEGER,
+        unlocks: [],
+        presses: [],
+      };
+      doors.set(exitKey, created);
+      return created;
+    };
+    const shown: (EngineItem | LiveObjectPart | 'doors')[] = [];
+    for (const item of items) {
+      if (item.kind !== 'object' || !partedObjects.has(item.object)) {
+        shown.push(item);
+        continue;
+      }
+      const verbs = addsOnly ? item.verbs.filter(addsAtGap) : item.verbs;
+      if (item.object === 'rewardWheel') {
+        const rest = item.verbs.filter((verb) => !isPress(verb));
+        if (rest.length > 0) shown.push({ ...item, verbs: rest });
+        for (const verb of verbs) {
+          const choice = verb.choice;
+          if (choice?.timing !== 'before' || choice.picker !== 'rerollPress') continue;
+          const offers = choice.targets.filter((target) => target.target.kind === 'wheelOffer');
+          for (const target of offers) {
+            const pressed = target.target;
+            if (pressed.kind !== 'wheelOffer' || target.unavailable === 'notRerollable') continue;
+            const side =
+              offers.length < 2
+                ? undefined
+                : pressed.offerKey === 'offer1'
+                  ? ('L' as const)
+                  : pressed.offerKey === 'offer2'
+                    ? ('R' as const)
+                    : undefined;
+            shown.push({
+              kind: 'part',
+              key: `wheelOffer:${semanticAddressKey(target.owner)}`,
+              label: rewardWheelOfferLabel(pressed.offerKey, offers.length),
+              stands: Object.freeze({
+                kind: 'wheelOffer' as const,
+                wheelKey: pressed.wheelKey,
+                offerKey: pressed.offerKey,
+                ...(side === undefined ? {} : { side }),
+              }),
+              order: 0,
+              unlocks: [],
+              presses: [{ verb, target, label: actionVerbWord('reroll') }],
+            });
+          }
+        }
+        continue;
+      }
+      const rest = item.verbs.filter(
+        (verb) => !isPress(verb) && verb.reference?.kind !== 'unlockExit',
+      );
+      if (rest.length > 0) shown.push({ ...item, verbs: rest });
+      if (!shown.includes('doors')) shown.push('doors');
+      for (const verb of verbs) {
+        if (verb.reference?.kind === 'unlockExit') {
+          door(verb.reference.exitKey).unlocks.push({ ...item, verbs: [verb] });
+          continue;
+        }
+        const choice = verb.choice;
+        if (choice?.timing !== 'before' || choice.picker !== 'rerollPress') continue;
+        for (const target of choice.targets) {
+          const pressed = target.target;
+          if (pressed.kind !== 'door' && pressed.kind !== 'cage') continue;
+          if (target.unavailable === 'notRerollable' || target.unavailable === 'slotEntered')
+            continue;
+          const cage = pressed.kind === 'cage' ? input.doorNames?.cage(pressed) : undefined;
+          door(pressed.exitKey).presses.push({
+            verb,
+            target,
+            label:
+              pressed.kind === 'door'
+                ? actionVerbWord('reroll')
+                : `${actionVerbWord('reroll')} cage${cage === undefined ? '' : ` ${cage}`}`,
+          });
+        }
+      }
+    }
+    const ordered = [...doors.values()].sort((left, right) => left.order - right.order);
+    return shown.flatMap((entry) => (entry === 'doors' ? ordered : [entry]));
+  };
+  /** A press bound to its door, cage or offer, as its part's menu and verbs list it. */
+  const boundPress = (press: LiveObjectPart['presses'][number]) => {
+    const choice = press.verb.choice;
+    if (choice?.timing !== 'before' || choice.picker !== 'rerollPress') return undefined;
+    const target = semanticAddressKey(press.target.owner);
+    const locked = press.target.unavailable === 'locked';
+    // What the press rolls away: the last result placed on its target before the gap, else
+    // the target's first draw.
+    const rolls =
+      [...(input.presses ?? [])]
+        .reverse()
+        .find(
+          (placed) =>
+            placed.ownerKey === target &&
+            placed.index < choice.index &&
+            placed.reward !== undefined,
+        )?.reward ?? press.target.assigned;
+    return {
+      key: `reroll:${target}`,
+      locked,
+      rolls,
+      spend: press.verb.rerollSpend,
+      unaffordable: press.verb.unaffordable === true,
+      take: Object.freeze({
+        kind: 'rerollPress' as const,
+        interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
+        ...(press.verb.rerollId === undefined
+          ? {}
+          : { rowKey: rerollActionKey(press.verb.rerollId) }),
+        index: choice.index,
+        ...(locked ? { locked: Object.freeze([target]) } : {}),
+        target,
+      }),
+    };
   };
   /** The reward a pick makes, named; a reward with several picks names its payload alone. */
   const offerLabel = (offer: ResolvedRewardOffer) => summarizeRewardOffer(input.catalog, offer);
@@ -404,6 +597,10 @@ export function projectRoomLive(input: {
               entry({
                 key,
                 label,
+                ...(verb.rerollSpend === undefined
+                  ? {}
+                  : { rerollSpend: Object.freeze({ ...verb.rerollSpend }) }),
+                ...(verb.unaffordable === true ? { disabled: Object.freeze({}) } : {}),
                 take: Object.freeze({
                   kind: 'rerollPress' as const,
                   interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
@@ -453,6 +650,44 @@ export function projectRoomLive(input: {
       if (verb.commands === undefined || verb.commands.length === 0) return [];
       return [entry({ key, label, ...priced, take: commit(verb.commands) })];
     });
+  /** A door's or offer's own picks: its unlock, then each press bound to it. */
+  const partEntries = (
+    part: LiveObjectPart,
+    gap: number | undefined,
+    addsOnly: boolean,
+  ): WorkspaceVerbMenuEntry[] => [
+    ...part.unlocks.flatMap((unlock) =>
+      menuEntries(unlock, false, gap, addsOnly).map((entry) =>
+        Object.freeze({ ...entry, label: actionVerbWord('unlock') }),
+      ),
+    ),
+    ...part.presses.flatMap((press) => {
+      const bound = boundPress(press);
+      return bound === undefined
+        ? []
+        : [
+            Object.freeze({
+              key: bound.key,
+              label: press.label,
+              rolls: bound.rolls,
+              ...(bound.spend === undefined
+                ? {}
+                : { rerollSpend: Object.freeze({ ...bound.spend }) }),
+              ...(bound.locked
+                ? {
+                    disabled: Object.freeze({
+                      reason: rerollUnavailableReason('locked'),
+                      inline: true as const,
+                    }),
+                  }
+                : bound.unaffordable
+                  ? { disabled: Object.freeze({ inline: true as const }) }
+                  : {}),
+              take: bound.take,
+            }),
+          ];
+    }),
+  ];
   // A Fields cage and the reward it holds are one thing, keyed as the reward: the caged pickup's
   // source names the phase whose cage frees it, which owns the cage object.
   const cagePickups = new Map<string, string>();
@@ -542,15 +777,16 @@ export function projectRoomLive(input: {
         );
         if (gap === undefined) return undefined;
         const items = new Map<string, readonly WorkspaceVerbMenuEntry[]>();
-        for (const item of gap.items) {
+        const at = position.kind === 'gap' ? position.index : undefined;
+        // A placed row's own menu lists its own object as it stands.
+        for (const item of at === undefined ? gap.items : partsOf(gap.items, addsOnly)) {
+          if (item.kind === 'part') {
+            items.set(item.key, Object.freeze(partEntries(item, at, addsOnly)));
+            continue;
+          }
           const key = itemKey(item);
           const caged = cagedRewardKey(item) !== undefined;
-          const entries = menuEntries(
-            item,
-            item.kind === 'pickup' || caged,
-            position.kind === 'gap' ? position.index : undefined,
-            addsOnly,
-          );
+          const entries = menuEntries(item, item.kind === 'pickup' || caged, at, addsOnly);
           const joined = items.get(key) ?? [];
           // A cage's verbs lead its reward's.
           items.set(key, Object.freeze(caged ? [...entries, ...joined] : [...joined, ...entries]));
@@ -698,10 +934,62 @@ export function projectRoomLive(input: {
       ),
     };
   };
+  /** A door or offer as its own live thing, marked by its unlocks' findings. */
+  const partItem = (
+    gap: EngineGap,
+    part: LiveObjectPart,
+    marked: boolean,
+    addsOnly: boolean,
+  ): WorkspaceLiveItem[] => {
+    const unlocks = part.unlocks.flatMap((unlock) =>
+      verbsOf(gap, unlock, false, addsOnly).map((verb) =>
+        Object.freeze({ ...verb, label: actionVerbWord('unlock') }),
+      ),
+    );
+    const presses = part.presses.flatMap((press): WorkspaceLiveVerb[] => {
+      const bound = boundPress(press);
+      return bound === undefined
+        ? []
+        : [
+            Object.freeze({
+              key: bound.key,
+              label: press.label,
+              action: bound.take,
+              rolls: bound.rolls,
+              ...(bound.spend === undefined
+                ? {}
+                : { rerollSpend: Object.freeze({ ...bound.spend }) }),
+              ...(bound.locked
+                ? { refused: rerollUnavailableReason('locked') }
+                : bound.unaffordable
+                  ? { refused: '' }
+                  : {}),
+            }),
+          ];
+    });
+    const verbs = [...unlocks, ...presses];
+    if (verbs.length === 0) return [];
+    const { anchor, required, findingOwners } = objectMarks(
+      part.unlocks.flatMap((unlock) => unlock.verbs),
+      marked,
+    );
+    return [
+      Object.freeze({
+        key: part.key,
+        label: part.label,
+        group: required ? ('required' as const) : ('object' as const),
+        stands: part.stands,
+        ...(anchor === undefined ? {} : { anchor }),
+        findingOwners: Object.freeze(findingOwners),
+        verbs: Object.freeze(verbs),
+      }),
+    ];
+  };
   // Findings mark and lead to the live row alone; an earlier gap only offers its verbs.
   const itemsAt = (gap: EngineGap, marked: boolean, addsOnly: boolean) => {
     const cages = cagesBesideRewards(gap.items);
-    return gap.items.flatMap((item): WorkspaceLiveItem[] => {
+    return partsOf(gap.items, addsOnly).flatMap((item): WorkspaceLiveItem[] => {
+      if (item.kind === 'part') return partItem(gap, item, marked, addsOnly);
       if (item.kind === 'pickup') {
         const key = semanticAddressKey(item.owner);
         const { row, face, name } = named(item.reference);

@@ -33,10 +33,11 @@ function room(
   return node.room;
 }
 
-/** The live row's press of the room's one locked door. */
+/** The live row's press of the room's one locked door, on that door's chip. */
 function unlockPress(summary: WorkspaceOccurrenceWorkbenchNode['room']) {
-  const verb = summary.roomActions?.live?.items.find((item) => item.object === 'lockedDoors')
-    ?.verbs[0];
+  const verb = summary.roomActions?.live?.items
+    .find((item) => item.stands?.kind === 'door' && item.stands.exitKey === 'exit2')
+    ?.verbs.find((candidate) => candidate.door === 'exit2');
   if (verb?.action.kind !== 'apply') throw new Error('no live unlock');
   return verb.action.intent.commands[0]!;
 }
@@ -95,9 +96,11 @@ describe('locked doors in the structured workspace', () => {
     const { workspace } = projectStructuredWorkspaceFixture(pressed);
     const summary = room(workspace);
     expect(summary.lockedDoors?.lockedAtLeave).toEqual([]);
-    expect(summary.roomActions?.live?.items.some((item) => item.object === 'lockedDoors')).toBe(
-      false,
-    );
+    expect(
+      summary.roomActions?.live?.items.some((item) =>
+        item.verbs.some((verb) => verb.door !== undefined),
+      ),
+    ).toBe(false);
     const row = summary.roomActions!.rows.find((candidate) => candidate.label === 'Unlock Door 2');
     expect(row?.unlockExitEncounter).toMatchObject({
       definitionKey: 'GeneratedG_ExtraDoor',

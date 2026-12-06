@@ -843,6 +843,7 @@ describe('live interactions at a gap', () => {
               { kind: 'doors', occurrence: doorRoom },
             )!.targets,
           },
+          rerollSpend: { cost: 1, held: 3 },
         },
       ],
     ]);
@@ -1045,6 +1046,51 @@ describe('live interactions at a gap', () => {
       ['InsertRoomAction'],
     ]);
     expect(verbAccepted(well, fWell, sale!.verb, sale!.gap)).toBe(true);
+  });
+
+  it('shows a door press with its cost and the rerolls held, unaffordable once the pool is short', () => {
+    const doorRoom = fRoom('golden-f-b2-e1');
+    const surface = { kind: 'doors' as const, occurrence: doorRoom };
+    const press = (assembly: ProjectEvaluationAssembly) =>
+      roomVerbs(interactions(assembly.project, doorRoom, assembly)).find(
+        ({ gap, verb }) =>
+          gap === roomOrder(assembly.project, doorRoom).length &&
+          verb.choice?.picker === 'rerollPress',
+      )?.verb;
+    let assembly = simulateProjectAssembly(
+      catalog,
+      withArcana(throughBiome(loadUnderworldFGCheckpoint(), 'F'), ['DoorReroll']),
+    );
+    const seen: { cost: number; held: number; unaffordable: boolean }[] = [];
+    for (let made = 0; made < 5; made += 1) {
+      const verb = press(assembly)!;
+      seen.push({
+        cost: verb.rerollSpend!.cost,
+        held: verb.rerollSpend!.held,
+        unaffordable: verb.unaffordable === true,
+      });
+      if (verb.unaffordable === true) break;
+      // Door 2 then Door 1 in turn, each to the first reward the walk then goes on past.
+      const target = rerollSurfaceForProjectEvaluationAssembly(assembly, surface)!.targets[
+        (made + 1) % 2
+      ]!.target;
+      const pressed = rerollPressForProjectEvaluationAssembly(assembly, surface, target)!;
+      const before = assembly;
+      for (const rewardType of ['StackUpgrade', 'MaxManaDrop', 'MaxHealthDrop', 'RoomMoneyDrop']) {
+        const next = commit(before, [{ ...pressed, reward: { rewardType } }]);
+        if (press(next) === undefined) continue;
+        assembly = next;
+        break;
+      }
+      expect(assembly).not.toBe(before);
+    }
+    // Each press costs one from the pool of three: the fourth is shown, never taken.
+    expect(seen).toEqual([
+      { cost: 1, held: 3, unaffordable: false },
+      { cost: 1, held: 2, unaffordable: false },
+      { cost: 1, held: 1, unaffordable: false },
+      { cost: 1, held: 0, unaffordable: true },
+    ]);
   });
 
   it('shows a Well reroll with its cost and the rerolls held, unaffordable once the pool is short', () => {

@@ -290,8 +290,6 @@ export interface WorkspaceRoomRerollsInteraction {
     selectedKey: string | undefined,
     locked?: readonly string[],
   ) => ContextualPickerModel<string>;
-  /** The target that redraws one door, by its exit key; absent where the game refuses it. */
-  readonly doorTarget: (exitKey: string, locked?: readonly string[]) => string | undefined;
   /** The reward picker of one authored press. */
   readonly rowReward: (rowKey: string) => WorkspaceRewardOfferResolver;
   readonly replaceRewardIntent: (

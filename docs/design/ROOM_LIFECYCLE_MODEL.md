@@ -1104,9 +1104,9 @@ gap marks a locked door it cannot redraw there, before that door's press
 (`CheckExitPreUnlock`), and a gap is offered only where some target can be
 pressed. Its spend is judged at that
 gap, at the state a row placed there meets: the pool held there and, for a
-Well or Pool, the cost of the room's next reroll there. A press is offered
-only where the pool there pays; a Well or Pool reroll the pool cannot pay is
-offered unaffordable with its cost and the rerolls held, never to be taken.
+Well or Pool, the cost of the room's next reroll there. A press or a Well or
+Pool reroll the pool there cannot pay is offered unaffordable with its cost
+and the rerolls held, never to be taken.
 A Well or Pool reroll placed before a purchase or sale of the list it
 replaces leaves that row on a replaced roll, with its finding, as a move
 there does. Each stocked Pool slot's sale is a

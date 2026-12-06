@@ -5,6 +5,7 @@ import {
   type WorkspaceInteractionCatalog,
   type WorkspaceLiveGap,
   type WorkspaceLiveItem,
+  type WorkspaceLiveObjectPart,
   type WorkspaceLoadable,
   type WorkspaceRoomLive,
   type WorkspaceVerbMenus,
@@ -21,6 +22,8 @@ import {
   useFindingMark,
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
+import { DoorChipFace } from './DecisionWorkbench';
+import type { DoorChip } from './doorSummary';
 import { liveThingIcon } from './liveThingIcon';
 import { DevotionHeart } from './RowRewardName';
 import { useTimelineVerbApplied } from './timelineMapStage';
@@ -47,6 +50,107 @@ const groupNames: Readonly<Record<WorkspaceLiveItem['group'], string>> = {
   optional: 'Optional',
   object: 'Objects',
 };
+
+/** A door or wheel offer as it stands at a gap, from the doors' state there. */
+export type LivePartChip = (part: WorkspaceLiveObjectPart, gap: number) => DoorChip | undefined;
+
+/** A ship wheel as a line glyph in the door glyphs' style: its rim, hub and handled spokes. */
+const wheelGlyph =
+  'M3.8 8a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0M6.7 8a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M8 1.4V6.7M8 9.3V14.6M1.4 8H6.7M9.3 8H14.6M3.33 3.33L7.08 7.08M8.92 8.92L12.67 12.67M12.67 3.33L8.92 7.08M7.08 8.92L3.33 12.67';
+
+/** A wheel offer's compact face: the wheel, with its side where the wheel has two. */
+function WheelOfferFace({ side }: { readonly side: 'L' | 'R' | undefined }) {
+  return (
+    <span className="door-chip-face" data-form="compact">
+      <span className="door-chip-door" data-door-kind="wheel">
+        <svg aria-hidden="true" className="action-icon door-kind-icon" viewBox="0 0 16 16">
+          <path d={wheelGlyph} />
+        </svg>
+        {side === undefined ? null : (
+          <span aria-hidden="true" className="door-chip-number">
+            {side}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** One door or wheel offer: its compact chip opens its own actions under its full face. */
+function LivePartChip({
+  announce,
+  artRoom,
+  chip,
+  interactions,
+  item,
+  menu,
+  onApplied,
+  stands,
+}: {
+  readonly announce: (message: string) => void;
+  readonly artRoom: ArtRoom;
+  readonly chip: DoorChip | undefined;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly item: WorkspaceLiveItem;
+  readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
+  readonly onApplied?: (staged?: true) => void;
+  readonly stands: WorkspaceLiveObjectPart;
+}) {
+  const findingMark = useFindingMark();
+  const findingAnchor = useFindingAnchor();
+  const mark = combinedMark(item.findingOwners.map((owner) => findingMark(owner, 'place')));
+  const name = chip?.locked === true ? `${item.label}, locked` : item.label;
+  const face =
+    stands.kind === 'wheelOffer' ? (
+      <WheelOfferFace side={stands.side} />
+    ) : chip === undefined ? (
+      <span className="live-chip-text">{item.label}</span>
+    ) : (
+      <DoorChipFace chip={chip} form="compact" />
+    );
+  const picker = (
+    <VerbPicker
+      announce={announce}
+      artRoom={artRoom}
+      {...(chip === undefined
+        ? {}
+        : {
+            heading: (
+              <span className="timeline-door-chip">
+                <DoorChipFace chip={chip} />
+              </span>
+            ),
+          })}
+      interactions={interactions}
+      itemKey={item.key}
+      label={chip?.label ?? item.label}
+      menu={menu}
+      {...(onApplied === undefined ? {} : { onApplied })}
+    >
+      <button
+        {...mark}
+        {...hintProps(undefined, mark?.['aria-description'], name)}
+        aria-label={name}
+        className={
+          chip === undefined && stands.kind === 'door'
+            ? 'timeline-chip live-chip live-chip-text-face'
+            : 'timeline-chip live-chip'
+        }
+        data-live-part={stands.kind}
+        type="button"
+      >
+        {face}
+      </button>
+    </VerbPicker>
+  );
+  return item.anchor === undefined ? (
+    picker
+  ) : (
+    <span {...findingAnchor(item.anchor)} className="live-chip-anchor">
+      {picker}
+    </span>
+  );
+}
 
 /** One live thing: its chip opens the list of its verbs. */
 function LiveItemChip({
@@ -139,12 +243,14 @@ function LiveGroups({
   label,
   menu,
   onApplied,
+  partChip,
 }: {
   readonly announce: (message: string) => void;
   readonly artRoom: ArtRoom;
   /** The gap its picks insert at, where a decision being filled is drawn. */
   readonly gap: number;
   readonly interactions: WorkspaceInteractionCatalog;
+  readonly partChip?: LivePartChip | undefined;
   readonly items: readonly WorkspaceLiveItem[];
   readonly label: string;
   readonly menu: WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
@@ -169,17 +275,31 @@ function LiveGroups({
             key={group}
             role="group"
           >
-            {grouped.map((item) => (
-              <LiveItemChip
-                announce={announce}
-                artRoom={artRoom}
-                interactions={interactions}
-                item={item}
-                key={item.key}
-                menu={menu}
-                {...(onApplied === undefined ? {} : { onApplied })}
-              />
-            ))}
+            {grouped.map((item) =>
+              item.stands === undefined ? (
+                <LiveItemChip
+                  announce={announce}
+                  artRoom={artRoom}
+                  interactions={interactions}
+                  item={item}
+                  key={item.key}
+                  menu={menu}
+                  {...(onApplied === undefined ? {} : { onApplied })}
+                />
+              ) : (
+                <LivePartChip
+                  announce={announce}
+                  artRoom={artRoom}
+                  chip={partChip?.(item.stands, gap)}
+                  interactions={interactions}
+                  item={item}
+                  key={item.key}
+                  menu={menu}
+                  stands={item.stands}
+                  {...(onApplied === undefined ? {} : { onApplied })}
+                />
+              ),
+            )}
           </span>
         ))}
       </span>
@@ -196,11 +316,14 @@ export function LiveRow({
   artRoom,
   interactions,
   live,
+  partChip,
 }: {
   readonly announce: (message: string) => void;
   readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive;
+  /** Each door's and wheel offer's chip as it stands at a gap. */
+  readonly partChip?: LivePartChip | undefined;
 }) {
   const edited = useTimelineVerbApplied({ kind: 'gap', index: live.frontier });
   if (live.adds.length === 0) return null;
@@ -222,6 +345,7 @@ export function LiveRow({
             items={live.adds}
             label="Next"
             menu={live.menuAt({ kind: 'gap', index: live.frontier })}
+            partChip={partChip}
             {...(edited === undefined ? {} : { onApplied: edited })}
           />
         </>
@@ -240,12 +364,15 @@ export function TimelineGapControl({
   gap,
   interactions,
   live,
+  partChip,
 }: {
   readonly announce: (message: string) => void;
   readonly artRoom: ArtRoom;
   readonly gap: WorkspaceLiveGap | undefined;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive;
+  /** Each door's and wheel offer's chip as it stands at a gap. */
+  readonly partChip?: LivePartChip | undefined;
 }) {
   const executeIntent = useCommandIntent();
   const [open, setOpen] = useState(false);
@@ -284,6 +411,7 @@ export function TimelineGapControl({
               items={gap.adds}
               label="Insert here"
               menu={live.menuAt({ kind: 'gap', index: gap.index })}
+              partChip={partChip}
               onApplied={(staged) => {
                 setOpen(false);
                 edited?.(staged);

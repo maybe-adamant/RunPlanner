@@ -61,7 +61,12 @@ import {
 } from './decision-assembly';
 import { assembleWorkspaceHub } from './hub-assembly';
 import { workspaceRewardStoreLabel } from './reward-labels';
-import { workspaceDoorRerollTargetLabel, workspaceRoomPress } from './reroll-assembly';
+import {
+  workspaceCageNumber,
+  workspaceDoorName,
+  workspaceDoorRerollTargetLabel,
+  workspaceRoomPress,
+} from './reroll-assembly';
 import { biomeFieldLabel } from './biome-field-labels';
 import {
   appendUniqueBatchInteractionRequirements,
@@ -614,6 +619,33 @@ export function assembleWorkspaceBiomeSemantics(
                     ),
                   }),
             };
+      },
+      placedPresses: request.occurrence.roomActions.order.flatMap((reference, index) => {
+        if (reference.kind !== 'reroll') return [];
+        const press = workspaceRoomPress(source, request.occurrence.occurrenceId, reference);
+        return press === undefined
+          ? []
+          : [
+              {
+                index,
+                ownerKey: semanticAddressKey(press.owner),
+                ...(press.reward === undefined ? {} : { reward: press.reward }),
+              },
+            ];
+      }),
+      doorNames: {
+        door: (exitKey) =>
+          workspaceDoorName(
+            { biome, catalog, layout: source.layout, plan: source.plan },
+            request.occurrence.occurrenceId,
+            exitKey,
+          ),
+        cage: (target) =>
+          workspaceCageNumber(
+            { biome, catalog, layout: source.layout, plan: source.plan },
+            request.occurrence.occurrenceId,
+            target,
+          ),
       },
       ...(anomalyReplacementRoomGameNames === undefined ? {} : { anomalyReplacementRoomGameNames }),
       biome,

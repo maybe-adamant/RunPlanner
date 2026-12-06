@@ -12,6 +12,8 @@
 - Ephyra's combat rooms are rated Small, Normal or Large with their number of waves, and the doors table adds lock, Enshrouded and Anomaly columns.
 - A Clockwork Goal door shows its countdown.
 - Doors in the Timeline show what kind of door they are and their number, with the room and reward behind them.
+- Unlock and reroll a door, or reroll a wheel offer, from that door's or offer's own chip or map mark.
+- Door, cage and wheel rerolls show the reward they roll away and the rerolls held and cost; a reroll you can't afford is shown greyed.
 - A door turned into an Anomaly keeps its own room picker; the Anomaly and its Restore sit in their own column, and a door that can't become one says why.
 
 ## Vow of Forfeit

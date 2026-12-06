@@ -394,7 +394,7 @@ describe('a door as one flow', () => {
     const popover = screen.getByRole('dialog', { name: 'Door 1' });
     // The batch rules head the door, and the reroll stays a verb of its own, outside the flow.
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
-    expect(within(popover).getByRole('button', { name: 'Reroll' })).toBeTruthy();
+    expect(within(popover).getByRole('button', { name: /^Reroll/ })).toBeTruthy();
     await view.user.click(within(popover).getByRole('button', { name: /^Door 1 room\b/ }));
     const steps = await roomThenBoon(view);
     expect(steps.some((step) => /Reroll/.test(step))).toBe(false);

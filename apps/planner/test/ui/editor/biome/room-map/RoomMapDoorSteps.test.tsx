@@ -107,7 +107,7 @@ describe('room map door steps', () => {
     const { application, user } = renderWorkspace(locked, 'Underworld', 'G');
     focusRoom(application, host);
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    await takeLive(user, /^Door 2/, 'Unlock');
     await takeStepDefaults(user);
     await waitFor(() =>
       expect(

@@ -170,11 +170,13 @@ describe('Room door rerolls', () => {
         entries.map((entry) => [entry.acts, entry.take.kind]),
       );
     const fresh = [undefined, 'rerollPress'];
-    expect(menuTakes({ kind: 'gap', index: live.frontier })).toEqual([fresh]);
-    // The press's own way first, then the gap's new press.
+    // Between rows, each door lists its own press.
+    expect(menuTakes({ kind: 'gap', index: live.frontier })).toEqual([fresh, fresh]);
+    // Each door's new press, and the press's own way.
     expect(menuTakes({ kind: 'moment', index: live.frontier, rowKey: press.key })).toEqual([
-      [press.key, 'staged'],
       fresh,
+      fresh,
+      [press.key, 'staged'],
     ]);
   });
 
@@ -221,12 +223,13 @@ describe('Room door rerolls', () => {
     );
     if (room?.kind !== 'occurrenceWorkbench') throw new Error('missing the room');
     const live = room.room.roomActions!.live!;
+    // The locked door's own press names it as waiting on its unlock.
     const press = [
-      ...(live.menuAt({ kind: 'gap', index: live.frontier }).load()?.items.values() ?? []),
+      ...(live.menuAt({ kind: 'moment', index: live.frontier }).load()?.items.values() ?? []),
     ]
       .flat()
       .map((entry) => entry.take)
-      .find((take) => take.kind === 'rerollPress');
+      .find((take) => take.kind === 'rerollPress' && take.locked !== undefined);
     if (press?.kind !== 'rerollPress') throw new Error('no press at the frontier');
     const interaction = projected.workspace.interactions.roomRerolls.get(press.interactionKey)!;
     expect(

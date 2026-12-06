@@ -514,21 +514,32 @@ export function OccurrenceWorkbench({
   });
   // A way out's mark holds what the moment lets it do: its row under the batch rules at Doors
   // opened, its unlock and reroll press where the moment offers them, and leaving by it at
-  // Leave room. A wheel offer opens its row under the wheel's settings at Wheels opened.
+  // Leave room. A wheel offer holds its reroll press where the moment offers one, and opens its
+  // row under the wheel's settings at Wheels opened.
   const markHotspot = (part: RoomMapMarkPart) => {
     if (part.kind === 'wheelOffer') {
-      if (selectedMoment?.event !== 'wheelsOpen' || wheelPhase?.wheel === undefined)
-        return undefined;
-      const wheel = wheelPhase.wheel;
+      const offerLabel =
+        mapChips?.find((candidate) => candidate.key === part.offerKey)?.label ?? 'Wheel offer';
+      const offerActions = mapHotspots.partActions(
+        { kind: 'wheelOffer', offerKey: part.offerKey },
+        offerLabel,
+      );
+      const wheel = selectedMoment?.event === 'wheelsOpen' ? wheelPhase?.wheel : undefined;
+      if (offerActions.length === 0 && wheel === undefined) return undefined;
       return (trigger: ReactElement) => (
         <RoomMapDoorEditor label="Wheel offer" trigger={trigger}>
-          <RewardWheelWorkbench
-            inTimeline
-            interactions={interactions}
-            occurrence={room.address}
-            offerKey={part.offerKey}
-            wheel={wheel}
-          />
+          {offerActions.length === 0 ? null : (
+            <div className="room-map-door-actions">{offerActions}</div>
+          )}
+          {wheel === undefined ? null : (
+            <RewardWheelWorkbench
+              inTimeline
+              interactions={interactions}
+              occurrence={room.address}
+              offerKey={part.offerKey}
+              wheel={wheel}
+            />
+          )}
         </RoomMapDoorEditor>
       );
     }
@@ -548,7 +559,9 @@ export function OccurrenceWorkbench({
           )
         : undefined;
     const actions =
-      leaving || chip === undefined ? [] : mapHotspots.doorActions({ exitKey: chip.key, label });
+      leaving || chip === undefined
+        ? []
+        : mapHotspots.partActions({ kind: 'door', exitKey: chip.key }, label);
     const editor =
       selectedMoment?.event === 'doorsOpened'
         ? (doors?.doorDetail?.(part) ?? undefined)

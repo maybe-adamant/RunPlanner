@@ -111,7 +111,7 @@ describe('room moment rail', () => {
       application.store.dispatch(semanticOwnerFocused(host));
     });
     await user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
-    await takeLive(user, 'Locked doors', 'Unlock Door 2');
+    await takeLive(user, /^Door 2/, 'Unlock');
     await takeStepDefaults(user);
     const unlockRow = [...screen.getByRole('list', { name: 'Room timeline' }).children].find(
       (row) => row.getAttribute('data-room-action-key')?.includes('exit2'),

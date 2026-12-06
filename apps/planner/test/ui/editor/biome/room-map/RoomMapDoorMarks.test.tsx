@@ -95,7 +95,7 @@ describe('room map door marks', () => {
     const popover = screen.getByRole('dialog', { name: 'Door 2' });
     // The door's own row stays beside what the moment lets it do.
     expect(within(popover).getByText('Reward Pool')).toBeTruthy();
-    expect(within(popover).queryByRole('button', { name: 'Reroll' })).toBeNull();
+    expect(within(popover).queryByRole('button', { name: /^Reroll/ })).toBeNull();
     await view.user.click(within(popover).getByRole('button', { name: 'Unlock' }));
     // Its fight is the unlock's next step, as drawn by default, in the same picker.
     expect(await takeStepDefaults(view.user)).toEqual([expect.stringContaining('As drawn')]);
@@ -157,7 +157,7 @@ describe('room map door marks', () => {
     await selectMoment(view, 'At: Doors opened');
     await view.user.click(doorMark(2));
     const popover = screen.getByRole('dialog', { name: 'Door 2' });
-    await view.user.click(within(popover).getByRole('button', { name: 'Reroll' }));
+    await view.user.click(within(popover).getByRole('button', { name: /^Reroll/ }));
     // No target step: the press names the clicked door, its drawn reward picked next.
     const reward = (await screen.findAllByRole('option')).find(
       (option) => option.getAttribute('aria-disabled') !== 'true',
@@ -183,7 +183,7 @@ describe('room map door marks', () => {
     const pressReroll = async () => {
       await view.user.click(doorMark(2));
       const popover = screen.getByRole('dialog', { name: 'Door 2' });
-      await view.user.click(within(popover).getByRole('button', { name: 'Reroll' }));
+      await view.user.click(within(popover).getByRole('button', { name: /^Reroll/ }));
       const reward = (await screen.findAllByRole('option')).find(
         (option) => option.getAttribute('aria-disabled') !== 'true',
       )!;
@@ -222,7 +222,7 @@ describe('room map door marks', () => {
     const pressReroll = async () => {
       await view.user.click(doorMark(2));
       const popover = screen.getByRole('dialog', { name: 'Door 2' });
-      await view.user.click(within(popover).getByRole('button', { name: 'Reroll' }));
+      await view.user.click(within(popover).getByRole('button', { name: /^Reroll/ }));
       await view.user.click(await firstEnabled());
     };
     const rerolls = () =>

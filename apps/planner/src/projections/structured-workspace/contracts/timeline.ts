@@ -366,6 +366,8 @@ export type WorkspaceLiveVerbAction =
       readonly index: number;
       /** Target keys a press here cannot name yet: a locked door before its unlock. */
       readonly locked?: readonly string[];
+      /** The one door, cage or offer it presses, chosen with no target step. */
+      readonly target?: string;
     };
 
 /** One interaction with a live thing. */
@@ -377,6 +379,15 @@ export interface WorkspaceLiveVerb extends WorkspaceLiveFace {
   readonly acts?: string;
   /** The locked door it unlocks, by its exit key. */
   readonly door?: string;
+  /**
+   * It stands refused here, with why where its own figures do not say: a press waiting on its
+   * door's unlock; empty for one the rerolls held cannot pay, its spend beside it.
+   */
+  readonly refused?: string;
+  /** The reward a reroll press rolls away there. */
+  readonly rolls?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
+  /** What the press costs there, and the rerolls held there. */
+  readonly rerollSpend?: WorkspaceRerollSpend;
 }
 
 /**
@@ -395,7 +406,20 @@ export interface WorkspaceLiveItem extends WorkspaceLiveFace {
   /** The rows whose placement findings mark this thing. */
   readonly findingOwners: readonly import('@run-planner/engine/authored-project').RoomActionSemanticAddress[];
   readonly verbs: readonly WorkspaceLiveVerb[];
+  /** The one door or Ship wheel offer it is, whose own actions alone it lists. */
+  readonly stands?: WorkspaceLiveObjectPart;
 }
+
+/** A door of the room, by its exit, or one offer of a Ship wheel. */
+export type WorkspaceLiveObjectPart =
+  | { readonly kind: 'door'; readonly exitKey: string }
+  | {
+      readonly kind: 'wheelOffer';
+      readonly wheelKey: string;
+      readonly offerKey: string;
+      /** The side a two-offer wheel's offer stands on; absent on a one-offer wheel. */
+      readonly side?: 'L' | 'R';
+    };
 
 /** A gap before the frontier: what can be inserted there, and its Reset from here. */
 export interface WorkspaceLiveGap {
@@ -446,6 +470,8 @@ export type WorkspaceVerbMenuTake =
       readonly index: number;
       /** Target keys a press here cannot name yet: a locked door before its unlock. */
       readonly locked?: readonly string[];
+      /** The one door, cage or offer it presses, chosen with no target step. */
+      readonly target?: string;
     };
 
 /** One pick of a verb menu, as the engine settles it at the menu's position. */
@@ -456,8 +482,11 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   readonly offer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
   /** The row's own way, shown selected. */
   readonly current?: true;
-  /** The engine refuses it; `reason` says why where the engine explains it. */
-  readonly disabled?: { readonly reason?: string };
+  /**
+   * The engine refuses it; `reason` says why where the engine explains it. `inline`: it stands
+   * greyed among the open picks, as a press waiting on its door's unlock does.
+   */
+  readonly disabled?: { readonly reason?: string; readonly inline?: true };
   readonly take: WorkspaceVerbMenuTake;
   /** The row the pick acts on, which names one part of an object. */
   readonly acts?: string;
@@ -465,6 +494,8 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   readonly cost?: WorkspacePurchaseCost;
   /** What the reroll it makes costs there, and the rerolls held there. */
   readonly rerollSpend?: WorkspaceRerollSpend;
+  /** The reward a reroll press rolls away there: its target's reward as the rows before leave it. */
+  readonly rolls?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
 }
 
 /** A reroll whose cost rises with each use: its cost and the rerolls held; held is unknown while unreached. */

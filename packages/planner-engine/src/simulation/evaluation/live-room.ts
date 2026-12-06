@@ -355,7 +355,7 @@ export interface LiveVerb {
   /** A required action's default restore position. */
   readonly canonical?: true;
   readonly choice?: LiveVerbChoice;
-  /** A Well or Pool reroll's cost and the run's rerolls held where it would stand. */
+  /** A reroll press's or a Well or Pool reroll's cost and the run's rerolls held where it would stand. */
   readonly rerollSpend?: { readonly cost: number; readonly held: number };
   /** The rerolls held cannot pay its cost: shown, never taken. */
   readonly unaffordable?: true;
@@ -1612,11 +1612,11 @@ interface ObjectVerb {
  * or cage reroll press and a Well or Pool reroll at every gap through the
  * frontier where the new row may stand, judged as a move of it would be, and
  * a wheel's press at its one slot before its choice. Each is offered only
- * where its object is reached and a held card enables it. A press is offered
- * only where the reroll pool at its gap pays for it, the fixed budget edit
- * settlement enforces; a Well or Pool reroll the pool cannot pay stands
- * unaffordable with its cost, as the game shows its button. Spends are judged
- * at the state a row placed at the gap meets.
+ * where its object is reached and a held card enables it. Each carries its
+ * cost and the rerolls held; one the reroll pool at its gap cannot pay, the
+ * fixed budget edit settlement enforces, stands unaffordable, as the game
+ * shows its button. Spends are judged at the state a row placed at the gap
+ * meets.
  */
 function objectChoiceVerbs(
   catalog: Catalog,
@@ -1697,7 +1697,7 @@ function objectChoiceVerbs(
         surface,
         ...(gap === append || before === undefined ? {} : { before }),
       });
-      if (allowance.kind !== 'reached' || !allowance.allowed) continue;
+      if (allowance.kind !== 'reached') continue;
       verbs.push(
         frozen({
           object,
@@ -1714,6 +1714,8 @@ function objectChoiceVerbs(
               index: gap,
               targets: targetsAt(gap),
             }),
+            rerollSpend: frozen({ cost: allowance.cost, held: allowance.remaining }),
+            ...(allowance.allowed ? {} : { unaffordable: true as const }),
           }),
         }),
       );

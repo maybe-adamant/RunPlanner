@@ -654,7 +654,8 @@ function itemMoves(
     // The search appends a new reroll where the room's actions end, never before a placed row.
     if (rerollBeforeEnd(context, facts, verb)) continue;
     if (verb.choice?.picker === 'rerollPress' && verb.standing !== true) {
-      if (pressing !== undefined)
+      // A press the rerolls held cannot pay is shown, never taken.
+      if (pressing !== undefined && verb.unaffordable !== true)
         moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));
       continue;
     }

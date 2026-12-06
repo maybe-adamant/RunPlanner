@@ -287,6 +287,10 @@ export interface WorkspaceOccurrenceAssemblyInput {
   readonly rerollSource?: import('./reroll-assembly').WorkspaceRerollSource;
   /** Names this room's door and cage reroll targets in its Timeline rows. */
   readonly rerollTargetLabel?: import('./occurrence-action-label').WorkspaceDoorRerollTargetLabel;
+  /** Names this room's doors and the Fields cages behind them, on its live door chips. */
+  readonly doorNames?: import('./occurrence-live-projection').WorkspaceLiveDoorNames;
+  /** This room's placed presses, which its live presses read the reward they roll away from. */
+  readonly placedPresses?: readonly import('./occurrence-live-projection').WorkspaceLivePlacedPress[];
   /** The engine settlement of this room's hidden door, when it declares one. */
   readonly phantomExitSettlement?: (
     owner: import('@run-planner/engine/authored-project').PhantomExitAddress,
@@ -730,6 +734,8 @@ export function assembleWorkspaceOccurrence(
                 ) => input.roomPurchaseQuote!(address, gap, reference),
               }),
           rows: assembledRoomActions.rows,
+          ...(input.doorNames === undefined ? {} : { doorNames: input.doorNames }),
+          ...(input.placedPresses === undefined ? {} : { presses: input.placedPresses }),
           labelParts: (reference) =>
             occurrenceActionLabelParts(
               input.catalog,

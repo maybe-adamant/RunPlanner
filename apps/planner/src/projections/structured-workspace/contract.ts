@@ -115,6 +115,7 @@ export type {
   WorkspaceLiveMapMoment,
   WorkspaceLiveMapThing,
   WorkspaceLiveObjectKind,
+  WorkspaceLiveObjectPart,
   WorkspaceLiveItem,
   WorkspaceLiveVerb,
   WorkspaceVerbMenuEntry,

@@ -80,24 +80,33 @@ export function workspaceRoomPress(
   return Object.freeze(reward === undefined ? { target, owner } : { target, owner, reward });
 }
 
-/** A door reroll target as the room's doors name it: its door, and its cage in Fields. */
-export function workspaceDoorRerollTargetLabel(
-  input: {
-    readonly biome: BiomeAddress;
-    readonly catalog: Catalog;
-    readonly layout: BiomeLayout;
-    readonly plan: AuthoredBiomePlan;
-  },
+type DoorNameSource = {
+  readonly biome: BiomeAddress;
+  readonly catalog: Catalog;
+  readonly layout: BiomeLayout;
+  readonly plan: AuthoredBiomePlan;
+};
+
+/** One of a room's doors as its doors name it: by its number, where it has one. */
+export function workspaceDoorName(
+  input: DoorNameSource,
   sourceOccurrenceId: OccurrenceId,
-  target: DoorRerollTarget,
-): string {
+  exitKey: string,
+): { readonly label: string; readonly index?: number } {
   const index =
     workspaceDeclaredPhysicalExits(input.catalog, input.layout, input.plan, {
       kind: 'occurrence',
       occurrenceId: sourceOccurrenceId,
-    }).find((exit) => exit.exitKey === target.exitKey)?.index ?? normalExitOrdinal(target.exitKey);
-  const door = index === undefined ? 'Door' : `Door ${index}`;
-  if (target.kind === 'door') return door;
+    }).find((exit) => exit.exitKey === exitKey)?.index ?? normalExitOrdinal(exitKey);
+  return index === undefined ? { label: 'Door' } : { label: `Door ${index}`, index };
+}
+
+/** A Fields cage a door reroll names: its place among its room's cages, where known. */
+export function workspaceCageNumber(
+  input: DoorNameSource,
+  sourceOccurrenceId: OccurrenceId,
+  target: Extract<DoorRerollTarget, { readonly kind: 'cage' }>,
+): number | undefined {
   const owner = rerollTargetOwner(input.biome, sourceOccurrenceId, target);
   const destination = input.plan.topology?.occurrences.find(
     (occurrence) => occurrence.occurrenceId === target.occurrenceId,
@@ -109,7 +118,19 @@ export function workspaceDoorRerollTargetLabel(
           (child) => child.key === owner.groupKey,
         );
   const slot = group?.kind === 'boundedRewardSlots' ? group.slotKeys.indexOf(target.slotKey) : -1;
-  return slot < 0 ? `${door} Cage` : `${door} Cage ${slot + 1}`;
+  return slot < 0 ? undefined : slot + 1;
+}
+
+/** A door reroll target as the room's doors name it: its door, and its cage in Fields. */
+export function workspaceDoorRerollTargetLabel(
+  input: DoorNameSource,
+  sourceOccurrenceId: OccurrenceId,
+  target: DoorRerollTarget,
+): string {
+  const door = workspaceDoorName(input, sourceOccurrenceId, target.exitKey).label;
+  if (target.kind === 'door') return door;
+  const cage = workspaceCageNumber(input, sourceOccurrenceId, target);
+  return cage === undefined ? `${door} Cage` : `${door} Cage ${cage}`;
 }
 
 /** A misplaced press is repaired by its Timeline row's Move, which the Rerolls list lacks. */

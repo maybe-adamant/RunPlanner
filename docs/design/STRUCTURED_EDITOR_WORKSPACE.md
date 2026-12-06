@@ -691,13 +691,22 @@ places: a thing's chip on the live row at the walk's frontier, a thing in the
 engine publishes at that position (Collect, Collect + Sea Star, Goldify,
 Transform, Reroll, Talk), and a verb with a result continues in the same picker
 (see [Popup Editors](CONTEXTUAL_EDITOR_UX.md#popup-editors)): Transform's reward
-then god, a reroll's target then reward, a Well or Pool reroll's slots, a
+then god, a reroll's reward (its target first where the mark names none), a Well or Pool reroll's slots, a
 Fateful Twist's item, a switch's outcome, Travel Deal's item, a locked door's
 fight, a fountain's Phial target, a Nemesis event's family, then her traded
 boon or item and her answer (a contest's result, then its item). A trait offer, Pom, Anvil, Path of Stars, keepsake rack or
 customized fight result opens its existing popup draft editor on the staged
 verb. The map's marks open the same picker, and nothing opens afterwards on
-either surface.
+either surface. On the live row and in the `+` menu, a room's door actions and
+a Ship wheel's offer rerolls stand on one chip per door or offer that has one
+there: the door's compact chip as the rows before that point leave it, its
+lock included, or the offer's wheel glyph with its side on a two-offer wheel.
+Its picker, headed by the door's or offer's full chip, lists only its own
+actions, each bound to it: a locked door's Unlock, then its Reroll (a Fields
+door's per cage) with the reward it rolls away there and its spend (the
+rerolls held and its cost), greyed in place until the door's unlock stands
+before it or while the rerolls held cannot pay it. A door's or offer's mark on
+the map holds the same actions at the moment shown.
 Nothing changes until the last pick or Save: the whole chain is one Timeline
 row and one Undo step, and Escape or Cancel leaves the plan as it was. On a
 placed row the picker reads that row's position and a pick replaces its verb in
