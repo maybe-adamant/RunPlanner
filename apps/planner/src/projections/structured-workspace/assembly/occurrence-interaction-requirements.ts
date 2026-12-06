@@ -317,6 +317,7 @@ export function occurrenceInteractionRequirements(
               ...(slot.valueLabel === undefined ? {} : { valueLabel: slot.valueLabel }),
               candidates: slot.candidates,
               assessed: slot.assessed,
+              restocked: slot.restocked,
             }),
           ),
         ),

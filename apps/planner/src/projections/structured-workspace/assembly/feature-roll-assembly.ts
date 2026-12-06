@@ -137,6 +137,8 @@ export function assembleFeatureRerollSlots(input: {
         ),
       ),
       assessed: candidatesBySlot !== undefined,
+      restocked:
+        roll === undefined || (roll.offeredSlotKeys as readonly string[]).includes(slotKey),
     });
   });
   return Object.freeze({ feature, slots: Object.freeze(slots) });

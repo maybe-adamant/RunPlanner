@@ -172,6 +172,8 @@ export interface WorkspaceFeatureRollSlot {
   /** The items or traits the roll can restock here; empty while it is unreached. */
   readonly candidates: readonly { readonly key: string; readonly label: string }[];
   readonly assessed: boolean;
+  /** The reached roll restocks this slot; a pin on a slot it does not restock is stale. */
+  readonly restocked: boolean;
 }
 
 /** One restocked slot's pin on a Well or Pool reroll. */
@@ -181,9 +183,11 @@ export interface WorkspaceFeatureRollSlotInteraction {
   readonly owner: import('@run-planner/engine/authored-project').RoomActionAddress;
   /** The walk reached the roll: its slots are stocked and can be overridden. */
   readonly contextReached: boolean;
-  readonly load: () => ContextualPickerModel<string>;
+  /** A stale pin's picker also offers clearing it, as the null value. */
+  readonly load: () => ContextualPickerModel<string | null>;
+  /** Pins the slot, or with null clears its pin. */
   readonly intentFor: (
-    value: string,
+    value: string | null,
   ) => WorkspaceCommandIntent<
     Extract<
       ProjectCommand,

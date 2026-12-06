@@ -155,4 +155,97 @@ describe('Stygian Well rerolls', () => {
       expect.objectContaining({ code: 'rollOfferUnavailable' }),
     ]);
   });
+
+  it('clears a pin on a slot the reroll does not restock, and offers no clear on an empty one', () => {
+    const rerolled = apply(base, {
+      kind: 'InsertStygianWellReroll',
+      occurrence: room,
+      index: order(base).length,
+    });
+    const rollRow = (project: ProjectDocument) => {
+      const projected = projectStructuredWorkspaceFixture(project);
+      const row = postboss(projected).room.roomActions!.rows.find(
+        (candidate) => candidate.reference.kind === 'rerollStygianWell',
+      )!;
+      const slots = row.featureRoll!.slots;
+      const interaction = (slotKey: string) =>
+        projected.workspace.interactions.featureRollSlots.get(
+          slots.find((slot) => slot.slotKey === slotKey)!.interactionKey,
+        )!;
+      return { projected, row, slots, interaction };
+    };
+    const clearItems = (picker: ReturnType<ReturnType<typeof rollRow>['interaction']>) =>
+      picker
+        .load()
+        .sections.flatMap((section) => section.items)
+        .filter((item) => item.value === null);
+    const empty = rollRow(rerolled);
+    expect(clearItems(empty.interaction('healing'))).toEqual([]);
+    const pinned = apply(rerolled, {
+      kind: 'ReplaceStygianWellRollOffer',
+      action: empty.row.address,
+      slotKey: 'secondRight',
+      itemKey: 'TemporaryBoonRarityTrait',
+    });
+    const stale = rollRow(pinned);
+    expect(stale.slots.find((candidate) => candidate.slotKey === 'secondRight')).toMatchObject({
+      assessed: true,
+      restocked: false,
+    });
+    const slot = stale.interaction('secondRight');
+    expect(clearItems(slot)).toEqual([
+      expect.objectContaining({ label: 'Clear item', disabled: false }),
+    ]);
+    const intent = slot.intentFor(null);
+    expect(intent.command).toEqual({
+      kind: 'ReplaceStygianWellRollOffer',
+      action: empty.row.address,
+      slotKey: 'secondRight',
+      itemKey: null,
+    });
+    const cleared = rollRow(apply(pinned, intent.command));
+    expect(cleared.slots.map((candidate) => [candidate.slotKey, candidate.value])).toEqual([
+      ['healing', null],
+    ]);
+    const owner = createRoomFeatureAddress(room, {
+      kind: 'stygianWellOffer',
+      generationKey: 'r1:secondRight',
+    });
+    expect(cleared.projected.workspace.findingsByRepairTarget.get(semanticAddressKey(owner))).toBe(
+      undefined,
+    );
+  });
+});
+
+describe('Pool of Purging rerolls', () => {
+  it('offers no clear on a pinned slot the reroll restocks', () => {
+    const base = withScreenRerolls(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+    );
+    const rerolled = apply(base, {
+      kind: 'InsertPurgingPoolReroll',
+      occurrence: room,
+      index: order(base).length,
+    });
+    const projected = projectStructuredWorkspaceFixture(rerolled);
+    const row = postboss(projected).room.roomActions!.rows.find(
+      (candidate) => candidate.reference.kind === 'rerollPurgingPool',
+    )!;
+    const slot = row.featureRoll!.slots[0]!;
+    const unpinned = projected.workspace.interactions.featureRollSlots.get(slot.interactionKey)!;
+    const pinned = projectStructuredWorkspaceFixture(
+      apply(rerolled, unpinned.intentFor(slot.candidates[0]!.key).command),
+    );
+    const pinnedSlot = postboss(pinned)
+      .room.roomActions!.rows.find((candidate) => candidate.key === row.key)!
+      .featureRoll!.slots.find((candidate) => candidate.slotKey === slot.slotKey)!;
+    expect(pinnedSlot).toMatchObject({ value: slot.candidates[0]!.key, restocked: true });
+    expect(
+      pinned.workspace.interactions.featureRollSlots
+        .get(slot.interactionKey)!
+        .load()
+        .sections.flatMap((section) => section.items)
+        .some((item) => item.value === null),
+    ).toBe(false);
+  });
 });

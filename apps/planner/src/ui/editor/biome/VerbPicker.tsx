@@ -895,11 +895,16 @@ function RollStep({
   return (
     <StepList
       choiceLabel={slot?.label ?? 'Slot'}
-      {...(roll === undefined ? {} : { itemIcon: (key: string) => rollIcon(roll.feature, key) })}
+      {...(roll === undefined
+        ? {}
+        : {
+            itemIcon: (key: string | null) =>
+              key === null ? undefined : rollIcon(roll.feature, key),
+          })}
       key={step.slot}
-      model={domain.result}
+      model={domain.result === undefined ? undefined : withoutClear(domain.result)}
       onSelect={(value) => {
-        if (slot === undefined || interaction === undefined) return;
+        if (slot === undefined || interaction === undefined || value === null) return;
         const commands =
           value === slot.value
             ? step.commands
@@ -916,6 +921,21 @@ function RollStep({
       }}
     />
   );
+}
+
+/** A staged reroll's list is drawn in full, so its slots offer no clear. */
+function withoutClear(
+  model: ContextualPickerModel<string | null>,
+): ContextualPickerModel<string | null> {
+  return {
+    ...model,
+    sections: model.sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => item.value !== null),
+      }))
+      .filter((section) => section.items.length > 0),
+  };
 }
 
 /** The staged edit's own row, read in the room holding the step's owner. */

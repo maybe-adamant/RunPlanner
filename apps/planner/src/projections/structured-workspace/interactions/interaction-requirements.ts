@@ -95,6 +95,7 @@ export type WorkspaceOccurrenceInteractionRequirement =
         readonly candidates: readonly { readonly key: string; readonly label: string }[];
         /** False while the roll is unreached: its candidates are unknown. */
         readonly assessed: boolean;
+        readonly restocked: boolean;
       }[];
     }
   | {

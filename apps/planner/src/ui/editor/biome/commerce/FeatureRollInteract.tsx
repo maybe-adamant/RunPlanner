@@ -14,7 +14,7 @@ import { NumberedSlot, NumberedSlots } from '@planner/ui/editor/rewards/Numbered
 import { rollIcon } from './rollIcon';
 import { RowFlowField } from '../rowFlow';
 
-const emptyPicker: ContextualPickerModel<string> = Object.freeze({
+const emptyPicker: ContextualPickerModel<string | null> = Object.freeze({
   sections: Object.freeze([]),
 });
 
@@ -67,11 +67,11 @@ function FeatureRollSlotPicker({
   const findingTarget = useFindingTarget();
   const executeIntent = useCommandIntent();
   return (
-    <ContextualPicker<string>
+    <ContextualPicker<string | null>
       ariaLabel={`${rowLabel} ${slot.label}`}
       findingTarget={findingTarget(slot.address)}
       id={`${interaction.key}-picker`}
-      itemIcon={(item) => rollIcon(feature, item.value)}
+      itemIcon={(item) => (item.value === null ? undefined : rollIcon(feature, item.value))}
       label=""
       layout="inline"
       loading={picker.pending}

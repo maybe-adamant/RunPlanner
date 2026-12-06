@@ -83,3 +83,4 @@
 - A Well, Pool of Purging, Hermes Shrine or door reroll is no longer offered before the room's fountain or reward that opens the doors, and a Keepsake Rack used before the fountain stays in place.
 - A Mystery Boon you are about to buy shows its gold price and chance to afford, like other shop items.
 - Buying Ixion's Chaos gate item from a rerolled Well slot no longer fails.
+- A Well or Pool reroll slot the game can no longer offer can now be cleared.
