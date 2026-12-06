@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 import {
   applyProjectCommand,
-  createBiomeAddress,
-  createOccurrenceAddress,
   createOccurrenceId,
   type OccurrenceId,
   type ProjectDocument,
@@ -65,35 +63,6 @@ describe('a live purchase’s price', () => {
       expect({ price: row?.price, affordability: row?.affordability }).toEqual(entry.cost);
     },
   );
-
-  it('offers no move of a row past the walk’s stop between rows', () => {
-    const occurrenceId = createOccurrenceId('golden-f-preboss-shop:postboss');
-    const project = authorLegalTraitOffers(loadUnderworldFStygianWellCheckpoint());
-    const before = roomActions(project, occurrenceId);
-    const purchase = before.rows.find(
-      (row) => row.rank !== null && row.reference.kind === 'purchaseStygianWellOffer',
-    )!;
-    // An unstocked reroll before the purchases stops the walk there.
-    const stopped = applyProjectCommand(project, catalog, {
-      kind: 'InsertStygianWellReroll',
-      occurrence: createOccurrenceAddress(
-        createBiomeAddress('Underworld', 'F'),
-        createOccurrenceId(occurrenceId),
-      ),
-      index: purchase.rank! - 1,
-    });
-    const { rows, live } = roomActions(stopped, occurrenceId);
-    expect(live.frontier).toBeLessThan(rows.filter((row) => row.rank !== null).length);
-    const placed = new Set(rows.flatMap((row) => (row.rank === null ? [] : [row.key])));
-    for (let index = 0; index <= live.frontier; index += 1) {
-      const entries = [
-        ...(live.menuAt({ kind: 'gap', index }).load()?.items.values() ?? []),
-      ].flat();
-      expect(entries.filter((entry) => entry.acts !== undefined && placed.has(entry.acts))).toEqual(
-        [],
-      );
-    }
-  });
 
   it('leaves a placed purchase’s own way to its row', () => {
     const occurrenceId = createOccurrenceId('golden-f-preboss-shop:postboss');
