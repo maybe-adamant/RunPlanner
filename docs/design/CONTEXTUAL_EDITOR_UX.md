@@ -716,7 +716,8 @@ A trait, Chaos or Pom dialog whose screen the native reroll button can reroll
 shows one tab per screen: Offer, then Reroll 1, Reroll 2 and so on. Each tab
 holds a full screen (options, rarities, levels, exchanges, the Rejected row
 and its Rarify clicks), and only the last carries the pick. A Reroll button
-naming its cost keeps the current rows and their Rarify clicks on their tab and
+showing the rerolls held and its cost, as the game does and as a Well or Pool
+reroll shows in its verb picker, keeps the current rows and their Rarify clicks on their tab and
 opens a new last tab holding a copy of the rows and the pick with no click yet;
 Remove last reroll drops the newest earlier screen. There is
 no count control. Reroll is disabled while the screen is unreached, no held

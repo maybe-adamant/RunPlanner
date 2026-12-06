@@ -79,6 +79,8 @@ import {
 import { pickerRowIcon, rewardPickerNext } from '../rewards/rewardPickerSteps';
 import { PurchaseCost } from './commerce/GoldAmount';
 import { purchaseCostDescription } from './commerce/purchaseCostDescription';
+import { RerollSpend } from '../rewards/RerollSpend';
+import { rerollSpendDescription } from '../rewards/rerollSpendDescription';
 import { rollIcon } from './commerce/rollIcon';
 import { WorkspaceStageContext } from '../workspaceStage';
 import { InlinePickerList } from './InlinePickerLayer';
@@ -471,6 +473,8 @@ function EntriesStep({
         ? {}
         : {
             disabled: true,
+            // A reroll the rerolls held cannot pay shows its numbers greyed in place.
+            ...(entry.rerollSpend === undefined ? {} : { inline: true }),
             ...(entry.disabled.reason === undefined ? {} : { explanation: entry.disabled.reason }),
           }),
     })),
@@ -622,6 +626,12 @@ function EntriesStep({
         return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, artRoom);
       }}
       itemTrail={(key) => {
+        const spend = byKey.get(key)?.rerollSpend;
+        if (spend !== undefined)
+          return {
+            node: <RerollSpend spend={spend} />,
+            description: rerollSpendDescription(spend),
+          };
         const cost = byKey.get(key)?.cost;
         return cost === undefined
           ? undefined

@@ -862,9 +862,11 @@ function storeFeatureMoves(
     facts.biomeKey,
     facts.occurrenceId,
   );
+  // A Well or Pool reroll the rerolls held cannot pay is shown, never taken.
   if (
     reference === undefined ||
     occurrence === undefined ||
+    verb.unaffordable === true ||
     verb.commands === undefined ||
     verb.commands.length === 0
   )

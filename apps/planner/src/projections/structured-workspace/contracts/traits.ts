@@ -144,6 +144,8 @@ export interface WorkspaceScreenRerolls {
   readonly lockAtMax: WorkspaceScreenRerollLock;
   /** What the next reroll costs from a draft's count of earlier screens. */
   readonly nextCost: (fromCount: number) => number;
+  /** The rerolls held before the next reroll from a draft's count; absent while unreached. */
+  readonly held?: (fromCount: number) => number;
 }
 
 export interface WorkspaceTraitOfferControl {

@@ -50,6 +50,8 @@ export function declaredChoicesPicker<T>(
     readonly label: string;
     readonly ariaLabel?: string;
     readonly disabled?: boolean;
+    /** A disabled choice its own figures explain: shown greyed after the open ones. */
+    readonly inline?: boolean;
     readonly explanation?: string;
   }[],
   /** Absent when no choice is current. */
@@ -57,14 +59,18 @@ export function declaredChoicesPicker<T>(
   /** What the open choices pick, as their heading; "Available" by default. */
   heading = 'Available',
 ): ContextualPickerModel<T> {
-  const items: ContextualPickerItem<T>[] = choices.map(({ explanation, ...choice }) =>
-    Object.freeze({
-      ...choice,
-      selected: choice.value === selected,
-      disabled: choice.disabled === true,
-      state: choice.disabled === true ? 'impossible' : 'possible',
-      ...(explanation === undefined ? {} : { explanations: Object.freeze([explanation]) }),
-    }),
+  const inline = new Set<string>();
+  const items: ContextualPickerItem<T>[] = choices.map(
+    ({ explanation, inline: shownInline, ...choice }) => {
+      if (shownInline === true) inline.add(choice.key);
+      return Object.freeze({
+        ...choice,
+        selected: choice.value === selected,
+        disabled: choice.disabled === true,
+        state: choice.disabled === true ? 'impossible' : 'possible',
+        ...(explanation === undefined ? {} : { explanations: Object.freeze([explanation]) }),
+      });
+    },
   );
   const groups = [
     {
@@ -79,14 +85,17 @@ export function declaredChoicesPicker<T>(
       kind: 'category' as const,
       label: heading,
       collapsible: false,
-      items: items.filter((item) => !item.disabled),
+      items: [
+        ...items.filter((item) => !item.disabled),
+        ...items.filter((item) => item.disabled && !item.selected && inline.has(item.key)),
+      ],
     },
     {
       key: 'unavailable',
       kind: 'unavailable' as const,
       label: 'Unavailable',
       collapsible: true,
-      items: items.filter((item) => item.disabled && !item.selected),
+      items: items.filter((item) => item.disabled && !item.selected && !inline.has(item.key)),
     },
   ];
   const current = items.find((item) => item.selected);

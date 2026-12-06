@@ -109,6 +109,7 @@ export type {
   WorkspaceGoldAmount,
   WorkspacePurchaseAffordability,
   WorkspacePurchaseCost,
+  WorkspaceRerollSpend,
   WorkspaceRoomActionProposal,
   WorkspaceRoomActionRow,
   WorkspaceActionSpawn,

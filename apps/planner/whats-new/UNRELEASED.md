@@ -27,6 +27,7 @@
 - A new boon, Hammer, Spell or Chaos offer opens on a random screen the game could show, with nothing picked yet; Start over draws another.
 - A Trial's door takes its two gods; you pick one by collecting it in the room, and the plan marks the chosen and spurned god once you do.
 - A Shop, Shrine or Well item shows its price and how likely you can afford it before you buy it, in the room's next actions and when you open it on the map.
+- A Well or Pool of Purging reroll always shows in the room's next actions with your rerolls and its cost, greyed when you can't afford it; the boon, Hammer and Pom reroll button shows the same.
 
 ## Home and Library
 

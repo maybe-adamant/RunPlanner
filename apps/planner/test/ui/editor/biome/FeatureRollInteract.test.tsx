@@ -9,7 +9,7 @@ import type { PlannerApplication } from '@planner/composition/createApplication'
 import { loadUnderworldFStygianWellCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { renderOccurrenceWorkbench } from '@planner-test/support/biome-workbench';
 import { completionOccurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
-import { takeLive, takeStepDefaults } from '@planner-test/support/live-row';
+import { liveChip, takeLive, takeStepDefaults } from '@planner-test/support/live-row';
 
 afterEach(cleanup);
 
@@ -75,4 +75,40 @@ it('rerolls the Well from the live row', async () => {
   expect(
     screen.getByRole('button', { name: /^Remove Reroll Well from timeline$/ }),
   ).not.toHaveProperty('disabled', true);
+});
+
+it('shows each Well reroll with the rerolls held and its cost, greyed once they cannot pay', async () => {
+  const view = renderOccurrenceWorkbench(
+    withScreenRerolls(),
+    'Underworld',
+    'F',
+    completionOccurrenceById(postbossId),
+  );
+  openRoomTab('Room Timeline');
+  // The k-th reroll in the room costs k: reroll while the pool pays.
+  for (let cost = 1; cost <= 10; cost += 1) {
+    await view.user.click(await waitFor(() => liveChip('Stygian Well')));
+    const reroll = await screen.findByRole('option', { name: 'Reroll' });
+    const [, held] = /^· (\d+)\(−(\d+)\)$/.exec(
+      reroll.querySelector('.reroll-spend')?.textContent ?? '',
+    ) ?? [undefined, undefined];
+    expect(reroll.querySelector('.reroll-spend')?.textContent).toMatch(
+      new RegExp(`^· \\d+\\(−${cost}\\)$`),
+    );
+    expect(reroll.getAttribute('aria-description')).toBe(`costs ${cost}, ${held} left`);
+    if (Number(held) < cost) {
+      expect(reroll.getAttribute('aria-disabled')).toBe('true');
+      expect(cost).toBeGreaterThan(1);
+      return;
+    }
+    expect(reroll.getAttribute('aria-disabled')).not.toBe('true');
+    await view.user.click(reroll);
+    await takeStepDefaults(view.user);
+    await waitFor(() =>
+      expect(
+        roomOrder(view.application).filter((action) => action.kind === 'rerollStygianWell'),
+      ).toHaveLength(cost),
+    );
+  }
+  throw new Error('the pool never ran short');
 });

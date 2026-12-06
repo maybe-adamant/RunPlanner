@@ -8,17 +8,19 @@ import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation
 import { screenTabLabel } from '@planner/projections/rewards/screenRerollTabs';
 import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { useGrowOnlyHeight } from './useGrowOnlyHeight';
+import { RerollSpend } from './RerollSpend';
+import { rerollSpendDescription } from './rerollSpendDescription';
 
-function lockHint(lock: WorkspaceScreenRerollLock): string {
+/** Why the reroll is refused, where its numbers do not already say it. */
+function lockHint(lock: WorkspaceScreenRerollLock): string | undefined {
   switch (lock) {
     case 'unreached':
       return candidateWaitingHint;
     case 'notEnabled':
       return 'Rerolls are not enabled.';
     case 'poolEmpty':
-      return 'No rerolls left.';
     case 'poolShort':
-      return 'Not enough rerolls left.';
+      return undefined;
   }
 }
 
@@ -59,6 +61,11 @@ export function ScreenRerollTabs({
   const count = earlierCount + 1;
   const atMax = earlierCount >= rerolls.maxCount;
   const hint = atMax ? lockHint(rerolls.lockAtMax) : undefined;
+  const held = rerolls.held?.(earlierCount);
+  const spend = {
+    cost: rerolls.nextCost(earlierCount),
+    ...(held === undefined ? {} : { held }),
+  };
   const focusTab = (index: number): void => {
     onSelect(index);
     tabList.current
@@ -125,15 +132,14 @@ export function ScreenRerollTabs({
             Edit
           </button>
           <button
-            aria-label={`Reroll, costs ${rerolls.nextCost(earlierCount)}`}
+            aria-label={`Reroll, ${rerollSpendDescription(spend)}`}
             className="secondary-action action-compact screen-reroll-action"
             disabled={atMax}
             onClick={onReroll}
             {...hintProps(hint)}
             type="button"
           >
-            <img alt="" src={rerollDieArtwork} />
-            <span aria-hidden="true">{`−${rerolls.nextCost(earlierCount)}`}</span>
+            <RerollSpend spend={spend} />
           </button>
           <button
             aria-label="Undo last reroll"

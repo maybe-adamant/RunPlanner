@@ -36,11 +36,14 @@ export function workspaceScreenRerollSource(input: {
         ? undefined
         : Object.freeze({ count, maxCount: count, lockAtMax: 'unreached', nextCost });
     if (!allowance.enabled && count === 0) return undefined;
+    // The pool at the screen before any of its rerolls, which a draft's count spends from.
+    const pool = allowance.remaining + screenRerollCost(count);
     return Object.freeze({
       count,
       maxCount: allowance.maxCount,
       lockAtMax: allowance.limit,
       nextCost,
+      held: (fromCount: number) => Math.max(0, pool - screenRerollCost(fromCount)),
     });
   };
 }

@@ -338,6 +338,10 @@ export interface LiveVerb {
   /** A required action's default restore position. */
   readonly canonical?: true;
   readonly choice?: LiveVerbChoice;
+  /** A Well or Pool reroll's cost and the run's rerolls held where it would stand. */
+  readonly rerollSpend?: { readonly cost: number; readonly held: number };
+  /** The rerolls held cannot pay its cost: shown, never taken. */
+  readonly unaffordable?: true;
 }
 
 /** Loot spawned and not yet collected at the gap. */
@@ -1589,9 +1593,10 @@ interface ObjectVerb {
 /**
  * The verbs a room's objects allow whose row is not a roster row yet: a door,
  * cage or wheel reroll press at its surface's append point, and a Well or Pool
- * reroll where the room's reached actions end. Each is offered only where its object is reached, a held card enables
- * it and the reroll pool there pays for it, the fixed budget edit settlement
- * enforces.
+ * reroll where the room's reached actions end. Each is offered only where its object is reached
+ * and a held card enables it. A press is offered only where the reroll pool there pays for it,
+ * the fixed budget edit settlement enforces; a Well or Pool reroll the pool cannot pay stands
+ * unaffordable with its cost, as the game shows its button.
  */
 function objectChoiceVerbs(
   assembly: ProjectEvaluationAssembly,
@@ -1662,7 +1667,7 @@ function objectChoiceVerbs(
       occurrence,
       feature: object,
     });
-    if (allowance.kind !== 'reached' || !allowance.allowed || authored === undefined) return;
+    if (allowance.kind !== 'reached' || authored === undefined) return;
     const index = authored.roomActions.order.length;
     const command: ProjectCommand =
       object === 'stygianWell'
@@ -1686,6 +1691,8 @@ function objectChoiceVerbs(
             object === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll',
             rowAddress(occurrence, reference),
           ),
+          rerollSpend: frozen({ cost: allowance.cost, held: allowance.remaining }),
+          ...(allowance.allowed ? {} : { unaffordable: true as const }),
         }),
       }),
     );

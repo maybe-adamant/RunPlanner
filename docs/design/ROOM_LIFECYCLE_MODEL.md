@@ -1098,7 +1098,9 @@ reached row meets before it settles. Verbs
 whose row a choice creates are offered where the engine already reads them: a door, cage
 or wheel reroll press at its surface's append point, and a Well or Pool
 reroll where the room's reached actions end, each only while a held card
-enables it and the reroll pool pays. Each stocked Pool slot's sale is a
+enables it. A press is offered only while the reroll pool pays; a Well or
+Pool reroll the pool cannot pay is offered unaffordable with its cost and
+the rerolls held, never to be taken. Each stocked Pool slot's sale is a
 roster row. Every picker is a step of its verb's one edit. It comes
 **before** a verb whose commands it supplies (a reroll press's target, the
 offer a wheel's choice takes, each offer placing the choice with it picked),

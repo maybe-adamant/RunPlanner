@@ -449,6 +449,14 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   readonly acts?: string;
   /** What the purchase it makes costs there. */
   readonly cost?: WorkspacePurchaseCost;
+  /** What the reroll it makes costs there, and the rerolls held there. */
+  readonly rerollSpend?: WorkspaceRerollSpend;
+}
+
+/** A reroll whose cost rises with each use: its cost and the rerolls held; held is unknown while unreached. */
+export interface WorkspaceRerollSpend {
+  readonly cost: number;
+  readonly held?: number;
 }
 
 /** A position's verb menus, by live thing key. */

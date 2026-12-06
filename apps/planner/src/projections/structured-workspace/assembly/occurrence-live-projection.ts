@@ -395,6 +395,14 @@ export function projectRoomLive(input: {
       const cost =
         gap === undefined || verb.standing === true ? undefined : costAt(gap, verb.reference);
       const priced = cost === undefined ? {} : { cost };
+      // A Well or Pool reroll the rerolls held cannot pay stands refused beside its numbers.
+      const spent =
+        verb.rerollSpend === undefined
+          ? {}
+          : {
+              rerollSpend: Object.freeze({ ...verb.rerollSpend }),
+              ...(verb.unaffordable === true ? { disabled: Object.freeze({}) } : {}),
+            };
       // A standing row's staged result is read on the plan as it stands.
       if (choice?.timing === 'staged' && verb.commands !== undefined)
         return [
@@ -402,6 +410,7 @@ export function projectRoomLive(input: {
             key,
             label,
             ...priced,
+            ...spent,
             ...(verb.standing === true ? { current: true as const } : {}),
             take: Object.freeze({
               kind: 'staged' as const,

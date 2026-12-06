@@ -265,7 +265,14 @@ describe('ordinary offer shell', () => {
     const finalTraits = base.value.options.map((option) => option.traitKey);
     const interaction: WorkspaceTraitOfferInteraction = {
       ...base,
-      screenRerolls: { count: 0, maxCount: 2, lockAtMax: 'poolShort', nextCost },
+      screenRerolls: {
+        count: 0,
+        maxCount: 2,
+        lockAtMax: 'poolShort',
+        nextCost,
+        // Four rerolls held at the screen; each reroll costs one more than the last.
+        held: (from: number) => 4 - (from * (from + 1)) / 2,
+      },
     };
     const onCommit = vi.fn();
     render(
@@ -291,7 +298,7 @@ describe('ordinary offer shell', () => {
     expect(screen.getByRole('button', { name: 'Undo last reroll' }).hasAttribute('disabled')).toBe(
       true,
     );
-    await user.click(screen.getByRole('button', { name: 'Reroll, costs 1' }));
+    await user.click(screen.getByRole('button', { name: 'Reroll, costs 1, 4 left' }));
     expect(
       within(tabs)
         .getAllByRole('tab')
@@ -348,10 +355,12 @@ describe('ordinary offer shell', () => {
       saved.rerolledScreens?.map((entry) => entry?.options.map((row) => row.traitKey)),
     ).toEqual([finalTraits]);
     expect(saved.options[0]?.traitKey).not.toBe(finalTraits[0]);
-    await user.click(screen.getByRole('button', { name: 'Reroll, costs 2' }));
-    const atMax = screen.getByRole('button', { name: 'Reroll, costs 3' });
+    await user.click(screen.getByRole('button', { name: 'Reroll, costs 2, 3 left' }));
+    // Short of the next cost, the button shows the numbers greyed and needs no hint.
+    const atMax = screen.getByRole('button', { name: 'Reroll, costs 3, 1 left' });
     expect(atMax.hasAttribute('disabled')).toBe(true);
-    expect(hintOf(atMax)).toBe('Not enough rerolls left.');
+    expect(atMax.textContent).toBe('· 1(−3)');
+    expect(hintOf(atMax)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Undo last reroll' }));
     await user.click(screen.getByRole('button', { name: 'Undo last reroll' }));
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Offer']);
@@ -570,7 +579,7 @@ describe('ordinary offer shell', () => {
     await waitFor(() => expect(rarify()[1]!.disabled).toBe(false));
     await user.click(rarify()[1]!);
     await waitFor(() => expect(effective(1)).toContain('· Rare'));
-    await user.click(screen.getByRole('button', { name: 'Reroll, costs 1' }));
+    await user.click(screen.getByRole('button', { name: /^Reroll, costs 1, \d+ left$/ }));
     // The final screen starts unclicked; the keepsake's one use went to the earlier screen.
     await waitFor(() => expect(effective(1)).toContain('· Common'));
     expect(rarifyLocked()).toBe(true);

@@ -1027,6 +1027,44 @@ describe('live interactions at a gap', () => {
     expect(verbAccepted(well, fWell, sale!.verb, sale!.gap)).toBe(true);
   });
 
+  it('shows a Well reroll with its cost and the rerolls held, unaffordable once the pool is short', () => {
+    const well = withJudgment(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+    );
+    const wellReroll = (assembly: ProjectEvaluationAssembly) =>
+      roomVerbs(interactions(assembly.project, fWell, assembly)).find(
+        ({ item, verb }) =>
+          item.kind === 'object' &&
+          item.object === 'stygianWell' &&
+          verb.commands?.[0]?.kind === 'InsertStygianWellReroll',
+      )?.verb;
+    let assembly = simulateProjectAssembly(catalog, well);
+    expect(wellReroll(assembly)?.rerollSpend?.cost).toBe(1);
+    // The k-th reroll in the room costs k: reroll while the pool pays.
+    const seen: { cost: number; held: number; unaffordable: boolean }[] = [];
+    for (let made = 0; made < 10; made += 1) {
+      const verb = wellReroll(assembly)!;
+      seen.push({
+        cost: verb.rerollSpend!.cost,
+        held: verb.rerollSpend!.held,
+        unaffordable: verb.unaffordable === true,
+      });
+      if (verb.unaffordable === true) break;
+      assembly = commit(assembly, verb.commands!);
+    }
+    const short = seen.at(-1)!;
+    expect(short.unaffordable).toBe(true);
+    expect(short.held).toBeLessThan(short.cost);
+    expect(short.cost).toBe(seen.length);
+    for (const paid of seen.slice(0, -1)) {
+      expect(paid.unaffordable).toBe(false);
+      expect(paid.held).toBeGreaterThanOrEqual(paid.cost);
+    }
+  });
+
   it("offers only the Well's stock after a reroll: its new roll, never a bought slot", () => {
     const well = withJudgment(
       withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),

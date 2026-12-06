@@ -360,7 +360,8 @@ describe('Pom resolution editor', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Offer', 'Reroll 1']);
     const atMax = screen.getByRole('button', { name: 'Reroll, costs 20' });
     expect((atMax as HTMLButtonElement).disabled).toBe(true);
-    expect(hintOf(atMax)).toBe('No rerolls left.');
+    // The pool's shortage shows in the button's numbers, so it needs no hint.
+    expect(hintOf(atMax)).toBeNull();
     expect(screen.getAllByRole('radio')).toHaveLength(2);
     await user.click(screen.getByRole('tab', { name: 'Offer' }));
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
