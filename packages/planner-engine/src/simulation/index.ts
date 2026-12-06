@@ -416,6 +416,7 @@ export {
   type LiveStagedPicker,
   type LiveVerb,
   type LiveVerbChoice,
+  type LiveRerollTarget,
   type LiveWheelPick,
 } from './evaluation/live-room';
 export {

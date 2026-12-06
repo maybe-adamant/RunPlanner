@@ -204,6 +204,42 @@ describe('Room door rerolls', () => {
     });
   });
 
+  it('lists a locked door as waiting on its unlock in a press before it', () => {
+    const g = createBiomeAddress('Underworld', 'G');
+    const host = createOccurrenceAddress(g, createOccurrenceId('golden-g-b1-e1'));
+    const project = withGoldenJudgments(
+      applyProjectCommand(base, catalog, {
+        kind: 'ReplaceLockedExit',
+        occurrence: host,
+        exitKey: 'exit2',
+        locked: true,
+      }),
+    );
+    const projected = projectStructuredWorkspaceFixture(project);
+    const room = requireWorkspaceBiome(projected.workspace, 'G').nodes.find(
+      (node) => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === host.occurrenceId,
+    );
+    if (room?.kind !== 'occurrenceWorkbench') throw new Error('missing the room');
+    const live = room.room.roomActions!.live!;
+    const press = [
+      ...(live.menuAt({ kind: 'gap', index: live.frontier }).load()?.items.values() ?? []),
+    ]
+      .flat()
+      .map((entry) => entry.take)
+      .find((take) => take.kind === 'rerollPress');
+    if (press?.kind !== 'rerollPress') throw new Error('no press at the frontier');
+    const interaction = projected.workspace.interactions.roomRerolls.get(press.interactionKey)!;
+    expect(
+      interaction
+        .targets(undefined, press.locked)
+        .sections.flatMap((section) => section.items)
+        .map((item) => [item.label, item.disabled, item.explanations ?? null]),
+    ).toEqual([
+      ['Door 1', false, null],
+      ['Door 2', true, ['Unlock this door first.']],
+    ]);
+  });
+
   it('lists presses in order, labels each door first to final and edits a row', async () => {
     const twice = await append(await append(base, doorKey(door2To)), doorKey(doorTo), 1);
     const projected = projectStructuredWorkspaceFixture(twice);

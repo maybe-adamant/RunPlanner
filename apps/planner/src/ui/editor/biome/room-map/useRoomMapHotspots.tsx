@@ -235,7 +235,7 @@ export function useRoomMapHotspots({
         const target = requireWorkspaceInteraction(
           interactions.roomRerolls,
           press.action.interactionKey,
-        ).doorTarget(door.exitKey);
+        ).doorTarget(door.exitKey, press.action.locked);
         return target === undefined
           ? []
           : [action('reroll', 'Reroll', { rerollTarget: target }, item.key)];

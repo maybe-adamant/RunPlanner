@@ -40,7 +40,10 @@ import { retractMissingHermesShrineDeliveryActions } from '../hermes-shrine-deli
 import { planEndExists } from '../plan-end';
 import { reconcileLeftChallengeSwitchPresses } from './challenge-switch-press';
 import { chosenIndexesFor, type PositionedCommand } from './chosen-index';
-import { chosenRoomActionIndexes } from '../room-actions/chosen-position';
+import {
+  chosenRoomActionIndexes,
+  firstRoomActionIndexAfterDependencies,
+} from '../room-actions/chosen-position';
 import { roomActionKey } from '../room-actions/key';
 import type { OccurrenceAddress } from '../addresses';
 
@@ -548,8 +551,9 @@ function occurrenceOrder(document: ProjectDocument, occurrence: OccurrenceAddres
 /**
  * Every index a new reroll may be inserted at, ascending: each where its row
  * would stand as a move of it may, judged by its prefix, and the append the
- * command has always taken. The command's own index is ignored. Empty when
- * the command cannot apply.
+ * command has always taken, but never before an action the press depends on
+ * (a locked door's press before its unlock). The command's own index is
+ * ignored. Empty when the command cannot apply.
  */
 export function rerollInsertionIndexes(
   document: ProjectDocument,
@@ -566,11 +570,14 @@ export function rerollInsertionIndexes(
     throw error;
   }
   const added = occurrenceOrder(placed, command.occurrence)?.[order.length];
-  return added === undefined
+  if (added === undefined) return Object.freeze([]);
+  const actions = {
+    document: placed,
+    occurrence: command.occurrence,
+    keys: Object.freeze([roomActionKey(added)]),
+  };
+  const first = firstRoomActionIndexAfterDependencies(catalog, actions);
+  return first === undefined
     ? Object.freeze([])
-    : chosenRoomActionIndexes(catalog, {
-        document: placed,
-        occurrence: command.occurrence,
-        keys: Object.freeze([roomActionKey(added)]),
-      });
+    : Object.freeze(chosenRoomActionIndexes(catalog, actions).filter((index) => index >= first));
 }

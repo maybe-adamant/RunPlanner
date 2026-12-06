@@ -122,3 +122,37 @@ export function chosenRoomActionIndexes(
       indexes.push(index);
   return frozen(indexes);
 }
+
+/**
+ * The first index of the remaining order after every other action the placed
+ * actions depend on (a locked door's reroll waits on its unlock); undefined
+ * while one of those is not placed.
+ */
+export function firstRoomActionIndexAfterDependencies(
+  catalog: Catalog,
+  placed: PlacedRoomActions,
+): number | undefined {
+  const current = placedOrder(placed);
+  if (current === undefined) return undefined;
+  const host = roomActionDomainForOccurrence(
+    placed.document,
+    catalog,
+    createBiomeAddress(placed.occurrence.routeKey, placed.occurrence.biomeKey),
+    placed.occurrence.occurrenceId,
+  );
+  if (host === undefined) return undefined;
+  const active = roomActionOrderContextForOccurrence(host.domain, host.occurrence).active;
+  const keys = new Set(placed.keys);
+  let first = 0;
+  for (const key of placed.keys)
+    for (const dependency of active.get(key)?.dependencies ?? []) {
+      const dependencyKey = roomActionKey(dependency.action);
+      if (keys.has(dependencyKey)) continue;
+      const index = current.remaining.findIndex(
+        (reference) => roomActionKey(reference) === dependencyKey,
+      );
+      if (index < 0) return undefined;
+      first = Math.max(first, index + 1);
+    }
+  return first;
+}

@@ -100,6 +100,7 @@ import {
 import { createPreparedProjectCandidateSession } from '../candidates/session';
 import { settleProjectEdits } from '../edit-sequence';
 import type { RewardOfferExclusionReason } from '../rewards/offer-exclusions';
+import type { RerollSurfaceTarget } from '../rewards/model';
 import { simulateProjectAssembly } from './project';
 import type { CanonicalAuthoredRoom } from '../materialization';
 import {
@@ -197,6 +198,8 @@ export type LiveVerbChoice =
       readonly surface: RerollSurface;
       /** The action index the press takes: this gap. */
       readonly index: number;
+      /** The surface's targets as a press here may name them. */
+      readonly targets: readonly LiveRerollTarget[];
       /** Where the press's result is then read: its own row, once staged. */
       readonly result?: LiveStagedChoice;
     }
@@ -226,6 +229,14 @@ export type LiveVerbChoice =
     };
 
 /** One offer a wheel's choice can take. */
+/**
+ * One target of a press at a gap: `locked` where the press there would wait on
+ * an action not before it, a locked door before its unlock (`CheckExitPreUnlock`).
+ */
+export interface LiveRerollTarget extends Omit<RerollSurfaceTarget, 'unavailable'> {
+  readonly unavailable?: RerollSurfaceTarget['unavailable'] | 'locked';
+}
+
 export interface LiveWheelPick {
   readonly offerKey: string;
   /** Its 1-based place among the wheel's offers. */
@@ -1654,24 +1665,33 @@ function objectChoiceVerbs(
     )
       continue;
     // A wheel's press keeps its one slot before its choice; a door's or cage's may stand
-    // wherever its row's insertion is authorable, for any target the game rerolls.
+    // wherever its row's insertion is authorable, for any target the game rerolls there.
     const append = rerollAppendIndex(assembly.project, surface);
-    const indexes =
-      surface.kind !== 'doors'
-        ? append === undefined
-          ? []
-          : [append]
-        : settlement.targets.flatMap(({ target, unavailable }) =>
-            unavailable !== undefined || target.kind === 'hubSlot'
-              ? []
+    const accepted = settlement.targets.map(({ target, unavailable }) =>
+      unavailable !== undefined || target.kind === 'hubSlot'
+        ? new Set<number>()
+        : new Set(
+            surface.kind !== 'doors'
+              ? append === undefined
+                ? []
+                : [append]
               : rerollInsertionIndexes(assembly.project, catalog, {
                   kind: 'InsertReroll',
                   occurrence,
                   target,
                   index: orderLength,
                 }),
-          );
-    for (const { gap, before } of gapsOf(indexes)) {
+          ),
+    );
+    const targetsAt = (gap: number): readonly LiveRerollTarget[] =>
+      frozen(
+        settlement.targets.map((target, position) =>
+          target.unavailable !== undefined || accepted[position]!.has(gap)
+            ? target
+            : frozen({ ...target, unavailable: 'locked' as const }),
+        ),
+      );
+    for (const { gap, before } of gapsOf(accepted.flatMap((indexes) => [...indexes]))) {
       const allowance = rerollSpendAllowanceForProjectEvaluationAssembly(assembly, {
         kind: 'press',
         surface,
@@ -1692,6 +1712,7 @@ function objectChoiceVerbs(
               timing: 'before' as const,
               surface,
               index: gap,
+              targets: targetsAt(gap),
             }),
           }),
         }),

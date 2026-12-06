@@ -1099,7 +1099,10 @@ reroll is inserted wherever a move of its row could go, since insertion
 follows the same placement rule as a move: a door or cage press and a Well
 or Pool reroll are offered at every gap whose insertion the roster accepts
 (from Doors open on), a wheel's press at its one slot before the wheel's
-choice, each only while a held card enables it. Its spend is judged at that
+choice, each only while a held card enables it. A press's target picker at a
+gap marks a locked door it cannot redraw there, before that door's press
+(`CheckExitPreUnlock`), and a gap is offered only where some target can be
+pressed. Its spend is judged at that
 gap, at the state a row placed there meets: the pool held there and, for a
 Well or Pool, the cost of the room's next reroll there. A press is offered
 only where the pool there pays; a Well or Pool reroll the pool cannot pay is

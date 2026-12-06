@@ -133,6 +133,8 @@ type Step =
       readonly rowKey: string | undefined;
       /** The action index the press takes. */
       readonly index: number;
+      /** Target keys the press cannot name at its index. */
+      readonly locked: readonly string[] | undefined;
       readonly said: string;
     }
   | {
@@ -513,6 +515,7 @@ function EntriesStep({
             interactionKey: take.interactionKey,
             rowKey: take.rowKey,
             index: take.index,
+            locked: take.locked,
             said,
           },
           stagesOf(take).slice(1),
@@ -754,7 +757,7 @@ function RerollTargetStep({
     <StepList
       choiceLabel="Reroll"
       itemIcon={() => rerollDieArtwork}
-      model={rerolls.targets(undefined)}
+      model={rerolls.targets(undefined, step.locked)}
       onSelect={(target) => {
         const intent = rerolls.pressIntent(target, step.index);
         if (intent === undefined) return;

@@ -364,6 +364,8 @@ export type WorkspaceLiveVerbAction =
       readonly interactionKey: string;
       readonly rowKey?: string;
       readonly index: number;
+      /** Target keys a press here cannot name yet: a locked door before its unlock. */
+      readonly locked?: readonly string[];
     };
 
 /** One interaction with a live thing. */
@@ -442,6 +444,8 @@ export type WorkspaceVerbMenuTake =
       readonly rowKey?: string;
       /** The action index the press takes. */
       readonly index: number;
+      /** Target keys a press here cannot name yet: a locked door before its unlock. */
+      readonly locked?: readonly string[];
     };
 
 /** One pick of a verb menu, as the engine settles it at the menu's position. */

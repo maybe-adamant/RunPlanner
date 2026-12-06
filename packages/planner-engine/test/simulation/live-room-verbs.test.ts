@@ -72,7 +72,12 @@ import {
   walkAccepts,
   withRoomOrder,
 } from '../support/live-room';
-import { supportedRerollRewards, withArcana, withJudgment } from '../support/rerolls';
+import {
+  supportedRerollRewards,
+  withArcana,
+  withGoldenUnderworldJudgments,
+  withJudgment,
+} from '../support/rerolls';
 import {
   commit,
   fieldsArtificerProject,
@@ -832,6 +837,11 @@ describe('live interactions at a gap', () => {
             timing: 'before',
             surface: { kind: 'doors', occurrence: doorRoom },
             index: roomOrder(held, doorRoom).length,
+            // Where its actions end, every target of the surface as it stands there.
+            targets: rerollSurfaceForProjectEvaluationAssembly(
+              simulateProjectAssembly(catalog, held),
+              { kind: 'doors', occurrence: doorRoom },
+            )!.targets,
           },
         },
       ],
@@ -1151,6 +1161,85 @@ describe('live interactions at a gap', () => {
       );
     },
   );
+
+  it("holds a locked door's reroll until its unlock, at each gap a press may take", () => {
+    const gHost = createOccurrenceAddress(
+      createBiomeAddress('Underworld', 'G'),
+      createOccurrenceId('golden-g-b1-e1'),
+    );
+    const locked = withGoldenUnderworldJudgments(
+      withArcana(
+        applyProjectCommand(loadUnderworldFGHICheckpoint(), catalog, {
+          kind: 'ReplaceLockedExit',
+          occurrence: gHost,
+          exitKey: 'exit2',
+          locked: true,
+        }),
+        ['DoorReroll'],
+      ),
+    );
+    const presses = (document: ProjectDocument) =>
+      roomVerbs(interactions(document, gHost)).filter(
+        ({ verb }) => verb.choice?.picker === 'rerollPress',
+      );
+    const pressTargets = (document: ProjectDocument) =>
+      presses(document).map(({ gap, verb }) => [
+        gap,
+        verb.choice?.picker === 'rerollPress'
+          ? verb.choice.targets.map(({ target, unavailable }) => [
+              target.kind === 'wheelOffer' ? target.offerKey : target.exitKey,
+              unavailable ?? null,
+            ])
+          : [],
+      ]);
+    // Unpressed, the locked door waits at every gap; the open one is pressed anywhere.
+    expect(pressTargets(locked)).toEqual([
+      [
+        2,
+        [
+          ['exit1', null],
+          ['exit2', 'locked'],
+        ],
+      ],
+    ]);
+    const unlock = roomVerbs(interactions(locked, gHost)).find(
+      ({ verb }) => verb.verb === 'unlock',
+    )!;
+    const unlocked = unlock.verb.commands!.reduce(
+      (document, command) => applyProjectCommand(document, catalog, command),
+      locked,
+    );
+    // Before its press the locked door still waits; after it, it is rerolled as the other.
+    expect(pressTargets(unlocked)).toEqual([
+      [
+        2,
+        [
+          ['exit1', null],
+          ['exit2', 'locked'],
+        ],
+      ],
+      [
+        3,
+        [
+          ['exit1', null],
+          ['exit2', null],
+        ],
+      ],
+    ]);
+    // The press it offers there is one the walk takes.
+    const after = presses(unlocked).find(({ gap }) => gap === 3)!.verb;
+    const choice = after.choice?.picker === 'rerollPress' ? after.choice : undefined;
+    const target = choice!.targets.find(
+      ({ target }) => target.kind === 'door' && target.exitKey === 'exit2',
+    )!.target;
+    const press = rerollPressForProjectEvaluationAssembly(
+      simulateProjectAssembly(catalog, unlocked),
+      choice!.surface,
+      target,
+      3,
+    )!;
+    expect(verbAccepted(unlocked, gHost, after, 3, [press])).toBe(true);
+  });
 
   it('offers a Well reroll before an initial purchase, which then buys from a replaced roll', () => {
     const well = withJudgment(

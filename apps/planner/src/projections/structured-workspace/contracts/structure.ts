@@ -276,10 +276,16 @@ export interface WorkspaceRoomRerollsInteraction {
   readonly owner: OccurrenceAddress | HubDecisionAddress;
   /** Whether a press row of this surface has this key. */
   readonly holds: (rowKey: string) => boolean;
-  /** The targets a new press may name, by key; a refused one is listed with its reason. */
-  readonly targets: (selectedKey: string | undefined) => ContextualPickerModel<string>;
+  /**
+   * The targets a new press may name, by key; a refused one, or one `locked` at the press's
+   * gap, is listed with its reason.
+   */
+  readonly targets: (
+    selectedKey: string | undefined,
+    locked?: readonly string[],
+  ) => ContextualPickerModel<string>;
   /** The target that redraws one door, by its exit key; absent where the game refuses it. */
-  readonly doorTarget: (exitKey: string) => string | undefined;
+  readonly doorTarget: (exitKey: string, locked?: readonly string[]) => string | undefined;
   /** The reward picker of one authored press. */
   readonly rowReward: (rowKey: string) => WorkspaceRewardOfferResolver;
   readonly replaceRewardIntent: (

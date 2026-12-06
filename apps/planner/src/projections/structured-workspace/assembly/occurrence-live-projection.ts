@@ -19,6 +19,7 @@ import type {
   LiveRoom,
   LiveRoomMap,
   LivePurchaseQuote,
+  LiveRerollTarget,
   LiveVerb,
 } from '@run-planner/engine/simulation';
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
@@ -84,6 +85,16 @@ const paidPurchaseKinds: ReadonlySet<RoomActionReference['kind']> = new Set([
   'rushHermesShrineOffer',
   'purchaseStygianWellOffer',
 ]);
+
+/** The target keys a press at its gap cannot name yet, where there are any. */
+function lockedRerollTargets(targets: readonly LiveRerollTarget[]): {
+  readonly locked?: readonly string[];
+} {
+  const locked = targets.flatMap((target) =>
+    target.unavailable === 'locked' ? [semanticAddressKey(target.owner)] : [],
+  );
+  return locked.length === 0 ? {} : { locked: Object.freeze(locked) };
+}
 
 /**
  * Adapts the engine's live room to the Timeline: the live row at its frontier and the menu of
@@ -400,6 +411,7 @@ export function projectRoomLive(input: {
                     ? {}
                     : { rowKey: rerollActionKey(verb.rerollId) }),
                   index: choice.index,
+                  ...lockedRerollTargets(choice.targets),
                 }),
               }),
             ];
@@ -559,6 +571,7 @@ export function projectRoomLive(input: {
             interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
             ...(verb.rerollId === undefined ? {} : { rowKey: rerollActionKey(verb.rerollId) }),
             index: choice.index,
+            ...lockedRerollTargets(choice.targets),
           });
         case 'rewardWheelPick':
           return Object.freeze({
