@@ -1187,7 +1187,11 @@ describe('live interactions at a gap', () => {
         gap,
         verb.choice?.picker === 'rerollPress'
           ? verb.choice.targets.map(({ target, unavailable }) => [
-              target.kind === 'wheelOffer' ? target.offerKey : target.exitKey,
+              target.kind === 'wheelOffer'
+                ? target.offerKey
+                : target.kind === 'hubSlot'
+                  ? target.hubSlotKey
+                  : target.exitKey,
               unavailable ?? null,
             ])
           : [],
