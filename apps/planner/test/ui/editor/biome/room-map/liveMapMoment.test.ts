@@ -39,7 +39,7 @@ function roomActions(
       label: `Row ${row.key}`,
       reference: row.reference ?? { kind: 'collect' },
     })),
-    live: { items: [{}], gaps: [] },
+    live: { items: [{}], adds: [{}], gaps: [] },
   } as unknown as WorkspaceRoomActions;
 }
 

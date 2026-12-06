@@ -64,6 +64,45 @@ describe('a live purchase’s price', () => {
     },
   );
 
+  it('offers between rows and at Next only chips whose picker lists something new', () => {
+    const { live } = roomActions(
+      authorLegalTraitOffers(loadUnderworldFStygianWellCheckpoint()),
+      createOccurrenceId('golden-f-preboss-shop:postboss'),
+    );
+    const offered = (index: number, items: typeof live.adds) => {
+      const menu = live.menuAt({ kind: 'gap', index }).load();
+      return items.map((item) => ({
+        thing: item.label,
+        chip: item.verbs.map((verb) => verb.label),
+        picker: (menu?.items.get(item.key) ?? []).map((entry) => entry.label),
+      }));
+    };
+    const gaps = [
+      ...live.gaps.map((gap) => offered(gap.index, gap.adds)),
+      offered(live.frontier, live.adds),
+    ];
+    for (const gap of gaps) for (const item of gap) expect(item.picker).not.toEqual([]);
+    // The Keepsake Rack, Well items and Travel Deal already placed are moved by dragging alone.
+    const pool = {
+      thing: 'Pool of Purging',
+      chip: ['Sell Nova Strike', 'Sell Heaven Flourish', 'Sell Engagement Ring'],
+      picker: ['Sell Nova Strike', 'Sell Heaven Flourish', 'Sell Engagement Ring'],
+    };
+    const well = {
+      thing: 'Stygian Well',
+      chip: ['Buy Splintered Shield'],
+      picker: ['Buy Splintered Shield'],
+    };
+    expect(gaps).toEqual([
+      [],
+      [well, pool],
+      [well, pool],
+      [well, pool],
+      [well, pool],
+      [pool, well],
+    ]);
+  });
+
   it('leaves a placed purchase’s own way to its row', () => {
     const occurrenceId = createOccurrenceId('golden-f-preboss-shop:postboss');
     const { rows, live } = roomActions(

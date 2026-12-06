@@ -203,7 +203,7 @@ export function LiveRow({
   readonly live: WorkspaceRoomLive;
 }) {
   const edited = useTimelineVerbApplied({ kind: 'gap', index: live.frontier });
-  if (live.items.length === 0) return null;
+  if (live.adds.length === 0) return null;
   return (
     <TimelineRow
       className="timeline-live-row"
@@ -219,7 +219,7 @@ export function LiveRow({
             artRoom={artRoom}
             gap={live.frontier}
             interactions={interactions}
-            items={live.items}
+            items={live.adds}
             label="Next"
             menu={live.menuAt({ kind: 'gap', index: live.frontier })}
             {...(edited === undefined ? {} : { onApplied: edited })}
@@ -250,7 +250,7 @@ export function TimelineGapControl({
   const executeIntent = useCommandIntent();
   const [open, setOpen] = useState(false);
   const edited = useTimelineVerbApplied({ kind: 'gap', index: gap?.index ?? -1 });
-  if (gap === undefined || (gap.items.length === 0 && gap.reset === undefined)) return null;
+  if (gap === undefined || (gap.adds.length === 0 && gap.reset === undefined)) return null;
   const reset = gap.reset;
   return (
     <Popover.Root onOpenChange={setOpen} open={open}>
@@ -275,13 +275,13 @@ export function TimelineGapControl({
           side="right"
           sideOffset={8}
         >
-          {gap.items.length === 0 ? null : (
+          {gap.adds.length === 0 ? null : (
             <LiveGroups
               announce={announce}
               artRoom={artRoom}
               gap={gap.index}
               interactions={interactions}
-              items={gap.items}
+              items={gap.adds}
               label="Insert here"
               menu={live.menuAt({ kind: 'gap', index: gap.index })}
               onApplied={(staged) => {

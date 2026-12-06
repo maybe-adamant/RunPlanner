@@ -587,9 +587,14 @@ export function projectRoomLive(input: {
       intent: Object.freeze({ commands: verb.commands }),
     });
   };
-  const verbsOf = (gap: EngineGap, item: EngineItem, pickup: boolean): WorkspaceLiveVerb[] => {
+  const verbsOf = (
+    gap: EngineGap,
+    item: EngineItem,
+    pickup: boolean,
+    addsOnly: boolean,
+  ): WorkspaceLiveVerb[] => {
     const verbs = item.verbs.flatMap((verb, index) => {
-      if (verb.standing === true) return [];
+      if (verb.standing === true || (addsOnly && !addsAtGap(verb))) return [];
       const action = verbAction(gap, verb);
       if (action === undefined) return [];
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
@@ -681,7 +686,7 @@ export function projectRoomLive(input: {
     };
   };
   // Findings mark and lead to the live row alone; an earlier gap only offers its verbs.
-  const itemsAt = (gap: EngineGap, marked: boolean) => {
+  const itemsAt = (gap: EngineGap, marked: boolean, addsOnly: boolean) => {
     const cages = cagesBesideRewards(gap.items);
     return gap.items.flatMap((item): WorkspaceLiveItem[] => {
       if (item.kind === 'pickup') {
@@ -692,8 +697,8 @@ export function projectRoomLive(input: {
         const cageMarks =
           cage === undefined ? undefined : objectMarks(objectFace(cage).shown, marked);
         const verbs = [
-          ...(cage === undefined ? [] : verbsOf(gap, cage, true)),
-          ...verbsOf(gap, item, true),
+          ...(cage === undefined ? [] : verbsOf(gap, cage, true, addsOnly)),
+          ...verbsOf(gap, item, true, addsOnly),
         ];
         // A thing with nothing doable here is not live here, a caged reward its cage holds shut
         // included: the stop and its finding say what it waits on.
@@ -729,7 +734,7 @@ export function projectRoomLive(input: {
       }
       // A cage beside its reward is drawn as that reward.
       if (cages.get(itemKey(item)) === item) return [];
-      const verbs = verbsOf(gap, item, false);
+      const verbs = verbsOf(gap, item, false, addsOnly);
       if (verbs.length === 0) return [];
       const { shown, label, portrait } = objectFace(item);
       const { anchor, required, findingOwners } = objectMarks(shown, marked);
@@ -792,7 +797,8 @@ export function projectRoomLive(input: {
       const shown = gap.index === live.frontier ? withoutNextRow(gap) : gap;
       return Object.freeze({
         index: gap.index,
-        items: Object.freeze(itemsAt(shown, false)),
+        items: Object.freeze(itemsAt(shown, false, false)),
+        adds: Object.freeze(itemsAt(shown, false, true)),
         ...(reset === undefined ? {} : { reset: Object.freeze({ command: reset }) }),
       });
     });
@@ -967,7 +973,8 @@ export function projectRoomLive(input: {
   return Object.freeze({
     menuAt,
     frontier: live.frontier,
-    items: Object.freeze(stopped ? [] : itemsAt(liveGap(), true)),
+    items: Object.freeze(stopped ? [] : itemsAt(liveGap(), true, false)),
+    adds: Object.freeze(stopped ? [] : itemsAt(liveGap(), true, true)),
     gaps: Object.freeze(gaps),
     map: Object.freeze({ load: loadMap }),
   });

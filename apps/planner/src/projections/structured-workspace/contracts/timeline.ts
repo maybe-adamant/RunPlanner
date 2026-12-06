@@ -398,7 +398,10 @@ export interface WorkspaceLiveItem extends WorkspaceLiveFace {
 /** A gap before the frontier: what can be inserted there, and its Reset from here. */
 export interface WorkspaceLiveGap {
   readonly index: number;
+  /** Every thing live there, placed rows' moves included, as the map's marks offer them. */
   readonly items: readonly WorkspaceLiveItem[];
+  /** The things whose verbs add something new there, as the `+` lists them. */
+  readonly adds: readonly WorkspaceLiveItem[];
   /** Takes back every row after the gap; absent where that changes nothing. */
   readonly reset?: WorkspaceCommandIntent<
     Extract<ProjectCommand, { readonly kind: 'ResetRoomActionsAfter' }>
@@ -485,7 +488,10 @@ export interface WorkspaceRoomLive {
   ) => import('./structure').WorkspaceLoadable<WorkspaceVerbMenus | undefined>;
   /** The gap the walk stands at. */
   readonly frontier: number;
+  /** Every thing live at the frontier, as the map's marks offer them. */
   readonly items: readonly WorkspaceLiveItem[];
+  /** The frontier's things whose verbs add something new, as Next lists them. */
+  readonly adds: readonly WorkspaceLiveItem[];
   /** Each gap before the frontier, in order. */
   readonly gaps: readonly WorkspaceLiveGap[];
   /** Where each live thing and Melinoë stand at each Timeline entry, loaded for a shown map. */

@@ -563,10 +563,11 @@ skip, an outcome's choices). A milestone is never drawn on the Timeline before
 the walk reaches it, so a room with no rows still shows its stop: the group
 heading after what the walk reached. The group is collapsed until opened, an
 open state of the session that never enters history; its rows cannot be
-reordered until the walk reaches them, and can still be deleted. A reached row
-is dragged only to a place the walk reached for it, as the live row would
-offer the move there; a move to a place it has not waits on an earlier
-choice.
+reordered until the walk reaches them, and can still be deleted. The `+`
+between rows and the live row list only actions that add something new there;
+moving a placed row is by dragging it. A reached row is dragged only to a
+place where the walk reached its move; a move to a place it has not waits on
+an earlier choice.
 
 The walk's stop is the frontier at every level: before it, everything is
 shown and editable; at it, the stopping item is shown with its controls so it

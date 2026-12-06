@@ -440,8 +440,7 @@ export type WorkspaceOccurrenceAssembler = (
 
 /**
  * A row's moves as the walk reads them: a move earlier, to a gap the walk reached, stands only
- * where the live room moves the row there, as the live row offers it; any other move keeps the
- * roster's structural verdict.
+ * where the live room moves the row there; any other move keeps the roster's structural verdict.
  */
 function walkedMoves(
   roomActions: Pick<WorkspaceRoomActions, 'proposals' | 'rows'>,

@@ -112,7 +112,7 @@ export function roomTimelineSequence({
   const items: TimelineSequenceItem[] = [];
   const previous = (): string | undefined => items.at(-1)?.moment;
   const next =
-    (actions?.live?.items.length ?? 0) > 0 &&
+    (actions?.live?.adds.length ?? 0) > 0 &&
     (phase === undefined || (phase.holdsLive === true && phase.waitsOn === undefined));
   const frontier = actions?.live?.frontier;
   let nextPlaced = false;

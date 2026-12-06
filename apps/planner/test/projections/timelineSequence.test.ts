@@ -78,6 +78,7 @@ function roomActions(
       ? {
           live: {
             items: [{}],
+            adds: [{}],
             gaps: [],
             ...(options.frontier === undefined ? {} : { frontier: options.frontier }),
           },
