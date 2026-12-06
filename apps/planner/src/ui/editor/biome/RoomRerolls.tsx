@@ -279,11 +279,19 @@ export function DoorRerollRowReward({
   const after = doors?.after;
   const chipsAfter =
     chips === undefined || after === undefined ? undefined : doorChipsAt(chips, after);
+  // The pressed door as it stood before the press.
+  const pressed =
+    doors?.exitKey === undefined ? undefined : chips?.find((chip) => chip.key === doors.exitKey);
+  const label = doors?.doorLabel ?? row.targetLabel;
   return (
     <>
       <span className="room-reroll-row-inline">
         <RowFlowField field="target">
-          <span>{doors?.doorLabel ?? row.targetLabel}</span>
+          {pressed === undefined ? (
+            <span>{label}</span>
+          ) : (
+            <DoorChips chips={[pressed]} form="compact" label={label} />
+          )}
         </RowFlowField>
         {doors?.before == null ? null : (
           <ArtworkIcon className="artwork-label-icon" source={offerIcon(doors.before)} />

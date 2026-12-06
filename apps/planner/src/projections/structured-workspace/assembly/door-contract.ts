@@ -12,6 +12,8 @@ import { requireWorkspaceRoom } from './catalog-room';
 /** Builds the one immutable door handoff consumed by cards and rail summaries. */
 export function projectWorkspaceDoorContract(
   room: WorkspaceRoomSummary,
+  /** The physical door's catalog type; absent where the catalog models no door. */
+  exitType: string | undefined,
   declaredPreview: 'hidden' | 'visible',
   preview: DoorPreview | undefined,
   /** Marks each reward the door shows that Forfeit would take; absent where none reaches it. */
@@ -44,31 +46,56 @@ export function projectWorkspaceDoorContract(
           ? rewards.filter((reward) => reward.control !== undefined)
           : rewards,
     }),
+    ...(exitType === undefined ? {} : { exitType }),
     ...(preview === undefined ? {} : { preview }),
     room,
   });
 }
 
+/** The one door a room is left through when no batch decides it: its catalog type and preview. */
+export interface WorkspaceSingleExitDoor {
+  readonly exitType: string;
+  /** Absent while the destination room is unknown or not modelled by the catalog. */
+  readonly preview?: DoorPreview;
+}
+
 /**
- * The engine's preview of the one door a room is left through when no batch
- * decides it: a fixed link, a biome exit, a way into or back to the Hub, or a
- * hidden return door. Absent only where the catalog does not model that door
- * (a Dream Postboss leaves without one) or its room.
+ * The one door a room is left through when no batch decides it: a fixed link,
+ * a biome exit, a way into or back to the Hub, or a hidden return door. Absent
+ * only where the catalog does not model that door (a Dream Postboss leaves
+ * without one).
  */
-export function singleExitDoorPreview(
+export function singleExitDoor(
   catalog: Catalog,
   input: {
     readonly routeKey: string;
     readonly sourceGameName: string;
-    readonly destinationGameName: string;
+    /** Absent while the destination is not known: the door alone. */
+    readonly destinationGameName: string | undefined;
     readonly rewardsHidden: boolean;
   },
-): DoorPreview | undefined {
+): WorkspaceSingleExitDoor | undefined {
   const door = routeRoomDeclaration(
     requireWorkspaceRoom(catalog, input.sourceGameName),
     input.routeKey,
   ).exits.find((exit) => exit.index === 1);
-  if (door === undefined || catalog.rooms.byKey[input.destinationGameName] === undefined)
-    return undefined;
-  return resolveDoorPreview(catalog, { ...input, door });
+  if (door === undefined) return undefined;
+  const destinationGameName = input.destinationGameName;
+  if (destinationGameName === undefined || catalog.rooms.byKey[destinationGameName] === undefined)
+    return Object.freeze({ exitType: door.type });
+  return Object.freeze({
+    exitType: door.type,
+    preview: resolveDoorPreview(catalog, { ...input, destinationGameName, door }),
+  });
+}
+
+/** A map exit door's catalog type, by its map id. */
+export function mapExitDoorType(
+  catalog: Catalog,
+  roomGameName: string,
+  physicalDoorId: number,
+): string | undefined {
+  return requireWorkspaceRoom(catalog, roomGameName).mapPoints?.exitDoors.find(
+    (door) => door.id === physicalDoorId,
+  )?.obstacleName;
 }

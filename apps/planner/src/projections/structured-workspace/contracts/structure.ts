@@ -90,6 +90,8 @@ export interface WorkspaceDoorContract {
     readonly visibility: 'hidden' | 'visible';
     readonly rewards: readonly WorkspaceDoorReward[];
   };
+  /** The physical door's catalog type, such as `OceanusExitDoor`; absent where the catalog models no door. */
+  readonly exitType?: string;
   /** The engine's door preview; absent for a door its source room does not declare. */
   readonly preview?: DoorPreview;
   readonly room: WorkspaceRoomSummary;
@@ -137,6 +139,8 @@ export type WorkspaceMissingTargetAuthoring =
 export interface WorkspaceMissingPhysicalTarget {
   readonly authoring: WorkspaceMissingTargetAuthoring;
   readonly exitKey: string;
+  /** The physical door's catalog type; absent where the catalog models no door. */
+  readonly exitType?: string;
   readonly exitTypeLabel?: string;
   readonly index: number;
   readonly marker: WorkspaceMarker;
@@ -230,6 +234,8 @@ export interface WorkspaceRerollRow {
   readonly doors?: {
     /** The pressed door or offer, without its cage: a cage is known by its reward. */
     readonly doorLabel: string;
+    /** The pressed door's exit key; absent on a wheel offer's press. */
+    readonly exitKey?: string;
     /** The pressed reward as the earlier presses left it. */
     readonly before: ResolvedRewardOffer | null;
     /** Every door's or offer's rewards once this press lands, keyed by exit or offer. */
@@ -606,6 +612,8 @@ export interface WorkspaceOccurrenceWorkbenchNode {
 /** A room's Door 1 into its Hub: a Pre-Hub's way in, or a Hub visit's main room's way back. */
 export interface WorkspaceHubDoor {
   readonly hub: HubDecisionAddress;
+  /** The door's catalog type; absent only where the catalog does not model it. */
+  readonly exitType?: string;
   /** The engine's preview of the door; absent only where the catalog does not model it. */
   readonly preview?: DoorPreview;
 }
@@ -667,6 +675,8 @@ export interface WorkspacePhantomExitControl {
     /** `pastEnd`: the hidden door belongs to doors past the plan's end. */
     readonly locked?: 'unreached' | 'pastEnd';
   };
+  /** The hidden door's catalog type. */
+  readonly exitType?: string;
   /** The engine's preview of the hidden door; absent while its room is automatic and unsettled. */
   readonly preview?: DoorPreview;
   readonly reward: {
@@ -755,6 +765,8 @@ export type WorkspaceOccurrenceStageOutgoing =
             readonly kind: 'biome';
             readonly biomeKey: string;
             readonly label: string;
+            /** The source room's door into the biome: its catalog type. */
+            readonly exitType?: string;
             /** The engine's preview of the door into the biome's start room; absent where the catalog models no such door. */
             readonly preview?: DoorPreview;
           }

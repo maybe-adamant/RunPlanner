@@ -57,8 +57,11 @@ import {
   doorChipName,
   doorModifiers,
   type DoorChip,
+  type DoorModifier,
 } from './doorSummary';
-import { DoorModifierBadge, DoorModifierMark } from './DoorModifierMark';
+import { DoorModifierBadge } from './DoorModifierMark';
+import { DoorKindIcon } from './DoorKindIcon';
+import { doorKind } from '@planner/ui/artwork/doors/doorArtwork';
 import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
 import type { TimelineDoorPart } from './TimelineDoors';
@@ -893,9 +896,12 @@ export function BatchDoorsRepair({
 /** The doors' compact state on the Doors open row; each chip names its door on hover. */
 export function DoorChips({
   chips,
+  form = 'expanded',
   label = 'Door summary',
 }: {
   readonly chips: readonly DoorChip[];
+  /** The door alone, or the door and what stands behind it. */
+  readonly form?: 'compact' | 'expanded';
   /** The list's name: a room's doors, or a Ship wheel's offers. */
   readonly label?: string | undefined;
 }) {
@@ -914,39 +920,81 @@ export function DoorChips({
           key={chip.key}
           role="listitem"
         >
-          <DoorChipFace chip={chip} />
+          <DoorChipFace chip={chip} form={form} />
         </span>
       ))}
     </span>
   );
 }
 
+/** The modifiers a door chip's door wears; a reroll marks what stands behind it. */
+const doorSegmentModifiers: ReadonlySet<DoorModifier> = new Set([
+  'hiddenInGame',
+  'locked',
+  'enshrouded',
+]);
+
 /**
- * A door chip's face: its room icon with its number, its preview with any
- * Onion, and as on the door's map mark its first modifier on the top right.
- * Chips stand in door order, so they carry no door number.
+ * A door chip's face, door then content. The door is its kind with its number
+ * and its first own modifier (hidden in game, locked or Enshrouded); compact,
+ * it stands alone. Expanded, its room's icon with the room's number, its
+ * preview with any Onion and, once rerolled, the reroll's mark follow it. A
+ * chip without a door (a wheel offer) shows its content with its first modifier.
  */
-export function DoorChipFace({ chip }: { readonly chip: DoorChip }) {
+export function DoorChipFace({
+  chip,
+  form = 'expanded',
+}: {
+  readonly chip: DoorChip;
+  readonly form?: 'compact' | 'expanded';
+}) {
+  const kind = doorKind(chip.exitType);
+  // The Chaos gates and the Contract door are known by their art alone.
+  const number = kind === 'chaos' || kind === 'contract' ? undefined : chip.doorIndex;
+  // A door its catalog type gives no kind (a wheel offer, an unmodelled exit) shows no door.
+  const door = kind !== undefined;
+  const modifiers = doorModifiers(chip);
+  const doorModifier = door
+    ? modifiers.find((modifier) => doorSegmentModifiers.has(modifier))
+    : undefined;
+  const contentModifier = door
+    ? modifiers.find((modifier) => modifier === 'rerolled')
+    : modifiers[0];
   const art = doorChipArt(chip);
   return (
-    <span className="door-chip-face">
-      {chip.roomIcon === undefined ? (
-        art.kind === 'art' ? null : (
-          <span aria-hidden="true" className="timeline-door-chip-blank">
-            ?
-          </span>
-        )
-      ) : (
-        <RoomNumberIcon
-          iconClassName="artwork-label-icon"
-          number={chip.roomNumber}
-          room={chip.roomIcon}
-        />
-      )}
-      {art.kind === 'art' ? (
-        <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={art.icons} />
+    <span className="door-chip-face" data-form={form}>
+      {kind !== undefined ? (
+        <span className="door-chip-door" data-door-kind={kind}>
+          <DoorKindIcon kind={kind} />
+          {number === undefined ? null : (
+            <span aria-hidden="true" className="door-chip-number">
+              {number}
+            </span>
+          )}
+          {doorModifier === undefined ? null : <DoorModifierBadge modifier={doorModifier} />}
+        </span>
       ) : null}
-      <DoorModifierMark chip={chip} />
+      {door && form === 'compact' ? null : (
+        <span className="door-chip-content">
+          {chip.roomIcon === undefined ? (
+            art.kind === 'art' ? null : (
+              <span aria-hidden="true" className="timeline-door-chip-blank">
+                ?
+              </span>
+            )
+          ) : (
+            <RoomNumberIcon
+              iconClassName="artwork-label-icon"
+              number={chip.roomNumber}
+              room={chip.roomIcon}
+            />
+          )}
+          {art.kind === 'art' ? (
+            <DoorPreviewIcons chip={chip} className="artwork-label-icon" icons={art.icons} />
+          ) : null}
+          {contentModifier === undefined ? null : <DoorModifierBadge modifier={contentModifier} />}
+        </span>
+      )}
     </span>
   );
 }
@@ -1220,6 +1268,6 @@ export function UnlockedDoor({
   return chip === undefined ? (
     <span>{label}</span>
   ) : (
-    <DoorChips chips={[{ ...chip, locked: false }]} label={label} />
+    <DoorChips chips={[{ ...chip, locked: false }]} form="compact" label={label} />
   );
 }

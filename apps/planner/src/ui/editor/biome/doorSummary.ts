@@ -22,10 +22,12 @@ import { doorPreviewArt, roomStandIn, type DoorPreviewArt } from './doorPreview'
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
 
-/** One door as the Doors open row shows it: its room's icon, then its reward's. */
+/** One door as the Timeline shows it: the door, then its room and its rewards. */
 export interface DoorChip {
   readonly key: string;
   readonly label: string;
+  /** The physical door's catalog type, which draws its kind. */
+  readonly exitType?: string;
   readonly roomIcon?: WorkspaceRoomIcon;
   /** The room's number where many rooms share its icon. */
   readonly roomNumber?: string;
@@ -73,11 +75,15 @@ export function roomNumberOf(room: { readonly roomNumber?: string | undefined })
   return room.roomNumber === undefined ? {} : { roomNumber: room.roomNumber };
 }
 
-/** A chip's preview, where the engine resolved one for its door. */
-export function doorPreviewOf(door: {
+/** A chip's door: its catalog type and the engine's preview, where known. */
+export function doorChipDoor(door: {
+  readonly exitType?: string | undefined;
   readonly preview?: DoorPreview | undefined;
-}): Pick<DoorChip, 'preview'> {
-  return door.preview === undefined ? {} : { preview: door.preview };
+}): Pick<DoorChip, 'exitType' | 'preview'> {
+  return {
+    ...(door.exitType === undefined ? {} : { exitType: door.exitType }),
+    ...(door.preview === undefined ? {} : { preview: door.preview }),
+  };
 }
 
 /**
@@ -99,6 +105,7 @@ export function singleExitDoorChip(door: {
   readonly label: string;
   readonly roomIcon?: WorkspaceRoomIcon | undefined;
   readonly roomNumber?: string | undefined;
+  readonly exitType?: string | undefined;
   readonly preview?: DoorPreview | undefined;
   readonly rewards?: readonly (ArtworkSource | undefined)[];
   readonly onionReward?: number;
@@ -113,7 +120,7 @@ export function singleExitDoorChip(door: {
     ...roomNumberOf(door),
     rewards: door.rewards ?? [],
     ...(door.onionReward === undefined ? {} : { onionReward: door.onionReward }),
-    ...doorPreviewOf(door),
+    ...doorChipDoor(door),
     ...(door.hidden === undefined ? {} : { hidden: door.hidden }),
   };
 }
@@ -137,6 +144,7 @@ export function fixedDestinationChip(
         key: 'fixed',
         label: destination.label,
         roomIcon: { kind: 'nextBiome', biomeKey: destination.biomeKey },
+        exitType: destination.exitType,
         preview: destination.preview,
       });
     case 'room':
@@ -149,6 +157,7 @@ export function fixedDestinationChip(
         ...(destination.door === undefined
           ? {}
           : {
+              exitType: destination.door.exitType,
               preview: destination.door.preview,
               ...doorChipRewards({ door: destination.door }, 'first'),
             }),
@@ -162,6 +171,7 @@ export function hubDoorChip(door: WorkspaceHubDoor): DoorChip {
     key: 'hub',
     label: 'Hub',
     roomIcon: { kind: 'hub', biomeKey: door.hub.biomeKey },
+    exitType: door.exitType,
     preview: door.preview,
   });
 }
@@ -294,7 +304,7 @@ export function batchDoorChips(
       roomIcon: target.door.room.roomIcon,
       ...roomNumberOf(target.door.room),
       ...doorChipRewards(target, 'first'),
-      ...doorPreviewOf(target.door),
+      ...doorChipDoor(target.door),
       ...doorFixedRewards(target),
       ...(doorLeadsToCages(target) ? { cages: true as const } : {}),
       ...(doorRewardUnset(target) ? { missing: true as const } : {}),
@@ -306,6 +316,7 @@ export function batchDoorChips(
       key: target.exitKey,
       label: `Door ${target.index}`,
       doorIndex: target.index,
+      ...doorChipDoor(target),
       rewards: [],
       missing: true,
       locked: locked.includes(target.exitKey),
@@ -321,7 +332,7 @@ export function batchDoorChips(
               label: control.exitTypeLabel,
               roomIcon: control.door.room.roomIcon,
               ...roomNumberOf(control.door.room),
-              ...doorPreviewOf(control.door),
+              ...doorChipDoor(control.door),
               rewards: [],
               picked: control.selected,
             } satisfies DoorChip,

@@ -566,6 +566,7 @@ export function assembleRoomRerolls(input: {
                 rowKey: roomActionKey(reference),
                 ownerKey: semanticAddressKey(press.owner),
                 label: index === undefined ? 'Door' : `Door ${index}`,
+                exitKey: target.exitKey,
                 ...(press.reward === undefined ? {} : { reward: press.reward }),
                 locked: lockedAt.get(roomActionKey(reference)) ?? [],
               },
@@ -645,6 +646,8 @@ export interface WorkspaceSurfacePress {
   readonly rowKey: string;
   readonly ownerKey: string;
   readonly label: string;
+  /** The pressed door's exit key; absent on a wheel offer's press. */
+  readonly exitKey?: string;
   /** Absent while the press's result is unset: it leaves its target as it was. */
   readonly reward?: ResolvedRewardOffer;
   /** The entries still locked once the press lands, by key. */
@@ -683,6 +686,7 @@ export function workspacePressSurfaceStates(input: {
         press.rowKey,
         Object.freeze({
           doorLabel: press.label,
+          ...(press.exitKey === undefined ? {} : { exitKey: press.exitKey }),
           before,
           after: Object.freeze(
             input.entries.map((entry) =>

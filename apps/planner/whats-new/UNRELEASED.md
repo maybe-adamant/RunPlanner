@@ -11,6 +11,7 @@
 - Every door shows the reward the game would preview, Hub and hidden return doors included; a boss door shows its forced drop.
 - Ephyra's combat rooms are rated Small, Normal or Large with their number of waves, and the doors table adds lock, Enshrouded and Anomaly columns.
 - A Clockwork Goal door shows its countdown.
+- Doors in the Timeline show what kind of door they are and their number, with the room and reward behind them.
 - A door turned into an Anomaly keeps its own room picker; the Anomaly and its Restore sit in their own column, and a door that can't become one says why.
 
 ## Vow of Forfeit

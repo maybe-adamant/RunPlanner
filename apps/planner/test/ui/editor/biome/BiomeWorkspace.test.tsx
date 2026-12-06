@@ -1465,8 +1465,9 @@ describe('BiomeWorkspace', () => {
       within(expandDoors(details())).getByRole('article', { name: 'Hidden return door' }),
     ).toBeTruthy();
     const exits = within(details()).getAllByRole('listitem', { name: 'Leave room' });
+    // Door 1, back to the Hub.
     expect(within(exits.at(-1)!).getByRole('button', { name: 'Exit door' }).textContent).toBe(
-      'Hub',
+      '1Hub',
     );
 
     await openTimeline(createOccurrenceAddress(nBiome, nOccurrenceId('preboss')));

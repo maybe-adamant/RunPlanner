@@ -298,9 +298,14 @@ below, the door's for an ordinary exit and, on Ephyra's Hub board and side
 doors, which stand for their rooms, the room's; exactly one modifier at the
 top right, the first that applies of hidden in game, locked, Enshrouded and
 rerolled, the others named only in the door's accessible name; and the
-Onion inside its reward's lower right. A chip shows its room's icon with the
-room's own number and the same one modifier, but no door number: chips
-already stand in door order. Every modifier wears one shared mark, distinct
+Onion inside its reward's lower right. A chip reads door, then what stands
+behind it: the door drawn by its kind from its catalog type (an upright
+archway, a portal sitting on the floor, the Fields tree, or the Chaos Gate's,
+Contract's or Anomaly's own art) with its number, the Chaos Gate and Contract
+without one, wearing its first of hidden in game, locked and Enshrouded; then
+its room's icon with the room's own number and its rewards, wearing the
+rerolled mark. A row that names one door, such as an unlock or a reroll, shows
+that door alone. Every modifier wears one shared mark, distinct
 from the room's; every lock, on a ring, a chip, a toggle or a shut door,
 is the same lock as a locked reward's. The doors table names each door, its
 room with its number, each reward with its Onion, and every modifier that
@@ -790,8 +795,8 @@ Ship's last phase). They appear once the walk reaches the doors opening: a
 room whose walk stops before it, or at a row after it (a Postboss purchase
 after the fountain), shows neither its doors on **Doors opened** nor its Leave
 row, while a stop at the doors opening itself keeps both to repair them there. The engine-placed **Doors opened** marker holds the doors'
-compact state on its line: one chip per door, each its room's icon then
-its rewards' icons as first drawn, the picked door outlined and a door still
+compact state on its line: one chip per door, each its door, its room's icon
+and its rewards' icons as first drawn, the picked door outlined and a door still
 waiting on its room or on a reward it shows dashed; a fixed exit (a boss door, the next biome) is one chip of its
 destination, and an Ephyra room's hidden return door is a chip of its own.
 The marker's name and its chips are one control, **Edit doors**, that opens
@@ -806,8 +811,8 @@ the next navigation.
 The table's header ends in one quiet red action that removes the batch.
 
 The room's last Timeline row says how it is left. **Leave room** is one picker
-whose closed face is the chosen way out: the door's room and final reward
-icons, the plan's end, or `?` while none is chosen. Its options are each door
+whose closed face is the chosen way out: the door's chip with its room and
+final reward icons, the plan's end, or `?` while none is chosen. Its options are each door
 (and the Chaos gate or Infernal Contract where offered) with the same face, then
 ending the plan, last; a lone door or a fixed exit is its one way out, and a
 partly filled batch says how many doors are set beside it. Highlighting an

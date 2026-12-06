@@ -330,6 +330,7 @@ function roomTimelineDoors({
                     label: 'Hidden door',
                     roomIcon: phantom.room.icon,
                     roomNumber: phantom.room.number,
+                    exitType: phantom.exitType,
                     preview: phantom.preview,
                     rewards:
                       phantom.reward.rewardType === undefined

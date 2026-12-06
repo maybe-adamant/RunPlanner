@@ -177,6 +177,10 @@ function redirectDecisionFocus(
   markerDestinations.redirect(workspaceDecisionOwnedMarkers(node), node.key);
 }
 
+function exitTypeOf(exit: DeclaredPhysicalExit | undefined): { readonly exitType?: string } {
+  return exit === undefined ? {} : { exitType: exit.type };
+}
+
 function missingTargetsForPhysicalExits(
   input: WorkspaceDecisionAssemblyBaseInput,
   source: ExitDecision['source'],
@@ -201,6 +205,7 @@ function missingTargetsForPhysicalExits(
                 prerequisiteExitKey: firstMissing.exitKey,
               })),
         exitKey: exit.exitKey,
+        ...exitTypeOf(exit),
         ...(exitTypeLabel === undefined ? {} : { exitTypeLabel }),
         index: exit.index,
         marker: input.markerDestinations.marker(owner),
@@ -613,6 +618,7 @@ function projectAuthoredTargetWithOverlay(
   );
   const door = projectWorkspaceDoorContract(
     occurrenceAssembly.node.room,
+    declaredExit?.type,
     declaredExit?.behavior.rewardPreview ?? 'visible',
     declaredExit === undefined
       ? undefined
@@ -1026,6 +1032,7 @@ function assembleBatchDecision(
           Object.freeze({
             authoring: Object.freeze({ kind: 'ready' as const }),
             exitKey: 'exit1',
+            ...exitTypeOf(physical.find((exit) => exit.exitKey === 'exit1')),
             index: 1,
             marker: input.markerDestinations.marker(
               createTargetAddress(input.source.biome, decision.source, 'exit1'),
@@ -1176,6 +1183,7 @@ function assembleBatchDecision(
           zagreusContract: Object.freeze({
             door: projectWorkspaceDoorContract(
               zagreusContract.contractRoom,
+              zagreusContract.physicalExit.type,
               zagreusContract.physicalExit.behavior.rewardPreview,
               resolveDoorPreview(input.catalog, {
                 routeKey: source.biome.routeKey,
@@ -1198,6 +1206,7 @@ function assembleBatchDecision(
           chaos: Object.freeze({
             door: projectWorkspaceDoorContract(
               chaos.chaosRoom,
+              chaos.physicalExit.type,
               chaos.physicalExit.behavior.rewardPreview,
               resolveDoorPreview(input.catalog, {
                 routeKey: source.biome.routeKey,

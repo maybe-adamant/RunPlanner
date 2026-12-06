@@ -236,6 +236,16 @@ describe('a room’s doors on its Timeline', () => {
       )}"]`,
     );
     if (row === null) throw new Error('Door 1 press row is missing');
+    // The row names its pressed door by the door alone: Erebus's upright door, its number.
+    const [pressed] = within(within(row).getByRole('list', { name: 'Door 1' })).getAllByRole(
+      'listitem',
+    );
+    const pressedFace = pressed!.querySelector<HTMLElement>('.door-chip-face')!;
+    expect([...pressedFace.children].map((part) => part.className)).toEqual(['door-chip-door']);
+    expect(pressedFace.querySelector<HTMLElement>('.door-chip-door')!.dataset.doorKind).toBe(
+      'upright',
+    );
+    expect(pressedFace.textContent).toBe('1');
     const [doorOne] = within(within(row).getByRole('list', { name: 'Door summary' })).getAllByRole(
       'listitem',
     );

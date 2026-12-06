@@ -44,7 +44,7 @@ import {
   boardDoorOnion,
   doorModifierName,
   doorModifiers,
-  doorPreviewOf,
+  doorChipDoor,
   roomNumberOf,
   type DoorChip,
 } from './doorSummary';
@@ -470,7 +470,7 @@ function TimelineDoor({
     rewards: [offerIcon(door.current)],
     ...(door.presses.length === 0 ? {} : { rerolled: true as const }),
     ...boardDoorOnion(slot.boardDoor),
-    ...(slot.boardDoor === undefined ? {} : doorPreviewOf(slot.boardDoor)),
+    ...(slot.boardDoor === undefined ? {} : doorChipDoor(slot.boardDoor)),
   };
   const name = door.cleared
     ? `${door.label}: Cleared`

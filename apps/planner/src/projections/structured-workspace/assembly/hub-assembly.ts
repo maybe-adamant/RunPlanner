@@ -69,7 +69,7 @@ import {
 } from './occurrence-action-row-projection';
 import type { WorkspaceBiomeSource } from '../source-index';
 import { roomEnteredRunStateLauncher } from './occurrence-action-run-state';
-import { projectWorkspaceDoorContract, singleExitDoorPreview } from './door-contract';
+import { mapExitDoorType, projectWorkspaceDoorContract, singleExitDoor } from './door-contract';
 import { assembleHubStayRerolls, workspaceRerolledDoor } from './reroll-assembly';
 import type {
   WorkspaceDoorContract,
@@ -410,6 +410,7 @@ function projectHubNode(
         rewardControls.push(...occurrenceAssembly.rewardControls);
         const door = projectWorkspaceDoorContract(
           occurrenceAssembly.node.room,
+          mapExitDoorType(catalog, sourceOccurrence.gameName, slot.physicalDoorId),
           'visible',
           // No Run State is captured where side doors open.
           resolveDoorPreview(catalog, {
@@ -529,6 +530,7 @@ function projectHubNode(
         ? undefined
         : projectWorkspaceDoorContract(
             occurrenceNode.room,
+            mapDoor?.obstacleName,
             'visible',
             // No Run State is captured where the board draws its doors.
             resolveDoorPreview(catalog, {
@@ -585,7 +587,7 @@ function projectHubNode(
           ? {
               hubReturn: (() => {
                 // The way back is the room's hidden Door 1, whose preview never reads the curse.
-                const preview = singleExitDoorPreview(catalog, {
+                const way = singleExitDoor(catalog, {
                   routeKey: biome.routeKey,
                   sourceGameName: occurrenceNode.room.gameName,
                   destinationGameName: descriptor.terminal.roomGameName,
@@ -595,7 +597,8 @@ function projectHubNode(
                   kind: 'hub' as const,
                   hub: owner,
                   visitIndex: visitOrder.indexOf(slot.slotKey) + 1,
-                  ...(preview === undefined ? {} : { preview }),
+                  ...(way === undefined ? {} : { exitType: way.exitType }),
+                  ...(way?.preview === undefined ? {} : { preview: way.preview }),
                 });
               })(),
             }

@@ -92,7 +92,8 @@ describe('RoomRerolls', () => {
     await appendPress(view, /^Door 2/);
     const [row] = pressRows();
     expect(within(row!).getByText('Reroll')).toBeTruthy();
-    expect(within(row!).getByText('Door 2')).toBeTruthy();
+    // The press names its door by the door's chip: its number.
+    expect(within(row!).getByRole('list', { name: 'Door 2' }).textContent).toBe('2');
     expect(within(row!).getByRole('button', { name: 'Door 2 reroll reward' })).toBeTruthy();
     // The doors keep their first draws; the press row's chips show them as it leaves them.
     expect(screen.queryAllByRole('img', { name: /^Rerolled into / })).toHaveLength(0);

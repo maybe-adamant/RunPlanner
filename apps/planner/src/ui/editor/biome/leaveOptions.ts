@@ -11,7 +11,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import { rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { useCommandIntent, useCommandsIntent } from '@planner/ui/controls/useCommandIntent';
-import { doorChipRewards, doorPreviewOf, roomNumberOf, type DoorChip } from './doorSummary';
+import { doorChipRewards, doorChipDoor, roomNumberOf, type DoorChip } from './doorSummary';
 import type { RoomMapHighlight } from './room-map/roomMapHighlight';
 import { BiomeWorkspaceContractError } from './workspaceContract';
 
@@ -138,7 +138,7 @@ export function batchLeaveOptions({
             roomIcon: target.door.room.roomIcon,
             ...roomNumberOf(target.door.room),
             ...doorChipRewards(target, 'final'),
-            ...doorPreviewOf(target.door),
+            ...doorChipDoor(target.door),
             ...(unavailable ? { unavailable: true } : {}),
           },
           disabledHint: unavailable ? 'This saved room is no longer offered here.' : waitsOnDoors,
@@ -164,6 +164,7 @@ export function batchLeaveOptions({
         chip: {
           key,
           additionalExit: 'kind' in control ? 'chaos' : 'zagreusContract',
+          ...(control.door.exitType === undefined ? {} : { exitType: control.door.exitType }),
           label: control.exitTypeLabel,
           roomIcon: control.door.room.roomIcon,
           ...roomNumberOf(control.door.room),

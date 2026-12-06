@@ -195,7 +195,7 @@ describe('room map door steps', () => {
     const pressRow = timelineRows().find((row) => row.hasAttribute('data-door-press'))!;
     // The pressed chip shows its room, then its rewards.
     const pressedRewards = sources(
-      within(pressRow)
+      within(within(pressRow).getByRole('list', { name: 'Door summary' }))
         .getAllByRole('listitem')
         .find((chip) => chip.getAttribute('aria-label')?.startsWith('Door 1')),
     ).slice(1);

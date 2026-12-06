@@ -2715,19 +2715,62 @@ button.timeline-chip {
   width: auto;
 }
 
-/* A door's face on a chip: its first modifier on the top right, partly outside. */
+/*
+ * A door's face on a chip: the door, then what stands behind it past a divider.
+ * Each part wears its first modifier on its top right, partly outside.
+ */
 .door-chip-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.door-chip-door,
+.door-chip-content {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
-.door-chip-face:has(> .door-modifier) {
+.door-chip-door {
+  min-height: 1.3rem;
+}
+
+.door-chip-door + .door-chip-content {
+  padding-inline-start: 7px;
+  border-left: 1px solid rgb(232 228 218 / 22%);
+}
+
+.door-chip-door > .door-kind-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  stroke-width: 1.4;
+}
+
+/* The door's number centred under its door, plain text in the map's exit colour. */
+.door-chip-number {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  color: var(--legend-exit);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow:
+    0 0 2px #0b0e14,
+    0 0 2px #0b0e14;
+  translate: -50% 0;
+}
+
+.door-chip-door:has(> .door-modifier),
+.door-chip-content:has(> .door-modifier) {
   margin-inline-end: 5px;
 }
 
-.door-chip-face > .door-modifier {
+:is(.door-chip-door, .door-chip-content) > .door-modifier {
   position: absolute;
   top: -6px;
   right: -9px;

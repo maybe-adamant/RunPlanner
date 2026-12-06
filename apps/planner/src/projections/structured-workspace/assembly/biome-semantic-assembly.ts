@@ -35,7 +35,6 @@ import type {
 import type { BiomeLayout, Catalog } from '@run-planner/engine/catalog-schema';
 import {
   runStateHidesDoorRewards,
-  type DoorPreview,
   type ProjectBiomeEvaluation,
 } from '@run-planner/engine/simulation';
 
@@ -45,7 +44,7 @@ import {
   appendUniqueWorkspaceNodes,
 } from './assembly-products';
 import { requireWorkspaceRoom } from './catalog-room';
-import { projectWorkspaceDoorContract, singleExitDoorPreview } from './door-contract';
+import { projectWorkspaceDoorContract, singleExitDoor } from './door-contract';
 import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
 import {
   StructuredWorkspaceProjectionContractError,
@@ -919,18 +918,18 @@ export function assembleWorkspaceBiomeSemantics(
       return [node];
     }),
   );
-  /** The preview of the door a room is left through without a batch: its one exit. */
-  const singleExitPreview = (
+  /** The door a room is left through without a batch: its one exit. */
+  const singleExit = (
     sourceOccurrence: RoomOccurrence,
-    destinationGameName: string,
-  ): DoorPreview | undefined => {
+    destinationGameName: string | undefined,
+  ) => {
     const doorsOpen = source.runState(
       createRoomRunStateCheckpointAddress(
         createOccurrenceAddress(biome, sourceOccurrence.occurrenceId),
         { kind: 'beforeRoomExit' },
       ),
     );
-    return singleExitDoorPreview(catalog, {
+    return singleExitDoor(catalog, {
       routeKey: biome.routeKey,
       sourceGameName: sourceOccurrence.gameName,
       destinationGameName,
@@ -1004,16 +1003,17 @@ export function assembleWorkspaceBiomeSemantics(
           )
             ? status.owner
             : undefined;
-        const hubEntryPreview =
+        const hubEntryDoor =
           hubOwner === undefined || layout.progression.kind !== 'hub'
             ? undefined
-            : singleExitPreview(occurrence, layout.progression.terminal.roomGameName);
+            : singleExit(occurrence, layout.progression.terminal.roomGameName);
         const hubEntry =
           hubOwner === undefined
             ? undefined
             : Object.freeze({
                 hub: hubOwner,
-                ...(hubEntryPreview === undefined ? {} : { preview: hubEntryPreview }),
+                ...(hubEntryDoor === undefined ? {} : { exitType: hubEntryDoor.exitType }),
+                ...(hubEntryDoor?.preview === undefined ? {} : { preview: hubEntryDoor.preview }),
               });
         occurrenceOutgoing.set(
           occurrence.occurrenceId,
@@ -1067,13 +1067,18 @@ export function assembleWorkspaceBiomeSemantics(
               const targetRoom = completionOutline.find(
                 (node) => node.room.occurrenceId === target?.occurrenceId,
               )?.room;
-              const preview =
-                target === undefined ? undefined : singleExitPreview(occurrence, target.gameName);
+              const exit =
+                target === undefined ? undefined : singleExit(occurrence, target.gameName);
               // The fixed room's door, as a batch door carries its room's rewards and preview.
               const door =
                 targetRoom === undefined
                   ? undefined
-                  : projectWorkspaceDoorContract(targetRoom, 'visible', preview);
+                  : projectWorkspaceDoorContract(
+                      targetRoom,
+                      exit?.exitType,
+                      'visible',
+                      exit?.preview,
+                    );
               return Object.freeze({
                 kind: 'room' as const,
                 label: declaration?.label ?? 'Fixed room',
@@ -1093,14 +1098,13 @@ export function assembleWorkspaceBiomeSemantics(
               });
             }
             case 'nextBiomeIntro': {
-              const preview =
-                targetStatus.startRoomGameName === undefined
-                  ? undefined
-                  : singleExitPreview(occurrence, targetStatus.startRoomGameName);
+              const exit = singleExit(occurrence, targetStatus.startRoomGameName);
+              const preview = exit?.preview;
               return Object.freeze({
                 kind: 'biome' as const,
                 biomeKey: targetStatus.biomeKey,
                 label: catalog.biomes.byKey[targetStatus.biomeKey]?.label ?? targetStatus.biomeKey,
+                ...(exit === undefined ? {} : { exitType: exit.exitType }),
                 ...(preview === undefined ? {} : { preview }),
               });
             }
