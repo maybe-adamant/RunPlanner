@@ -12,6 +12,7 @@ import {
   type ProjectDocument,
   type RoomActionAddress,
 } from '@run-planner/engine/authored-project';
+import { loadSurfaceNQuickBuckCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { loadUnderworldFGCheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadNemesisFieldsCheckpoint } from '@run-planner/test-fixtures/underworld';
 import { replaceTestPlacedItem } from '@run-planner/test-fixtures/shared';
@@ -175,6 +176,32 @@ describe('Room door rerolls', () => {
       [press.key, 'staged'],
       fresh,
     ]);
+  });
+
+  it('offers a press at an earlier gap after Doors open, placed at that gap', () => {
+    const project = withArcana(loadSurfaceNQuickBuckCheckpoint(), ['DoorReroll']);
+    const opening = createOccurrenceId('surface-n-opening');
+    const projected = projectStructuredWorkspaceFixture(project);
+    const room = requireWorkspaceBiome(projected.workspace, 'N').nodes.find(
+      (node) => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === opening,
+    );
+    if (room?.kind !== 'occurrenceWorkbench') throw new Error('missing the room');
+    const live = room.room.roomActions!.live!;
+    const press = [...(live.menuAt({ kind: 'gap', index: 1 }).load()?.items.values() ?? [])]
+      .flat()
+      .map((entry) => entry.take)
+      .find((take) => take.kind === 'rerollPress');
+    expect(press).toMatchObject({ kind: 'rerollPress', index: 1 });
+    if (press?.kind !== 'rerollPress') throw new Error('no press at the gap');
+    const interaction = projected.workspace.interactions.roomRerolls.get(press.interactionKey)!;
+    const target = interaction
+      .targets(undefined)
+      .sections.flatMap((section) => section.items)
+      .find((item) => !item.disabled)!.value;
+    expect(interaction.pressIntent(target, press.index)?.command).toMatchObject({
+      kind: 'InsertReroll',
+      index: 1,
+    });
   });
 
   it('lists presses in order, labels each door first to final and edits a row', async () => {

@@ -371,6 +371,21 @@ export function roomObjectInteractionsForProjectEvaluationAssembly(
 }
 
 /**
+ * Where a new reroll of a room would settle placed just before its reached
+ * row `before`, or, else, where its reached actions end: the history there and
+ * its Well's and Pool's reroll there. Undefined where that point was not reached.
+ */
+export function rerollPointForProjectEvaluationAssembly(
+  assembly: ProjectEvaluationAssembly,
+  occurrence: OccurrenceAddress,
+  before?: string,
+) {
+  return candidateArtifactsForProjectEvaluationAssembly(assembly)
+    .biomeAt(createBiomeAddress(occurrence.routeKey, occurrence.biomeKey))
+    ?.objectInteractions.rerollPointAt(occurrence, before);
+}
+
+/**
  * The observed switch's encounter composition capability at its room's
  * entry, as `generatedEncounterSupportForProjectEvaluationAssembly` is a room
  * phase's: absent for an Elite switch or an unreached room.

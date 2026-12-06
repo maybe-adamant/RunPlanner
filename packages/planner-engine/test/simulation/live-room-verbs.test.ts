@@ -28,6 +28,7 @@ import { placementAcquisitionConversionForProjectEvaluationAssembly } from '../.
 import {
   acquisitionConversionCandidateForProjectEvaluationAssembly,
   rerollPressForProjectEvaluationAssembly,
+  rerollSpendAllowanceForProjectEvaluationAssembly,
   rerollSurfaceForProjectEvaluationAssembly,
   roomObjectInteractionsForProjectEvaluationAssembly,
   simulateProjectAssembly,
@@ -35,7 +36,10 @@ import {
   type ProjectEvaluationAssembly,
 } from '@run-planner/engine/simulation';
 import { checkpointRegistry } from '@run-planner/test-fixtures/checkpoints/registry';
-import { loadSurfaceNOCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
+import {
+  loadSurfaceNOCheckpoint,
+  loadSurfaceNQuickBuckCheckpoint,
+} from '@run-planner/test-fixtures/checkpoints/surface';
 import {
   loadUnderworldFGCheckpoint,
   loadUnderworldFGHCheckpoint,
@@ -827,6 +831,7 @@ describe('live interactions at a gap', () => {
             picker: 'rerollPress',
             timing: 'before',
             surface: { kind: 'doors', occurrence: doorRoom },
+            index: roomOrder(held, doorRoom).length,
           },
         },
       ],
@@ -987,9 +992,14 @@ describe('live interactions at a gap', () => {
       verb.commands?.map((command) => command.kind),
     ];
     const last = roomOrder(well, fWell).length;
-    const choices = objectVerbs(well).filter(
+    const offered = objectVerbs(well).filter(
       ({ verb }) => verb.choice !== undefined && verb.standing !== true,
     );
+    // A new reroll may stand at every gap after the fountain use opens the doors.
+    expect([
+      ...new Set(offered.filter(({ verb }) => verb.verb === 'reroll').map(({ gap }) => gap)),
+    ]).toEqual(Array.from({ length: last }, (_, index) => index + 1));
+    const choices = offered.filter(({ gap }) => gap === last);
     // A moved row keeps its outcome: the rack's move opens no picker.
     expect(choices.map(summary)).toEqual([
       [last, 'purgingPool', 'reroll', 'purgingPoolRoll', ['InsertPurgingPoolReroll']],
@@ -1034,9 +1044,11 @@ describe('live interactions at a gap', () => {
       'golden-f-preboss-shop:boss',
       ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
     );
+    // The reroll appended where the room's actions end.
     const wellReroll = (assembly: ProjectEvaluationAssembly) =>
       roomVerbs(interactions(assembly.project, fWell, assembly)).find(
-        ({ item, verb }) =>
+        ({ gap, item, verb }) =>
+          gap === roomOrder(assembly.project, fWell).length &&
           item.kind === 'object' &&
           item.object === 'stygianWell' &&
           verb.commands?.[0]?.kind === 'InsertStygianWellReroll',
@@ -1063,6 +1075,117 @@ describe('live interactions at a gap', () => {
       expect(paid.unaffordable).toBe(false);
       expect(paid.held).toBeGreaterThanOrEqual(paid.cost);
     }
+  });
+
+  it('offers a door reroll at every gap after Doors open, placed at that gap', () => {
+    const project = withArcana(loadSurfaceNQuickBuckCheckpoint(), ['DoorReroll']);
+    const opening = createOccurrenceAddress(
+      createBiomeAddress('Surface', 'N'),
+      createOccurrenceId('surface-n-opening'),
+    );
+    const surface = { kind: 'doors' as const, occurrence: opening };
+    const assembly = simulateProjectAssembly(catalog, project);
+    const presses = roomVerbs(interactions(project, opening, assembly)).filter(
+      ({ verb }) => verb.choice?.picker === 'rerollPress',
+    );
+    const last = roomOrder(project, opening).length;
+    // Before Doors open no press stands; after them, one at each gap names its index.
+    expect(presses.map(({ gap }) => gap)).toEqual([1, last]);
+    const target = rerollSurfaceForProjectEvaluationAssembly(assembly, surface)!.targets.find(
+      (candidate) => candidate.unavailable === undefined,
+    )!.target;
+    for (const { gap, verb } of presses) {
+      expect(verb.choice).toMatchObject({ picker: 'rerollPress', index: gap });
+      const press = rerollPressForProjectEvaluationAssembly(assembly, surface, target, gap)!;
+      expect(press).toMatchObject({ kind: 'InsertReroll', index: gap });
+      expect(roomOrder(applyProjectCommand(project, catalog, press), opening)[gap]).toMatchObject({
+        kind: 'reroll',
+        rerollId: verb.rerollId,
+      });
+      expect(verbAccepted(project, opening, verb, gap, [press]), `@${gap}`).toBe(true);
+    }
+  });
+
+  it.each([
+    ['stygianWell', 'InsertStygianWellReroll'],
+    ['purgingPool', 'InsertPurgingPoolReroll'],
+  ] as const)(
+    "judges a %s reroll's spend where it is inserted: its cost and the rerolls held there",
+    (feature, kind) => {
+      const base = withJudgment(
+        withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+        'F',
+        'golden-f-preboss-shop:boss',
+        ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+      );
+      const assembly = commit(simulateProjectAssembly(catalog, base), [
+        { kind, occurrence: fWell, index: roomOrder(base, fWell).length },
+      ]);
+      const room = assembly.project;
+      const rerolls = roomVerbs(interactions(room, fWell, assembly)).filter(
+        ({ item, verb }) =>
+          item.kind === 'object' && item.object === feature && verb.commands?.[0]?.kind === kind,
+      );
+      const at = (gap: number) => rerolls.find((entry) => entry.gap === gap)!.verb;
+      const last = roomOrder(room, fWell).length;
+      // Before the placed reroll the next is the room's first; after it, its second.
+      const first = at(1);
+      expect(first.commands).toEqual([{ kind, occurrence: fWell, index: 1 }]);
+      expect(first.rerollSpend?.cost).toBe(1);
+      expect(at(last).rerollSpend?.cost).toBe(2);
+      expect(at(last).rerollSpend!.held).toBe(first.rerollSpend!.held - 1);
+      expect(first.unaffordable).toBeUndefined();
+      // Inserted, the walk spends it there: the next row meets the pool less its cost.
+      const inserted = commit(assembly, first.commands!);
+      const next = roomActionKey(roomOrder(inserted.project, fWell)[2]!);
+      expect(
+        rerollSpendAllowanceForProjectEvaluationAssembly(inserted, {
+          kind: 'featureReroll',
+          occurrence: fWell,
+          feature,
+          before: next,
+        }),
+      ).toMatchObject({ kind: 'reached', cost: 2, remaining: first.rerollSpend!.held - 1 });
+      expect(inserted.evaluation.findings.map((finding) => finding.code)).not.toContain(
+        'rerollPoolExceeded',
+      );
+    },
+  );
+
+  it('offers a Well reroll before an initial purchase, which then buys from a replaced roll', () => {
+    const well = withJudgment(
+      withArcana(loadUnderworldFStygianWellCheckpoint(), ['DoorReroll']),
+      'F',
+      'golden-f-preboss-shop:boss',
+      ['ScreenReroll', 'StartingGold', 'HealthRegen', 'BonusDodge', 'TradeOff'],
+    );
+    const order = roomOrder(well, fWell);
+    const gap = order.findIndex(
+      (reference) =>
+        reference.kind === 'purchaseStygianWellOffer' &&
+        reference.generationKey.startsWith('initial:'),
+    );
+    expect(gap).toBeGreaterThan(0);
+    const purchase = order[gap]!;
+    const reroll = roomVerbs(interactions(well, fWell)).find(
+      ({ gap: at, item, verb }) =>
+        at === gap &&
+        item.kind === 'object' &&
+        item.object === 'stygianWell' &&
+        verb.commands?.[0]?.kind === 'InsertStygianWellReroll',
+    )!;
+    expect(reroll).toBeDefined();
+    const rerolled = commit(simulateProjectAssembly(catalog, well), reroll.verb.commands!);
+    expect(
+      rerolled.evaluation.findings.filter(
+        (finding) =>
+          finding.code === 'rollOfferUnavailable' &&
+          semanticAddressKey(finding.origin) ===
+            semanticAddressKey(
+              createRoomActionAddress(fBiome, fWell.occurrenceId, roomActionKey(purchase)),
+            ),
+      ),
+    ).toEqual([expect.objectContaining({ evidence: { reason: 'replaced' } })]);
   });
 
   it("offers only the Well's stock after a reroll: its new roll, never a bought slot", () => {
@@ -1192,10 +1315,14 @@ describe('live interactions at a gap', () => {
     const orphaned = decodeProjectDocument(raw, catalog);
     const live = interactions(orphaned, fWell);
     expect(live.frontier).toBe(roomOrder(orphaned, fWell).length - 1);
+    // Nothing is offered past the frontier, where the reroll would append.
     expect(
       roomVerbs(live).some(
-        ({ item, verb }) =>
-          item.kind === 'object' && item.object === 'stygianWell' && verb.verb === 'reroll',
+        ({ gap, item, verb }) =>
+          gap > live.frontier &&
+          item.kind === 'object' &&
+          item.object === 'stygianWell' &&
+          verb.verb === 'reroll',
       ),
     ).toBe(false);
     // Once the orphan is repaired, the offered reroll is the row its command creates.

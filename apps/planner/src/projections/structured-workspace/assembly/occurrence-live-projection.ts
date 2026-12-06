@@ -386,6 +386,7 @@ export function projectRoomLive(input: {
                   ...(verb.rerollId === undefined
                     ? {}
                     : { rowKey: rerollActionKey(verb.rerollId) }),
+                  index: choice.index,
                 }),
               }),
             ];
@@ -539,6 +540,7 @@ export function projectRoomLive(input: {
             kind: 'rerollPress' as const,
             interactionKey: `rerolls:${rerollSurfaceKey(choice.surface)}`,
             ...(verb.rerollId === undefined ? {} : { rowKey: rerollActionKey(verb.rerollId) }),
+            index: choice.index,
           });
         case 'rewardWheelPick':
           return Object.freeze({

@@ -38,6 +38,8 @@ import {
 import {
   applyProjectCommand,
   positionedCommandInsertionIndexes,
+  rerollInsertionIndexes,
+  type RerollInsertionCommand,
 } from '../../authored-project/commands/dispatch';
 import type {
   DerivedPickupPlacementCommand,
@@ -127,6 +129,7 @@ import {
   encounterPhaseSequenceStatusForProjectEvaluationAssembly,
   placementAcquisitionConversionForProjectEvaluationAssembly,
   purgingPoolCandidateForProjectEvaluationAssembly,
+  rerollPointForProjectEvaluationAssembly,
   roomObjectInteractionsForProjectEvaluationAssembly,
   stygianWellCandidateForProjectEvaluationAssembly,
 } from './project-evaluation-assembly';
@@ -185,12 +188,15 @@ export type LiveVerbChoice =
     }
   /**
    * A press's target, from the reroll surface. Choosing one places the press
-   * with its result unset, which its row's `rerollResult` picker then opens on.
+   * at `index` with its result unset, which its row's `rerollResult` picker
+   * then opens on.
    */
   | {
       readonly picker: 'rerollPress';
       readonly timing: 'before';
       readonly surface: RerollSurface;
+      /** The action index the press takes: this gap. */
+      readonly index: number;
       /** Where the press's result is then read: its own row, once staged. */
       readonly result?: LiveStagedChoice;
     }
@@ -1582,7 +1588,7 @@ function rowChoice(
   }
 }
 
-/** An object's verb whose row a picker creates or the engine allocates, at the one gap it takes. */
+/** An object's verb whose row a picker creates or the engine allocates, at one gap it may take. */
 interface ObjectVerb {
   readonly object: LiveObjectKind;
   readonly owner: SemanticAddress;
@@ -1591,19 +1597,23 @@ interface ObjectVerb {
 }
 
 /**
- * The verbs a room's objects allow whose row is not a roster row yet: a door,
- * cage or wheel reroll press at its surface's append point, and a Well or Pool
- * reroll where the room's reached actions end. Each is offered only where its object is reached
- * and a held card enables it. A press is offered only where the reroll pool there pays for it,
- * the fixed budget edit settlement enforces; a Well or Pool reroll the pool cannot pay stands
- * unaffordable with its cost, as the game shows its button.
+ * The verbs a room's objects allow whose row is not a roster row yet: a door
+ * or cage reroll press and a Well or Pool reroll at every gap through the
+ * frontier where the new row may stand, judged as a move of it would be, and
+ * a wheel's press at its one slot before its choice. Each is offered only
+ * where its object is reached and a held card enables it. A press is offered
+ * only where the reroll pool at its gap pays for it, the fixed budget edit
+ * settlement enforces; a Well or Pool reroll the pool cannot pay stands
+ * unaffordable with its cost, as the game shows its button. Spends are judged
+ * at the state a row placed at the gap meets.
  */
 function objectChoiceVerbs(
+  catalog: Catalog,
   assembly: ProjectEvaluationAssembly,
   occurrence: OccurrenceAddress,
   room: CanonicalAuthoredRoom,
-  orderLength: number,
   frontier: number,
+  placementPoint: LiveRoomLayout['placementPoint'],
 ): readonly ObjectVerb[] {
   const biome = createBiomeAddress(occurrence.routeKey, occurrence.biomeKey);
   const verbs: ObjectVerb[] = [];
@@ -1619,93 +1629,135 @@ function objectChoiceVerbs(
   }
   // A new press's id and index come from the authored room its command edits.
   const authored = authoredOccurrence(assembly.project, occurrence);
-  const pressId =
-    authored === undefined
-      ? undefined
-      : nextRerollId(
-          authored.roomActions.order.flatMap((reference) =>
-            reference.kind === 'reroll' ? [reference.rerollId] : [],
-          ),
-        );
+  if (authored === undefined) return frozen([]);
+  const orderLength = authored.roomActions.order.length;
+  const pressId = nextRerollId(
+    authored.roomActions.order.flatMap((reference) =>
+      reference.kind === 'reroll' ? [reference.rerollId] : [],
+    ),
+  );
+  /** Each gap through the frontier a new reroll's insertion may take, with where its row settles. */
+  const gapsOf = (indexes: Iterable<number>) =>
+    [...new Set(indexes)]
+      .filter((gap) => gap <= frontier)
+      .sort((left, right) => left - right)
+      .flatMap((gap) => {
+        const point = placementPoint(gap);
+        return point === undefined ? [] : [{ gap, before: point.before }];
+      });
   for (const { object, owner, surface } of surfaces) {
     const settlement = rerollSurfaceForProjectEvaluationAssembly(assembly, surface);
-    const gap = rerollAppendIndex(assembly.project, surface);
-    if (settlement === undefined || gap === undefined || gap > frontier) continue;
     if (
+      settlement === undefined ||
       !settlement.enabled ||
       settlement.targets.every((target) => target.unavailable !== undefined)
     )
       continue;
-    const allowance = rerollSpendAllowanceForProjectEvaluationAssembly(assembly, {
-      kind: 'press',
-      surface,
-    });
-    if (allowance.kind !== 'reached' || !allowance.allowed) continue;
-    verbs.push(
-      frozen({
-        object,
-        owner,
-        gap,
-        verb: frozen({
-          verb: 'reroll' as const,
-          participation: 'optional' as const,
-          ...(pressId === undefined ? {} : { rerollId: pressId }),
-          choice: frozen({ picker: 'rerollPress' as const, timing: 'before' as const, surface }),
+    // A wheel's press keeps its one slot before its choice; a door's or cage's may stand
+    // wherever its row's insertion is authorable, for any target the game rerolls.
+    const append = rerollAppendIndex(assembly.project, surface);
+    const indexes =
+      surface.kind !== 'doors'
+        ? append === undefined
+          ? []
+          : [append]
+        : settlement.targets.flatMap(({ target, unavailable }) =>
+            unavailable !== undefined || target.kind === 'hubSlot'
+              ? []
+              : rerollInsertionIndexes(assembly.project, catalog, {
+                  kind: 'InsertReroll',
+                  occurrence,
+                  target,
+                  index: orderLength,
+                }),
+          );
+    for (const { gap, before } of gapsOf(indexes)) {
+      const allowance = rerollSpendAllowanceForProjectEvaluationAssembly(assembly, {
+        kind: 'press',
+        surface,
+        ...(gap === append || before === undefined ? {} : { before }),
+      });
+      if (allowance.kind !== 'reached' || !allowance.allowed) continue;
+      verbs.push(
+        frozen({
+          object,
+          owner,
+          gap,
+          verb: frozen({
+            verb: 'reroll' as const,
+            participation: 'optional' as const,
+            rerollId: pressId,
+            choice: frozen({
+              picker: 'rerollPress' as const,
+              timing: 'before' as const,
+              surface,
+              index: gap,
+            }),
+          }),
         }),
-      }),
-    );
+      );
+    }
   }
-  // A Well's or Pool's interaction stands where the room's reached actions end.
-  if (frontier !== orderLength) return frozen(verbs);
   const featureReroll = (
     object: 'stygianWell' | 'purgingPool',
     option: { readonly enabled: boolean; readonly available: boolean } | undefined,
   ) => {
-    if (option === undefined || !option.enabled || !option.available) return;
-    const allowance = rerollSpendAllowanceForProjectEvaluationAssembly(assembly, {
-      kind: 'featureReroll',
-      occurrence,
-      feature: object,
-    });
-    if (allowance.kind !== 'reached' || authored === undefined) return;
-    const index = authored.roomActions.order.length;
-    const command: ProjectCommand =
+    if (option === undefined || !option.enabled) return;
+    const command: RerollInsertionCommand =
       object === 'stygianWell'
-        ? frozen({ kind: 'InsertStygianWellReroll' as const, occurrence, index })
-        : frozen({ kind: 'InsertPurgingPoolReroll' as const, occurrence, index });
+        ? frozen({ kind: 'InsertStygianWellReroll' as const, occurrence, index: orderLength })
+        : frozen({ kind: 'InsertPurgingPoolReroll' as const, occurrence, index: orderLength });
     const reference: RoomActionReference = frozen({
       kind: rerollActionKind(object),
       rerollId: nextRerollId(featureRerollIdsInUse(authored, object)),
     });
-    verbs.push(
-      frozen({
-        object,
-        owner: occurrence,
-        gap: orderLength,
-        verb: frozen({
-          verb: 'reroll' as const,
-          participation: 'optional' as const,
-          reference,
-          commands: frozen([command]),
-          choice: rowResult(
-            object === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll',
-            rowAddress(occurrence, reference),
-          ),
-          rerollSpend: frozen({ cost: allowance.cost, held: allowance.remaining }),
-          ...(allowance.allowed ? {} : { unaffordable: true as const }),
+    for (const { gap, before } of gapsOf(
+      rerollInsertionIndexes(assembly.project, catalog, command),
+    )) {
+      // The append reads the room's reached end; an earlier gap the row placed there meets.
+      const appended = gap === orderLength || before === undefined;
+      const available = appended
+        ? option.available
+        : rerollPointForProjectEvaluationAssembly(assembly, occurrence, before)?.[object]
+            ?.available === true;
+      if (!available) continue;
+      const allowance = rerollSpendAllowanceForProjectEvaluationAssembly(assembly, {
+        kind: 'featureReroll',
+        occurrence,
+        feature: object,
+        ...(appended ? {} : { before }),
+      });
+      if (allowance.kind !== 'reached') continue;
+      verbs.push(
+        frozen({
+          object,
+          owner: occurrence,
+          gap,
+          verb: frozen({
+            verb: 'reroll' as const,
+            participation: 'optional' as const,
+            reference,
+            commands: frozen([atIndex(command, gap)]),
+            choice: rowResult(
+              object === 'stygianWell' ? 'stygianWellRoll' : 'purgingPoolRoll',
+              rowAddress(occurrence, reference),
+            ),
+            rerollSpend: frozen({ cost: allowance.cost, held: allowance.remaining }),
+            ...(allowance.allowed ? {} : { unaffordable: true as const }),
+          }),
         }),
-      }),
-    );
+      );
+    }
   };
   featureReroll(
     'stygianWell',
     stygianWellCandidateForProjectEvaluationAssembly(assembly, occurrence)?.interaction?.reroll,
   );
-  const poolCapability = purgingPoolCandidateForProjectEvaluationAssembly(assembly, occurrence);
-  const pool = poolCapability?.interaction;
-  if (pool === undefined) return frozen(verbs);
-  featureReroll('purgingPool', pool.reroll);
   // A Pool sale on show is placed through its roster row.
+  featureReroll(
+    'purgingPool',
+    purgingPoolCandidateForProjectEvaluationAssembly(assembly, occurrence)?.interaction?.reroll,
+  );
   return frozen(verbs);
 }
 
@@ -2379,7 +2431,7 @@ function buildLiveRoom(
     ).flatMap(({ offer }) => (offer === null ? [] : [roomActionKey(offer.sale)])),
   );
   const choiceVerbs = interactions
-    ? objectChoiceVerbs(assembly, occurrence, room, orderLength, frontier).filter(
+    ? objectChoiceVerbs(catalog, assembly, occurrence, room, frontier, placementPoint).filter(
         ({ verb }) => verb.reference === undefined || opened(actionBounds(verb.reference)),
       )
     : [];

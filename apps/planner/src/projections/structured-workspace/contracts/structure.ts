@@ -294,11 +294,12 @@ export interface WorkspaceRoomRerollsInteraction {
     Extract<ProjectCommand, { readonly kind: 'RemoveRoomAction' | 'RemoveHubReroll' }>
   >;
   /**
-   * Appends a press of one target, its result unset for its row to choose;
-   * undefined where the game refuses that press.
+   * Places a press of one target at action `index`, or appends it, its result
+   * unset for its row to choose; undefined where the game refuses that press.
    */
   readonly pressIntent: (
     targetKey: string,
+    index?: number,
   ) =>
     | WorkspaceCommandIntent<
         Extract<ProjectCommand, { readonly kind: 'InsertReroll' | 'InsertHubReroll' }>

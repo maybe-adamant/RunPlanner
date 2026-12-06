@@ -6,6 +6,7 @@ import type {
   RoomActionReference,
 } from '../../authored-project/model';
 import type { PurchasePriceContext, PurchasePriceUnpriced } from './gold/price-context';
+import type { FeatureRerollOption } from './feature-rolls';
 
 type CommandOf<Kind extends ProjectCommand['kind']> = Extract<
   ProjectCommand,
@@ -252,6 +253,14 @@ export interface RoomObjectInteractions {
   readonly lockedDoors?: LockedDoorsInteraction;
 }
 
+/** Where a new reroll of a room would settle, read at one point of its actions. */
+export interface RoomRerollPoint {
+  /** The last history event settled there. */
+  readonly historySequence: number;
+  readonly stygianWell?: FeatureRerollOption;
+  readonly purgingPool?: FeatureRerollOption;
+}
+
 /** A purchase not yet in the plan, read where a new action of its room would settle. */
 export interface CandidatePurchasePriceContext {
   /** The last history event settled there. */
@@ -272,6 +281,16 @@ export interface RoomObjectInteractionArtifacts {
     reference: RoomActionReference,
     before?: string,
   ) => CandidatePurchasePriceContext | undefined;
+  /**
+   * Where a new reroll of the room would settle placed just before the row
+   * `before` where the walk reached it, or, else, where the room's reached
+   * actions end: the last history event settled there and its Well's and
+   * Pool's reroll there. Undefined where that point was not reached.
+   */
+  readonly rerollPointAt: (
+    occurrence: OccurrenceAddress,
+    before?: string,
+  ) => RoomRerollPoint | undefined;
   /** The observed switch's encounter generation capability at its room's entry. */
   readonly challengeSwitchEncounterAt: (
     occurrence: OccurrenceAddress,
@@ -293,6 +312,7 @@ export function createRoomObjectInteractionArtifacts(
     import('../encounters/unlock-exit').PreparedUnlockExitEncounter
   >,
   candidatePurchasePriceAt: RoomObjectInteractionArtifacts['candidatePurchasePriceAt'],
+  rerollPointAt: RoomObjectInteractionArtifacts['rerollPointAt'],
 ): RoomObjectInteractionArtifacts {
   const privateInteractions = new Map(interactions);
   const privateEncounters = new Map(challengeSwitchEncounters);
@@ -300,6 +320,7 @@ export function createRoomObjectInteractionArtifacts(
   return Object.freeze({
     at: (occurrence: OccurrenceAddress) => privateInteractions.get(semanticAddressKey(occurrence)),
     candidatePurchasePriceAt,
+    rerollPointAt,
     challengeSwitchEncounterAt: (occurrence: OccurrenceAddress) =>
       privateEncounters.get(semanticAddressKey(occurrence))?.capability,
     unlockExitEncounterAt: (
@@ -312,6 +333,7 @@ export function createEmptyRoomObjectInteractionArtifacts(): RoomObjectInteracti
   return Object.freeze({
     at: () => undefined,
     candidatePurchasePriceAt: () => undefined,
+    rerollPointAt: () => undefined,
     challengeSwitchEncounterAt: () => undefined,
     unlockExitEncounterAt: () => undefined,
   });

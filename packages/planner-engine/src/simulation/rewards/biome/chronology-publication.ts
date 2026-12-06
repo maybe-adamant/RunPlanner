@@ -1,4 +1,8 @@
-import { purgingPoolInteractions, stygianWellInteractions } from './feature-roll-seams';
+import {
+  featureRerollAtPoint,
+  purgingPoolInteractions,
+  stygianWellInteractions,
+} from './feature-roll-seams';
 import { lockedDoorFights, roomObjectInteractions } from './object-interaction-seams';
 import {
   createRoomObjectInteractionArtifacts,
@@ -444,12 +448,35 @@ export function publishChronology(
         interactionWalk.challengeSwitchEncounters,
         doorFights,
         candidatePurchasePrices(context, interactionWalk),
+        rerollPoints(context, interactionWalk),
       );
     })(),
     findingRegions: Object.freeze(immutableFindingRegions),
     encounterEntryVowRanks: walk.encounterEntryVowRanks,
     through,
   });
+}
+
+/** Reads where a new reroll would settle at the room action points the walk retained. */
+function rerollPoints(
+  context: ChronologyWalkContext,
+  walk: ChronologyWalkState,
+): RoomObjectInteractionArtifacts['rerollPointAt'] {
+  const { roomActionEnds, roomActionContacts } = walk;
+  return (occurrence, before) => {
+    const roomKey = semanticAddressKey(occurrence);
+    const point =
+      (before === undefined ? undefined : roomActionContacts.get(roomKey)?.get(before)) ??
+      roomActionEnds.get(roomKey);
+    if (point === undefined) return undefined;
+    const stygianWell = featureRerollAtPoint(context, walk, roomKey, 'stygianWell', point);
+    const purgingPool = featureRerollAtPoint(context, walk, roomKey, 'purgingPool', point);
+    return Object.freeze({
+      historySequence: point.historySequence,
+      ...(stygianWell === undefined ? {} : { stygianWell }),
+      ...(purgingPool === undefined ? {} : { purgingPool }),
+    });
+  };
 }
 
 /** Reads an unplaced purchase's price context at the room action points the walk retained. */

@@ -135,11 +135,13 @@ function roomActionPoint(
 ): RoomActionPoint | undefined {
   if (state.branch === undefined) return undefined;
   const stygianWell = state.featureRolls.get(featureRollWalkKey(roomKey, 'stygianWell'));
+  const purgingPool = state.featureRolls.get(featureRollWalkKey(roomKey, 'purgingPool'));
   return Object.freeze({
     historySequence,
     branch: state.branch,
     paidPurchase: state.paidPurchaseRooms.has(roomKey),
     ...(stygianWell === undefined ? {} : { stygianWell }),
+    ...(purgingPool === undefined ? {} : { purgingPool }),
   });
 }
 

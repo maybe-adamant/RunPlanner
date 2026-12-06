@@ -25,6 +25,7 @@ import type { RollFeature } from '../../authored-project/feature-rolls';
 import { screenRerollCost } from '../../authored-project/screen-rerolls';
 import {
   purgingPoolCandidateForProjectEvaluationAssembly,
+  rerollPointForProjectEvaluationAssembly,
   stygianWellCandidateForProjectEvaluationAssembly,
 } from './project-evaluation-assembly';
 import { runStateSnapshotForProjectEvaluationAssembly } from './run-state-query';
@@ -207,16 +208,21 @@ export interface ScreenRerollSpend {
   readonly fromCount: number;
 }
 
-/** A new spend from the run's reroll pool. */
+/**
+ * A new spend from the run's reroll pool. A press or a Well or Pool reroll
+ * with `before` is placed just before that reached row of its room, judged at
+ * the state that row meets; without it, it is appended.
+ */
 export type RerollSpend =
-  /** One press appended to a surface (`rerollAppendIndex`). */
-  | { readonly kind: 'press'; readonly surface: RerollSurface }
+  /** One press of a surface, appended at `rerollAppendIndex` unless placed `before` a row. */
+  | { readonly kind: 'press'; readonly surface: RerollSurface; readonly before?: string }
   | ScreenRerollSpend
-  /** One Well or Pool reroll appended at the end of its room's actions. */
+  /** One Well or Pool reroll, appended at the end of its room's actions unless placed `before` a row. */
   | {
       readonly kind: 'featureReroll';
       readonly occurrence: OccurrenceAddress;
       readonly feature: RollFeature;
+      readonly before?: string;
     };
 
 export type RerollSpendAllowance =
@@ -288,19 +294,35 @@ export function rerollSpendAllowanceForProjectEvaluationAssembly(
   let historySequence: number | undefined;
   let cost: number;
   if (spend.kind === 'press') {
-    const surface = rerollSurfaceForProjectEvaluationAssembly(assembly, spend.surface);
     biomeKey = rerollSurfaceOwner(spend.surface).biomeKey;
-    historySequence = surface?.historySequence;
+    historySequence =
+      spend.before === undefined || spend.surface.kind === 'hubStay'
+        ? rerollSurfaceForProjectEvaluationAssembly(assembly, spend.surface)?.historySequence
+        : rerollPointForProjectEvaluationAssembly(
+            assembly,
+            rerollSurfaceOccurrence(spend.surface),
+            spend.before,
+          )?.historySequence;
     cost = 1;
   } else if (spend.kind === 'featureReroll') {
-    const interaction = (
-      spend.feature === 'stygianWell'
-        ? stygianWellCandidateForProjectEvaluationAssembly(assembly, spend.occurrence)
-        : purgingPoolCandidateForProjectEvaluationAssembly(assembly, spend.occurrence)
-    )?.interaction;
     biomeKey = spend.occurrence.biomeKey;
-    historySequence = interaction?.historySequence;
-    cost = interaction?.reroll.cost ?? 1;
+    if (spend.before === undefined) {
+      const interaction = (
+        spend.feature === 'stygianWell'
+          ? stygianWellCandidateForProjectEvaluationAssembly(assembly, spend.occurrence)
+          : purgingPoolCandidateForProjectEvaluationAssembly(assembly, spend.occurrence)
+      )?.interaction;
+      historySequence = interaction?.historySequence;
+      cost = interaction?.reroll.cost ?? 1;
+    } else {
+      const point = rerollPointForProjectEvaluationAssembly(
+        assembly,
+        spend.occurrence,
+        spend.before,
+      );
+      historySequence = point?.historySequence;
+      cost = point?.[spend.feature]?.cost ?? 1;
+    }
   } else {
     biomeKey = spend.occurrence.biomeKey;
     const key = semanticAddressKey(spend.occurrence);
@@ -344,6 +366,18 @@ function screenRerollReach(
   return { enabled, maxCount, limit: remaining - extra(maxCount) > 0 ? 'poolShort' : 'poolEmpty' };
 }
 
+/** The room a room surface's presses belong to. */
+function rerollSurfaceOccurrence(
+  surface: Exclude<RerollSurface, { readonly kind: 'hubStay' }>,
+): OccurrenceAddress {
+  return surface.kind === 'doors'
+    ? surface.occurrence
+    : createOccurrenceAddress(
+        createBiomeAddress(surface.wheel.routeKey, surface.wheel.biomeKey),
+        surface.wheel.occurrenceId,
+      );
+}
+
 /** A value's canonical text, its object keys sorted, which keys a draw. */
 function canonicalText(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
@@ -366,13 +400,18 @@ export function rerollPressForProjectEvaluationAssembly(
   assembly: ProjectEvaluationAssembly,
   surface: RerollSurface,
   target: RerollPressTarget,
+  /** Where a room's press goes, as its live verb offers it; absent, it appends. */
+  at?: number,
 ): Extract<ProjectCommand, { readonly kind: 'InsertReroll' | 'InsertHubReroll' }> | undefined {
   const settlement = rerollSurfaceForProjectEvaluationAssembly(assembly, surface);
   const targetKey = canonicalText(target);
   const settled = settlement?.targets.find(
     (candidate) => canonicalText(candidate.target) === targetKey,
   );
-  const index = rerollAppendIndex(assembly.project, surface);
+  const index =
+    at !== undefined && surface.kind !== 'hubStay'
+      ? at
+      : rerollAppendIndex(assembly.project, surface);
   if (
     settlement?.enabled !== true ||
     settled === undefined ||
@@ -392,13 +431,7 @@ export function rerollPressForProjectEvaluationAssembly(
   if (target.kind === 'hubSlot') return undefined;
   return Object.freeze({
     kind: 'InsertReroll' as const,
-    occurrence:
-      surface.kind === 'doors'
-        ? surface.occurrence
-        : createOccurrenceAddress(
-            createBiomeAddress(surface.wheel.routeKey, surface.wheel.biomeKey),
-            surface.wheel.occurrenceId,
-          ),
+    occurrence: rerollSurfaceOccurrence(surface),
     target,
     index,
   });

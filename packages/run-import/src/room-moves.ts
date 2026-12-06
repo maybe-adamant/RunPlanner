@@ -617,6 +617,23 @@ function authoredPick(
     : undefined;
 }
 
+/** A new door or cage press, or a Well or Pool reroll, offered before the room's last row. */
+function rerollBeforeEnd(context: RunImportContext, facts: RoomFacts, verb: LiveVerb): boolean {
+  const command = verb.commands?.[0];
+  const index =
+    verb.choice?.picker === 'rerollPress'
+      ? verb.choice.surface.kind === 'doors'
+        ? verb.choice.index
+        : undefined
+      : command?.kind === 'InsertStygianWellReroll' || command?.kind === 'InsertPurgingPoolReroll'
+        ? command.index
+        : undefined;
+  if (index === undefined) return false;
+  const order = authoredOccurrence(context.assembly().project, facts.biomeKey, facts.occurrenceId)
+    ?.roomActions.order;
+  return order !== undefined && index !== order.length;
+}
+
 /** The moves of one item's verbs at the frontier, in the engine's order. */
 function itemMoves(
   context: RunImportContext,
@@ -634,6 +651,8 @@ function itemMoves(
   const artificerStore = context.catalog.rewards.artificerRedraw.storeKey;
   for (const verb of item.verbs) {
     if (goldifyOnly && verb.verb !== 'goldify') continue;
+    // The search appends a new reroll where the room's actions end, never before a placed row.
+    if (rerollBeforeEnd(context, facts, verb)) continue;
     if (verb.choice?.picker === 'rerollPress' && verb.standing !== true) {
       if (pressing !== undefined)
         moves.push(...pressMoves(context, facts, verb.choice.surface, pressing));

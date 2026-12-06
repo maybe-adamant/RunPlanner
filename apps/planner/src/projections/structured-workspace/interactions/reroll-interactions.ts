@@ -132,11 +132,12 @@ function bindRoomRerolls(
             : Object.freeze({ kind: 'RemoveRoomAction' as const, action: address }),
       });
     },
-    pressIntent: (targetKey: string) => {
+    pressIntent: (targetKey: string, index?: number) => {
       const command = rerollPressForProjectEvaluationAssembly(
         input.assembly,
         requirement.surface,
         requireTarget(targetKey).target,
+        index,
       );
       return command === undefined ? undefined : Object.freeze({ command });
     },

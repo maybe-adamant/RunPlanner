@@ -357,9 +357,14 @@ export type WorkspaceLiveVerbAction =
   | { readonly kind: 'choose'; readonly choices: readonly WorkspaceLiveChoice[] }
   /**
    * Picks a door, cage or wheel offer from the surface's rerolls, then the press's drawn
-   * reward on its row `rowKey`.
+   * reward on its row `rowKey`; the press goes at action `index`.
    */
-  | { readonly kind: 'rerollPress'; readonly interactionKey: string; readonly rowKey?: string };
+  | {
+      readonly kind: 'rerollPress';
+      readonly interactionKey: string;
+      readonly rowKey?: string;
+      readonly index: number;
+    };
 
 /** One interaction with a live thing. */
 export interface WorkspaceLiveVerb extends WorkspaceLiveFace {
@@ -432,6 +437,8 @@ export type WorkspaceVerbMenuTake =
       readonly interactionKey: string;
       /** The staged press's row, whose result is picked next. */
       readonly rowKey?: string;
+      /** The action index the press takes. */
+      readonly index: number;
     };
 
 /** One pick of a verb menu, as the engine settles it at the menu's position. */

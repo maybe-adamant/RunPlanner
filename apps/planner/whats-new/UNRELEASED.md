@@ -28,6 +28,7 @@
 - A Trial's door takes its two gods; you pick one by collecting it in the room, and the plan marks the chosen and spurned god once you do.
 - A Shop, Shrine or Well item shows its price and how likely you can afford it before you buy it, in the room's next actions and when you open it on the map.
 - A Well or Pool of Purging reroll always shows in the room's next actions with your rerolls and its cost, greyed when you can't afford it; the boon, Hammer and Pom reroll button shows the same.
+- A door, cage, Well or Pool reroll can be added at any point after the doors open, not only at the end of the room, showing its cost and your rerolls at that point.
 
 ## Home and Library
 

@@ -1094,13 +1094,19 @@ Star's copy or the Contract pedestal's item, offers the same alternatives at
 each gap that can place it, each placing it and setting its disposition in one
 edit, judged at the state its row would meet there: where the room's reached
 actions end, where its row appends, and at an earlier gap the state the next
-reached row meets before it settles. Verbs
-whose row a choice creates are offered where the engine already reads them: a door, cage
-or wheel reroll press at its surface's append point, and a Well or Pool
-reroll where the room's reached actions end, each only while a held card
-enables it. A press is offered only while the reroll pool pays; a Well or
-Pool reroll the pool cannot pay is offered unaffordable with its cost and
-the rerolls held, never to be taken. Each stocked Pool slot's sale is a
+reached row meets before it settles. A new
+reroll is inserted wherever a move of its row could go, since insertion
+follows the same placement rule as a move: a door or cage press and a Well
+or Pool reroll are offered at every gap whose insertion the roster accepts
+(from Doors open on), a wheel's press at its one slot before the wheel's
+choice, each only while a held card enables it. Its spend is judged at that
+gap, at the state a row placed there meets: the pool held there and, for a
+Well or Pool, the cost of the room's next reroll there. A press is offered
+only where the pool there pays; a Well or Pool reroll the pool cannot pay is
+offered unaffordable with its cost and the rerolls held, never to be taken.
+A Well or Pool reroll placed before a purchase or sale of the list it
+replaces leaves that row on a replaced roll, with its finding, as a move
+there does. Each stocked Pool slot's sale is a
 roster row. Every picker is a step of its verb's one edit. It comes
 **before** a verb whose commands it supplies (a reroll press's target, the
 offer a wheel's choice takes, each offer placing the choice with it picked),

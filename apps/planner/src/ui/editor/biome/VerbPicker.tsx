@@ -131,6 +131,8 @@ type Step =
       readonly interactionKey: string;
       /** The staged press's row; a press that names none is taken with its result unpicked. */
       readonly rowKey: string | undefined;
+      /** The action index the press takes. */
+      readonly index: number;
       readonly said: string;
     }
   | {
@@ -510,6 +512,7 @@ function EntriesStep({
             kind: 'rerollTarget',
             interactionKey: take.interactionKey,
             rowKey: take.rowKey,
+            index: take.index,
             said,
           },
           stagesOf(take).slice(1),
@@ -753,7 +756,7 @@ function RerollTargetStep({
       itemIcon={() => rerollDieArtwork}
       model={rerolls.targets(undefined)}
       onSelect={(target) => {
-        const intent = rerolls.pressIntent(target);
+        const intent = rerolls.pressIntent(target, step.index);
         if (intent === undefined) return;
         if (step.rowKey === undefined) {
           flow.finish([intent.command], step.said);
@@ -1667,6 +1670,7 @@ export function VerbPicker({
         next.kind === 'rerollTarget' && rerollTarget !== undefined
           ? requireWorkspaceInteraction(interactions.roomRerolls, next.interactionKey).pressIntent(
               rerollTarget,
+              next.index,
             )
           : undefined;
       if (next.kind === 'rerollTarget' && press !== undefined && next.rowKey === undefined) {

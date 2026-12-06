@@ -40,6 +40,9 @@ import { retractMissingHermesShrineDeliveryActions } from '../hermes-shrine-deli
 import { planEndExists } from '../plan-end';
 import { reconcileLeftChallengeSwitchPresses } from './challenge-switch-press';
 import { chosenIndexesFor, type PositionedCommand } from './chosen-index';
+import { chosenRoomActionIndexes } from '../room-actions/chosen-position';
+import { roomActionKey } from '../room-actions/key';
+import type { OccurrenceAddress } from '../addresses';
 
 /** Topology owns occurrence lifetime. A route-owned resource singleton retains
  * through room replacement, but is removed atomically when its exact target is
@@ -524,4 +527,50 @@ export function positionedCommandInsertionIndexes(
   return placed === document
     ? Object.freeze([])
     : chosenIndexesFor(document, placed, catalog, command);
+}
+
+/** A new reroll's insertion: a door, cage or wheel press, or a Well or Pool reroll. */
+export type RerollInsertionCommand = Extract<
+  ProjectCommand,
+  { readonly kind: 'InsertReroll' | 'InsertStygianWellReroll' | 'InsertPurgingPoolReroll' }
+>;
+
+function occurrenceOrder(document: ProjectDocument, occurrence: OccurrenceAddress) {
+  return document.route.routeKey === occurrence.routeKey
+    ? document.route.biomes
+        .find((plan) => plan.biomeKey === occurrence.biomeKey)
+        ?.topology?.occurrences.find(
+          (candidate) => candidate.occurrenceId === occurrence.occurrenceId,
+        )?.roomActions.order
+    : undefined;
+}
+
+/**
+ * Every index a new reroll may be inserted at, ascending: each where its row
+ * would stand as a move of it may, judged by its prefix, and the append the
+ * command has always taken. The command's own index is ignored. Empty when
+ * the command cannot apply.
+ */
+export function rerollInsertionIndexes(
+  document: ProjectDocument,
+  catalog: Catalog,
+  command: RerollInsertionCommand,
+): readonly number[] {
+  const order = occurrenceOrder(document, command.occurrence);
+  if (order === undefined) return Object.freeze([]);
+  let placed: ProjectDocument;
+  try {
+    placed = applyUnchecked(document, catalog, { ...command, index: order.length });
+  } catch (error) {
+    if (error instanceof ProjectCommandContractError) return Object.freeze([]);
+    throw error;
+  }
+  const added = occurrenceOrder(placed, command.occurrence)?.[order.length];
+  return added === undefined
+    ? Object.freeze([])
+    : chosenRoomActionIndexes(catalog, {
+        document: placed,
+        occurrence: command.occurrence,
+        keys: Object.freeze([roomActionKey(added)]),
+      });
 }

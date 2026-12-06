@@ -126,6 +126,8 @@ export interface RoomActionPoint {
   readonly paidPurchase: boolean;
   /** The room's Stygian Well roll state there. */
   readonly stygianWell?: FeatureRollWalk;
+  /** The room's Pool of Purging roll state there. */
+  readonly purgingPool?: FeatureRollWalk;
 }
 
 /** The walk state carried between seams; replaced, never mutated. */

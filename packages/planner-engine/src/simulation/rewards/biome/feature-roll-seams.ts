@@ -65,6 +65,7 @@ import {
   type ChronologySeamHandler,
   type ChronologyWalkContext,
   type ChronologyWalkState,
+  type RoomActionPoint,
 } from './chronology-walk';
 import { rewardFindingChronologyForRoom } from './finding-chronology';
 import { wellOccurrenceView } from './encounter-acquisition/well-purchase';
@@ -107,7 +108,21 @@ function purgingPoolWalk(
   roomKey: string,
   room: CanonicalAuthoredRoom,
 ): Extract<FeatureRollWalk, { readonly feature: 'purgingPool' }> | undefined {
-  const walk = state.featureRolls.get(featureRollWalkKey(roomKey, 'purgingPool'));
+  return purgingPoolWalkFrom(
+    state,
+    roomKey,
+    room,
+    state.featureRolls.get(featureRollWalkKey(roomKey, 'purgingPool')),
+  );
+}
+
+/** The Pool's roll state from its recorded walk, else the list the room shows once open. */
+function purgingPoolWalkFrom(
+  state: ChronologyWalkState,
+  roomKey: string,
+  room: CanonicalAuthoredRoom,
+  walk: FeatureRollWalk | undefined,
+): Extract<FeatureRollWalk, { readonly feature: 'purgingPool' }> | undefined {
   if (walk?.feature === 'purgingPool') return walk;
   // The list on show once the fountain use opens the Pool: its refresh, else the entry list.
   const assessed = state.purgingPoolAssessments.get(roomKey);
@@ -558,6 +573,46 @@ function rerollOption(
     available,
     poolRemaining: reachedRerollPool(branch),
   });
+}
+
+/**
+ * A reached Well's or Pool's reroll placed where a new action of its room
+ * settles at `point`: its cost from the rerolls settled there, the pool there
+ * and whether anything is on show. Undefined for a feature its room never reached.
+ */
+export function featureRerollAtPoint(
+  context: ChronologyWalkContext,
+  state: ChronologyWalkState,
+  roomKey: string,
+  feature: RollFeature,
+  point: RoomActionPoint,
+): FeatureRerollOption | undefined {
+  const room = authoredRoom(context, roomKey);
+  if (room === undefined) return undefined;
+  if (feature === 'stygianWell') {
+    if (room.stygianWell === undefined || !state.stygianWellAssessments.has(roomKey))
+      return undefined;
+    const walk =
+      point.stygianWell?.feature === 'stygianWell'
+        ? point.stygianWell
+        : initialStygianWellRollWalk();
+    return rerollOption(
+      context,
+      point.branch,
+      walk.rerollCount,
+      stygianWellStockWithItems(room, walk).some(({ offer }) => offer !== null),
+    );
+  }
+  if (!state.purgingPoolAssessments.has(roomKey)) return undefined;
+  const walk = purgingPoolWalkFrom(state, roomKey, room, point.purgingPool);
+  return walk === undefined
+    ? undefined
+    : rerollOption(
+        context,
+        point.branch,
+        walk.rerollCount,
+        purgingPoolStockWithTraits(room, walk).some(({ offer }) => offer !== null),
+      );
 }
 
 /** What can be done at the end of each reached Well's sequence, by room. */

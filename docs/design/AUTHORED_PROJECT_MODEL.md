@@ -1148,7 +1148,7 @@ is replaced: its outcomes reset to the effective press's unresolved defaults,
 or go while no press is effective, and edit settlement announces the reset as
 a [replaced item](ROOM_LIFECYCLE_MODEL.md#rows-whose-context-or-source-is-gone).
 Outcomes still at their unresolved defaults simply follow the effective press.
-`InsertReroll` appends a press at an engine-supplied index (after the doors
+`InsertReroll` places a press at an engine-supplied index (after the doors
 unlock, or among a wheel's offers before its use), naming a cage press's slot,
 with its result or unset, `ReplaceRerollReward` sets or changes its result, and presses are removed and moved as
 ordinary room actions; a removal keeps later presses it invalidates.
