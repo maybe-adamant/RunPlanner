@@ -187,6 +187,16 @@ export function projectRoomLive(input: {
     return costs.get(key) ?? undefined;
   };
 
+  /**
+   * Whether a verb offered between rows adds something new. A placed row is moved by its drag
+   * handle and changed on its own row, so neither its standing, its move nor its other ways show.
+   */
+  const addsAtGap = (verb: LiveVerb) => {
+    if (verb.standing === true) return false;
+    if (verb.reference === undefined) return true;
+    const rank = rowByKey.get(roomActionKey(verb.reference))?.rank;
+    return rank === null || rank === undefined;
+  };
   /** The reward a pick makes, named; a reward with several picks names its payload alone. */
   const offerLabel = (offer: ResolvedRewardOffer) => summarizeRewardOffer(input.catalog, offer);
   /** A verb's picks as the engine settles them at the position, each its whole edit. */
@@ -195,8 +205,11 @@ export function projectRoomLive(input: {
     pickup: boolean,
     /** The gap the menu inserts at; absent for a placed row's own menu. */
     gap: number | undefined,
+    /** Lists only what adds something new, as a menu opened between rows does. */
+    addsOnly = false,
   ): WorkspaceVerbMenuEntry[] =>
     item.verbs.flatMap((verb, index): WorkspaceVerbMenuEntry[] => {
+      if (addsOnly && !addsAtGap(verb)) return [];
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
       const word = actionVerbWord(verb.verb);
       const label =
@@ -461,7 +474,7 @@ export function projectRoomLive(input: {
   };
   const menus = new Map<string, WorkspaceLoadable<WorkspaceVerbMenus | undefined>>();
   const menuAt: WorkspaceRoomLive['menuAt'] = (position) => {
-    if (position.kind !== 'moment') return positionMenu(position);
+    if (position.kind !== 'moment') return positionMenu(position, position.kind === 'gap');
     const cacheKey = `moment:${position.index}:${position.rowKey ?? ''}`;
     const existing = menus.get(cacheKey);
     if (existing !== undefined) return existing;
@@ -497,8 +510,12 @@ export function projectRoomLive(input: {
     position:
       | { readonly kind: 'gap'; readonly index: number }
       | { readonly kind: 'row'; readonly rowKey: string },
+    addsOnly = false,
   ): WorkspaceLoadable<WorkspaceVerbMenus | undefined> => {
-    const cacheKey = position.kind === 'gap' ? `gap:${position.index}` : `row:${position.rowKey}`;
+    const cacheKey =
+      position.kind === 'gap'
+        ? `gap:${position.index}${addsOnly ? ':adds' : ''}`
+        : `row:${position.rowKey}`;
     const existing = menus.get(cacheKey);
     if (existing !== undefined) return existing;
     const loadable = Object.freeze({
@@ -520,6 +537,7 @@ export function projectRoomLive(input: {
             item,
             item.kind === 'pickup' || caged,
             position.kind === 'gap' ? position.index : undefined,
+            addsOnly,
           );
           const joined = items.get(key) ?? [];
           // A cage's verbs lead its reward's.
