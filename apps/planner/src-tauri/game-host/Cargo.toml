@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Game module package, game target, install, plan-slot publication and the project library for the Run Planner desktop host"
 authors = ["maybe-adamant"]
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.94"
 publish = false
 
 [lib]
