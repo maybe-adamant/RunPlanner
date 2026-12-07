@@ -21,14 +21,12 @@ import {
 import { useWorkspaceInteraction } from '@planner/ui/controls/useWorkspaceInteraction';
 import { RewardControlEditor } from '@planner/ui/editor/rewards/RewardControlEditor';
 import { CandidatePicker } from '../CandidatePicker';
-import { DoorRow, DoorRowsHeader, RewardPoolLine } from '../DecisionWorkbench';
+import { DoorChips, DoorRow, DoorRowsHeader, RewardPoolLine } from '../DecisionWorkbench';
 import { DoorRows } from '../DoorRows';
 import { wheelOfferChips } from '../doorSummary';
 import { RowReward } from '../DoorRewardEditor';
 import { RoomRerolls } from '../RoomRerolls';
 import { hintProps } from '@planner/ui/controls/hint';
-import { OnionArtworkIcon } from '@planner/ui/controls/OnionMark';
-import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { LeavePicker } from '../LeavePicker';
 import type { LeaveOption } from '../leaveOptions';
 
@@ -225,7 +223,6 @@ export function WheelPickControl({
   const pickCandidates = useWorkspaceInteraction(pick);
   const offers = wheel.offers.filter((offer) => offer.active);
   const chosen = offers[wheel.pickedOfferIndex - 1];
-  const chosenReward = chosen === undefined ? null : (chosen.rerolledOffer ?? chosen.control.offer);
   // An offer is picked only once its evaluated candidate may be authored.
   const options = wheelOfferChips(wheel, 'final').map((chip, index): LeaveOption => {
     const candidate = pickCandidates.result?.find((option) => option.value === index + 1);
@@ -260,18 +257,7 @@ export function WheelPickControl({
       unreached={!pick.contextReached}
     />
   ) : (
-    <span className="timeline-leave-door">
-      <span>{chosen?.label ?? 'Offer'}</span>
-      {chosenReward === null ? null : (
-        <>
-          <span aria-hidden="true">·</span>
-          <OnionArtworkIcon
-            className="artwork-label-icon"
-            onion={chosen?.onion === true}
-            source={offerIcon(chosenReward)}
-          />
-        </>
-      )}
-    </span>
+    // A lone offer is taken as its chip shows it, as a Leave row's lone door is.
+    <DoorChips chips={wheelOfferChips(wheel, 'final')} label={`${wheel.label} offer`} />
   );
 }

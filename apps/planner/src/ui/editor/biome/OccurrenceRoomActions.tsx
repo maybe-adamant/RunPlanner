@@ -52,6 +52,7 @@ import { boundarySpokenLabel } from './lifecycleBoundaryLabel';
 import { TimelineRow } from './TimelineRow';
 import { PurgingPoolRefreshRow } from './commerce/PurgingPoolRefreshRow';
 import { LiveRow, TimelineGapControl, type LivePartChip } from './LiveActions';
+
 import {
   TimelineMapStageContext,
   TimelineMomentContext,
@@ -96,8 +97,6 @@ import { TravelDealLine } from './commerce/PurchaseRowControls';
 import { SpawnCopyChips, SpawnedLootRow } from './SpawnedLootRow';
 import { FightGoldAmount, GoldAmount, PurchaseCost } from './commerce/GoldAmount';
 import { hintProps } from '@planner/ui/controls/hint';
-import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
-import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { roomActionIcon, type ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
@@ -784,14 +783,9 @@ export function RoomActionsWorkbench({
     // A Talk row that names no one shows the unknown face for its NPC.
     const portrait =
       row.labelParts?.unknown === true ? unknownArtwork : npcPortrait(row.labelParts?.npcKey);
-    // A Talk row's portrait names the NPC, so the row leads with no second icon.
-    // A used object is named by its own chip after the verb, so it leads with no icon.
+    // A row reads verb first: a used object is named by its own chip after the verb.
     const objectChip =
       row.labelParts?.object === true
-        ? roomActionIcon(row.reference, artRoom, row.sourceFamily, row.challengeSwitchKind)
-        : undefined;
-    const icon =
-      portrait === undefined && objectChip === undefined
         ? roomActionIcon(row.reference, artRoom, row.sourceFamily, row.challengeSwitchKind)
         : undefined;
     const mysteryGod = row.labelParts === undefined ? undefined : row.rewardPayload?.mysteryGod;
@@ -835,6 +829,8 @@ export function RoomActionsWorkbench({
       if (removal !== undefined) executeIntent(removal);
     };
     const sourceBadge = pickupSourceBadgeIcon(row.sourceFamily, row.challengeSwitchKind);
+    // A Travel Deal purchase marks its item with Travel Deal in place of a slot.
+    const rewardBadge = row.travelDeal ? traitIcon('RestockBoon') : sourceBadge;
     // The row's name: a reward's icon, an NPC's portrait, or its words.
     const rowName =
       row.labelParts === undefined ? null : row.labelParts.traitKey !== undefined ? (
@@ -875,7 +871,6 @@ export function RoomActionsWorkbench({
                     madeBy: {
                       madeBy: row.madeBy,
                       announce: setAnnouncement,
-                      artRoom,
                       interactions,
                       live: actions.live,
                     },
@@ -884,7 +879,8 @@ export function RoomActionsWorkbench({
               offer={row.labelParts.reward.offer}
               {...(row.labelParts.origin === undefined ? {} : { origin: row.labelParts.origin })}
               {...(row.labelParts.place === undefined ? {} : { place: row.labelParts.place })}
-              {...(sourceBadge === undefined ? {} : { sourceBadge })}
+              {...(row.slot === undefined ? {} : { slot: row.slot })}
+              {...(rewardBadge === undefined ? {} : { sourceBadge: rewardBadge })}
             />
           )}
           {row.travelDeal ? <span className="visually-hidden"> · Travel Deal offer</span> : null}
@@ -936,26 +932,14 @@ export function RoomActionsWorkbench({
                 }
                 label={
                   <>
-                    {icon === undefined ? null : (
-                      <span className="timeline-row-icon">
-                        <ArtworkIcon className="artwork-label-icon" source={icon} />
-                        {row.travelDeal ? (
-                          <ArtworkIcon
-                            className="corner-badge timeline-slot-badge timeline-travel-deal-badge"
-                            source={traitIcon('RestockBoon')}
-                          />
-                        ) : row.slot === undefined ? null : (
-                          <span
-                            aria-hidden="true"
-                            className="corner-badge text-badge timeline-slot-badge"
-                          >
-                            {row.slot}
-                          </span>
-                        )}
-                      </span>
-                    )}
                     {doorPress !== undefined || row.unlockDoorLabel !== undefined ? (
-                      <strong>{row.verb}</strong>
+                      <RoomActionVerb
+                        announce={setAnnouncement}
+                        interactions={interactions}
+                        {...(actions.live === undefined ? {} : { live: actions.live })}
+                        row={row}
+                        verb={row.verb ?? row.label}
+                      />
                     ) : nemesisInteraction !== undefined &&
                       nemesisValue !== null &&
                       nemesisValue !== undefined ? (
@@ -975,18 +959,12 @@ export function RoomActionsWorkbench({
                         owner={row.address}
                       />
                     ) : row.labelParts === undefined ? (
-                      // A reroll's object icon and die already say what it does.
-                      row.featureRoll === undefined ? (
-                        <strong>{row.label}</strong>
-                      ) : (
-                        <span className="visually-hidden">{row.label}</span>
-                      )
+                      <strong>{row.label}</strong>
                     ) : (
                       <>
                         {row.labelParts.verb === undefined ? null : (
                           <RoomActionVerb
                             announce={setAnnouncement}
-                            artRoom={artRoom}
                             interactions={interactions}
                             {...(actions.live === undefined ? {} : { live: actions.live })}
                             row={row}
@@ -1012,7 +990,6 @@ export function RoomActionsWorkbench({
                             />
                             <RoomActionMysteryGod
                               announce={setAnnouncement}
-                              artRoom={artRoom}
                               interactions={interactions}
                               {...(actions.live === undefined ? {} : { live: actions.live })}
                               row={row}
@@ -1027,24 +1004,8 @@ export function RoomActionsWorkbench({
                         )}
                       </>
                     )}
-                    {row.roll === undefined ? null : (
-                      <span
-                        {...hintProps(`Roll ${row.roll}`, undefined, `Roll ${row.roll}`)}
-                        aria-label={`Roll ${row.roll}`}
-                        className="timeline-row-icon timeline-roll-die"
-                        role="img"
-                      >
-                        <img alt="" className="artwork-label-icon" src={rerollDieArtwork} />
-                        <span
-                          aria-hidden="true"
-                          className="corner-badge text-badge timeline-slot-badge"
-                        >
-                          {row.roll}
-                        </span>
-                      </span>
-                    )}
                     {row.featureRoll === undefined ? null : (
-                      // A reroll's restocked slots follow its die on the label's line.
+                      // A reroll's restocked slots follow its object on the label's line.
                       <FeatureRollSlots
                         feature={row.featureRoll.feature}
                         interactions={interactions}
@@ -1054,7 +1015,6 @@ export function RoomActionsWorkbench({
                     )}
                     <RoomActionArtificerOutput
                       announce={setAnnouncement}
-                      artRoom={artRoom}
                       interactions={interactions}
                       {...(actions.live === undefined ? {} : { live: actions.live })}
                       row={row}
@@ -1094,6 +1054,9 @@ export function RoomActionsWorkbench({
                       ) : (
                         <DoorRerollRowReward
                           {...(pressChips === undefined ? {} : { chips: pressChips })}
+                          {...(reference.kind === 'reroll' && reference.target.kind === 'wheelOffer'
+                            ? { offerKey: reference.target.offerKey }
+                            : {})}
                           interactions={interactions}
                           rerolls={
                             pending === undefined

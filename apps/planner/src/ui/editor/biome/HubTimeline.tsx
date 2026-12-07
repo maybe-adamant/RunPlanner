@@ -24,7 +24,6 @@ import { ContextualPicker } from '@planner/ui/controls/ContextualPicker';
 import { IconActionButton } from '@planner/ui/controls/IconActionButton';
 import { semanticOwnerFocused, semanticOwnerOpened } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
-import { FixedValueChip } from '@planner/ui/controls/FixedValueChip';
 import { hintProps } from '@planner/ui/controls/hint';
 import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { useWorkspaceInteractionController } from '@planner/ui/controls/useWorkspaceInteraction';
@@ -40,6 +39,7 @@ import {
   type FindingMarkProps,
 } from '@planner/ui/feedback/useFindingTarget';
 import { FountainRarityEffectRow } from './FountainRarityEffectRow';
+import { ArtworkChip } from '../rewards/TimelineChip';
 import {
   boardDoorOnion,
   doorModifierName,
@@ -431,13 +431,8 @@ function FountainRow({
       tabIndex={-1}
     >
       {handle}
-      <span className="room-reroll-verb">
-        <ArtworkIcon
-          className="artwork-label-icon"
-          source={hubFountainIcon(node.fountain.address.biomeKey)}
-        />
-      </span>
-      <FixedValueChip label="Fountain" />
+      <strong className="room-reroll-verb">Use</strong>
+      <ArtworkChip icon={hubFountainIcon(node.fountain.address.biomeKey)} label="Fountain" />
       {rarity === undefined ? null : (
         <FountainRarityEffectRow control={rarity} interactions={interactions} />
       )}

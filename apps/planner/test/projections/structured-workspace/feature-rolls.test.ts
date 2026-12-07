@@ -91,7 +91,11 @@ describe('Stygian Well rerolls', () => {
     const row = node.room.roomActions!.rows.find(
       (candidate) => candidate.reference.kind === 'rerollStygianWell',
     )!;
-    expect(row).toMatchObject({ label: 'Reroll Well', roll: 2 });
+    expect(row).not.toHaveProperty('roll');
+    expect(row).toMatchObject({
+      label: 'Reroll Well',
+      labelParts: { verb: 'Reroll', name: 'Well', object: true },
+    });
     expect(row.featureRoll?.slots.map((slot) => [slot.slotKey, slot.value])).toEqual([
       ['healing', null],
     ]);
@@ -113,7 +117,8 @@ describe('Stygian Well rerolls', () => {
         candidate.reference.generationKey === 'r1:healing',
     );
     expect(purchased?.label).toMatch(/^Buy .+$/);
-    expect(purchased?.roll).toBe(2);
+    // The rerolled list it was bought from is told by the Timeline's order alone.
+    expect(purchased).not.toHaveProperty('roll');
     expect(purchased?.purchaseRemoval?.command).toEqual({
       kind: 'SetStygianWellPurchase',
       occurrence: room,

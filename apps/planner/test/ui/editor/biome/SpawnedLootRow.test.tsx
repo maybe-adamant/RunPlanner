@@ -37,6 +37,7 @@ import {
 } from '@run-planner/test-fixtures/underworld';
 import { offerIcon, rewardIcon } from '@planner/ui/artwork/rewardIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
+import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { renderOccurrenceWorkbench, workspaceBiome } from '@planner-test/support/biome-workbench';
 import { takeLive } from '@planner-test/support/live-row';
 import { occurrenceById, openRoomTab } from '@planner-test/support/occurrence-workbench';
@@ -382,25 +383,22 @@ describe('Hermes Shrine rows', () => {
     );
   });
 
-  it('leads a purchase with the Shrine carrying its slot or Travel Deal mark, then the item', () => {
+  it('reads a purchase verb first, then the item carrying its slot or Travel Deal mark', () => {
     const rows = renderPostboss();
     const rush = rows.find((row) => row.slot !== undefined && !row.stale)!;
     const rushLabel = actionRow(rush.key).querySelector('[data-timeline-cell="label"]')!;
-    const store = rushLabel.querySelector('.timeline-row-icon')!;
-    expect(store.querySelector('.timeline-slot-badge')?.textContent).toBe(String(rush.slot));
+    expect(rushLabel.querySelector('.timeline-row-icon')).toBeNull();
+    const verb = within(rushLabel as HTMLElement).getByText(rush.verb!);
     const item = rushLabel.querySelector('.row-reward-icon')!;
-    expect(store.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(item.querySelector('.timeline-slot-badge, .timeline-source-badge')).toBeNull();
+    expect(verb.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(item.querySelector('.timeline-chip-badge')?.textContent).toBe(String(rush.slot));
 
     const refill = rows.find((row) => row.travelDeal === true && !row.stale)!;
     const refillLabel = actionRow(refill.key).querySelector('[data-timeline-cell="label"]')!;
-    const refillStore = refillLabel.querySelector('.timeline-row-icon')!;
-    expect(refillStore.querySelector('.timeline-travel-deal-badge')).not.toBeNull();
-    expect(refillStore.querySelector('span.timeline-slot-badge')).toBeNull();
+    expect(refillLabel.querySelector('.timeline-row-icon')).toBeNull();
     const refillItem = refillLabel.querySelector('.row-reward-icon')!;
-    expect(
-      refillItem.querySelector('.timeline-travel-deal-badge, .timeline-source-badge'),
-    ).toBeNull();
+    expect(sourceBadge(refillItem)).toBe(traitIcon('RestockBoon'));
+    expect(refillItem.querySelector('.timeline-chip-badge')).toBeNull();
   });
 });
 

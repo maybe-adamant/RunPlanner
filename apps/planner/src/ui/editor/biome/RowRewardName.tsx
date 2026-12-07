@@ -39,6 +39,7 @@ export function RowRewardName({
   offer,
   origin,
   place,
+  slot,
   sourceBadge,
 }: {
   readonly boosted?: boolean;
@@ -53,6 +54,8 @@ export function RowRewardName({
   readonly origin?: string;
   /** The Fields slot the reward sits in: its mark on the icon's corner, its name in the hint. */
   readonly place?: { readonly badge: string; readonly label: string };
+  /** The inventory slot a bought item sits in, marked on its corner; its row says it in words. */
+  readonly slot?: number;
   /** What created a derived pickup, as a badge on the icon's bottom corner. */
   readonly sourceBadge?: string;
 }) {
@@ -65,7 +68,8 @@ export function RowRewardName({
         ? `${god} · Spurned`
         : god;
   const named = place === undefined ? spoken : `${spoken} · ${place.label}`;
-  const hint = origin === undefined ? named : `${named} · ${origin}`;
+  const placed = slot === undefined ? named : `${named} · Slot ${slot}`;
+  const hint = origin === undefined ? placed : `${placed} · ${origin}`;
   const badges = (
     <>
       <ArtworkIcon
@@ -80,9 +84,9 @@ export function RowRewardName({
           src={sourceBadge}
         />
       )}
-      {place === undefined ? null : (
+      {place === undefined && slot === undefined ? null : (
         <span aria-hidden="true" className="corner-badge text-badge timeline-chip-badge">
-          {place.badge}
+          {place?.badge ?? slot}
         </span>
       )}
       {devotionRole === undefined ? null : <DevotionHeart role={devotionRole} />}

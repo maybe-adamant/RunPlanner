@@ -119,6 +119,9 @@ describe('room moment rail', () => {
     await user.click(unlockRow);
     const unlockTick = strip().querySelector<HTMLElement>('[data-selected]')!;
     expect(within(unlockTick).queryByRole('group')).toBeNull();
+    // The unlock's tick shows the door it unlocks, by its number, under the lock.
+    expect(unlockTick.querySelector('.door-chip-face .door-chip-number')?.textContent).toBe('2');
+    expect(unlockTick.querySelector('.moment-rail-face .icon-toggle-lock')).not.toBeNull();
 
     const map = screen
       .getAllByRole('region')

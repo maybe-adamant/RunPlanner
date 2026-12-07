@@ -4,7 +4,6 @@ import type {
 } from '@planner/projections/structured-workspace';
 import type { ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
 import { npcPortrait } from '@planner/ui/artwork/npcs/npcArtwork';
-import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, type RewardLook } from '@planner/ui/artwork/rewardIcon';
 import {
   challengeSwitchIcon,
@@ -29,20 +28,27 @@ export function faceIcon(
   artRoom: ArtRoom,
   look: RewardLook = 'symbol',
 ): ArtworkSource | undefined {
-  if (face.reward !== undefined)
-    return face.reward.itemKey === undefined
-      ? offerIcon(face.reward.offer, look)
-      : wellItemIcon(face.reward.itemKey);
-  const portrait = npcPortrait(face.npcKey);
-  if (portrait !== undefined) return portrait;
-  if (face.traitKey !== undefined) return traitIcon(face.traitKey);
-  // A door, cage or wheel offer reroll uses the reroll die.
-  if (face.reference?.kind === 'reroll') return rerollDieArtwork;
+  const result = verbResultIcon(face, look);
+  if (result !== undefined) return result;
   if (face.reference === undefined) return undefined;
   // A made pickup whose reward is not known yet is unknown, never its source's picture.
   return (
     roomActionIcon(face.reference, artRoom, face.sourceFamily, face.challengeSwitchKind) ??
     (face.sourceFamily === undefined ? undefined : unknownArtwork)
+  );
+}
+
+/**
+ * What a verb takes, buys, sells or talks to, shown after its word: its reward, its trait or the
+ * NPC's portrait. A verb on an object alone shows nothing more, the object naming its list.
+ */
+export function verbResultIcon(face: Face, look: RewardLook = 'symbol'): ArtworkSource | undefined {
+  if (face.reward !== undefined)
+    return face.reward.itemKey === undefined
+      ? offerIcon(face.reward.offer, look)
+      : wellItemIcon(face.reward.itemKey);
+  return (
+    npcPortrait(face.npcKey) ?? (face.traitKey === undefined ? undefined : traitIcon(face.traitKey))
   );
 }
 
@@ -77,7 +83,8 @@ export function liveThingIcon(
         ? undefined
         : challengeSwitchIcon(item.challengeSwitchKind);
     case 'doorRerolls':
-      return rerollDieArtwork;
+      // Each door its presses act on stands for it.
+      return undefined;
     case 'fieldsCage':
       return roomObjectIcon('doorLock');
     case 'rewardWheel':

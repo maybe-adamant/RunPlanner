@@ -660,7 +660,6 @@ function roomActionsForOccurrence(
         ...(sourceFamily === undefined ? {} : { sourceFamily }),
         ...(challengeSwitchKind === undefined ? {} : { challengeSwitchKind }),
         ...(labelParts.slot === undefined ? {} : { slot: labelParts.slot }),
-        ...(labelParts.roll === undefined ? {} : { roll: labelParts.roll }),
         ...(labelParts.travelDeal === undefined
           ? {}
           : {

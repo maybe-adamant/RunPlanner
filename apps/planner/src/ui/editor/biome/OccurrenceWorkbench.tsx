@@ -39,14 +39,16 @@ import { SideDoorSpawns } from './locals/SideDoorSpawns';
 import { sideDoorMapDoors, sideDoorVisitMapDoors } from './locals/sideDoorMapDoors';
 import { TimelineLegend } from './TimelineLegend';
 import type { TimelineDoors, TimelineDoorsContent } from './TimelineDoors';
-import { doorChipsAt, wheelOfferChips, wheelOfferSteps } from './doorSummary';
+import { doorChipsAt, wheelOfferChips, wheelOfferSide, wheelOfferSteps } from './doorSummary';
 import { createRouteAddress } from '@run-planner/engine/authored-project';
 import { roomMapCalibrations } from '@planner/ui/room-maps/roomMapCalibration';
 import { RoomMapColumn, type RoomMapMarkPart, type RoomMapStage } from './room-map/RoomMapColumn';
 import { RewardWheelWorkbench } from './locals/RewardWheelWorkbench';
 import { RoomMapHighlightScope } from './room-map/RoomMapHighlightScope';
 import { roomMapPlacements } from './room-map/roomMapPlacements';
-import { RoomMomentRail } from './room-map/RoomMomentRail';
+import { RoomMomentRail, type MomentPartFace } from './room-map/RoomMomentRail';
+import { DoorChipFace } from './DecisionWorkbench';
+import { WheelOfferFace } from './DoorKindIcon';
 import { useRoomMapHotspots } from './room-map/useRoomMapHotspots';
 import { RoomMapDoorEditor } from './room-map/RoomMapDoorEditor';
 import { fightChoicesHotspot } from './room-map/fightChoices';
@@ -476,9 +478,30 @@ export function OccurrenceWorkbench({
       staged: staged === true,
     };
   };
+  // A door's or wheel offer's moment shows the compact chip the live row acts on it by.
+  const momentPartFace: MomentPartFace = (reference) => {
+    const exitKey =
+      reference.kind === 'unlockExit'
+        ? reference.exitKey
+        : reference.kind === 'reroll' && reference.target.kind !== 'wheelOffer'
+          ? reference.target.exitKey
+          : undefined;
+    if (exitKey !== undefined) {
+      const chip = timelineDoors?.summary?.chips.find((candidate) => candidate.key === exitKey);
+      // The rail marks an unlock's lock itself.
+      return chip === undefined ? undefined : (
+        <DoorChipFace chip={{ ...chip, locked: false }} form="compact" />
+      );
+    }
+    if (reference.kind !== 'reroll' || reference.target.kind !== 'wheelOffer') return undefined;
+    const pressed = reference.target;
+    const offers = shipPhases
+      .find((phase) => phase.wheel?.key === pressed.wheelKey)
+      ?.wheel?.offers.filter((offer) => offer.active);
+    return <WheelOfferFace side={wheelOfferSide(offers?.length ?? 0, pressed.offerKey)} />;
+  };
   const mapHotspots = useRoomMapHotspots({
     actions: roomActions,
-    artRoom: { biomeKey: room.address.biomeKey, gameName: room.gameName },
     interactions,
     live: liveMap === undefined ? undefined : roomActions?.live,
     moment: selectedMoment,
@@ -642,6 +665,7 @@ export function OccurrenceWorkbench({
                         interactions={interactions}
                         moments={moments}
                         onSelect={selectMoment}
+                        partFace={momentPartFace}
                         room={room}
                         selected={mapStageShown ? mapStage.moment : undefined}
                       />

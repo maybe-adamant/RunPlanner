@@ -141,7 +141,11 @@ export async function pickFirstOfferRow(user: UserEvent, dialog: HTMLElement): P
 /** The open verb picker's options by name, the selected one marked with a check. */
 export function pickerOptions(): string[] {
   return screen.getAllByRole('option').map((option) => {
-    const name = option.querySelector('.contextual-picker-item-label')?.textContent ?? '';
+    // An option shown as its verb and a picture is named in full.
+    const name =
+      option.getAttribute('aria-label') ??
+      option.querySelector('.contextual-picker-item-label')?.textContent ??
+      '';
     return option.getAttribute('data-selected-value') === 'true' ? `✓${name}` : name;
   });
 }

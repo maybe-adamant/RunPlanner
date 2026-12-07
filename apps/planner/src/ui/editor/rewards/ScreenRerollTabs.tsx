@@ -6,7 +6,6 @@ import type {
 import { hintProps } from '@planner/ui/controls/hint';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 import { screenTabLabel } from '@planner/projections/rewards/screenRerollTabs';
-import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { useGrowOnlyHeight } from './useGrowOnlyHeight';
 import { RerollSpend } from './RerollSpend';
 import { rerollSpendDescription } from './rerollSpendDescription';
@@ -149,7 +148,6 @@ export function ScreenRerollTabs({
             type="button"
           >
             <span aria-hidden="true">Undo</span>
-            <img alt="" src={rerollDieArtwork} />
           </button>
         </div>
       </div>

@@ -6,7 +6,6 @@ import {
   type WorkspaceRoomActions,
   type WorkspaceRoomLive,
 } from '@planner/projections/structured-workspace';
-import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { hintProps } from '@planner/ui/controls/hint';
@@ -32,7 +31,6 @@ export type MapMarkPart =
  */
 export function useRoomMapHotspots({
   actions,
-  artRoom,
   interactions,
   live,
   moment,
@@ -40,7 +38,6 @@ export function useRoomMapHotspots({
 }: {
   /** The room's rows, which a placed thing's mark removes and a restock reads. */
   readonly actions: WorkspaceRoomActions | undefined;
-  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live: WorkspaceRoomLive | undefined;
   /** The selected moment; none is the room as it stands now. */
@@ -163,7 +160,6 @@ export function useRoomMapHotspots({
         {...(verbs.acts === undefined ? {} : { acts: verbs.acts })}
         {...(footer === undefined ? {} : { footer })}
         announce={setAnnouncement}
-        artRoom={artRoom}
         interactions={interactions}
         sentence
         itemKey={verbs.item}
@@ -197,7 +193,6 @@ export function useRoomMapHotspots({
               {...(unlockedFooter === undefined ? {} : { footer: unlockedFooter })}
               announce={setAnnouncement}
               applied={(label) => `${unlocked.label}: ${label}.`}
-              artRoom={artRoom}
               current={unlocked.shownLabel ?? unlocked.label}
               interactions={interactions}
               sentence
@@ -252,7 +247,6 @@ export function useRoomMapHotspots({
         return [
           <VerbPicker
             announce={setAnnouncement}
-            artRoom={artRoom}
             entry={verb.key}
             interactions={interactions}
             sentence

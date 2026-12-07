@@ -138,11 +138,7 @@ export function RoomRerolls({
       →
     </span>
   );
-  const verb = (
-    <span aria-label="Reroll" className="room-reroll-verb" role="img">
-      <img alt="" src={rerollDieArtwork} />
-    </span>
-  );
+  const verb = <strong className="room-reroll-verb">Reroll</strong>;
   const pressRow = (row: WorkspaceRoomRerolls['rows'][number], index: number, move: ReactNode) => (
     <li className="room-reroll-row" data-reorder-anchor={row.key} key={row.key}>
       {move}
@@ -193,10 +189,9 @@ export function RoomRerolls({
         if (next?.() === true) event.preventDefault();
       }}
       onSelect={press}
-      placeholder="+"
+      placeholder="+ Reroll"
       searchable={false}
-      triggerIcon={rerollDieArtwork}
-      triggerLabel="+"
+      triggerLabel="+ Reroll"
       triggerSize="content"
     />
   );
@@ -264,11 +259,14 @@ export function RerollResultPicker({
 export function DoorRerollRowReward({
   chips,
   interactions,
+  offerKey,
   rerolls,
   rowKey,
 }: {
   /** The room's door chips as first drawn; the row shows them as this press leaves them. */
   readonly chips?: readonly DoorChip[];
+  /** A wheel offer's press: the pressed offer, by its key among `chips`. */
+  readonly offerKey?: string;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly rerolls: WorkspaceRoomRerolls;
   readonly rowKey: string;
@@ -280,8 +278,9 @@ export function DoorRerollRowReward({
   const chipsAfter =
     chips === undefined || after === undefined ? undefined : doorChipsAt(chips, after);
   // The pressed door as it stood before the press.
+  const pressedKey = doors?.exitKey ?? offerKey;
   const pressed =
-    doors?.exitKey === undefined ? undefined : chips?.find((chip) => chip.key === doors.exitKey);
+    pressedKey === undefined ? undefined : chips?.find((chip) => chip.key === pressedKey);
   const label = doors?.doorLabel ?? row.targetLabel;
   return (
     <>

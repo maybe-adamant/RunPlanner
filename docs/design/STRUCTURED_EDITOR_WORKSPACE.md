@@ -615,7 +615,7 @@ whose chosen part (a target, a blessing) is the control that edits it.
 Select wheel is an action row; leaving the room is the last row. A moment rail under the room map marks the same moments in the
 same order, scrolling sideways when they outgrow it: each room event by its marker,
 narrow where it decides nothing, each action by the face of the thing it takes or
-uses (Unlock and Use marked on it), phases and cages as bands, and a caption naming
+uses, a door or wheel offer by its compact chip (Unlock and Use marked on it), phases and cages as bands, and a caption naming
 the moment the map shows; the map's key stands above it, so the map keeps its place
 across the room's tabs. The moment rail and the Timeline share one selected moment:
 choosing it in either selects, shows and scrolls to it in the other. It is session state, never history or the saved
@@ -667,7 +667,16 @@ the Ship wheel and its offers), a Fields cage's own mark, the entry and Melinoë
 are never ringed; the key names the ring while one is drawn, and the Overview
 rings nothing. The application looks moments up by the Timeline's own entries and holds no chronology of its own.
 
-A label is the action's verb followed by what it takes. The engine owns the
+A label is the action's verb followed by what it takes, and nothing stands
+before the verb: every row's verb is the same verb control, and the object,
+door, offer or item it acts on follows it as a chip (a door or wheel offer as
+its compact chip, an offer by its wheel with its side on a two-offer wheel; a
+bought item carrying its slot), then any result. Which Well or Pool roll an item
+came from is told by the Timeline's order alone. The reroll die appears only in
+a press's spend (the die, the rerolls held and the cost), never as a verb. In
+the verb picker a verb on a named item (a Well, Pool, Shrine or World Shop
+item) reads as its verb and the item's picture, the item's name its hint and
+part of its accessible name. The engine owns the
 verb vocabulary and publishes each row's verb and subject as its action phrase
 ([Engine Consumers](ENGINE_CONSUMERS.md#alternatives-and-hypotheticals)), the
 same one the in-game [room guide](EXECUTION_PROTOCOL.md#room-guide) words; the
@@ -857,7 +866,7 @@ Door and Fields cage rerolls are Timeline rows, where their reorder handle is
 the only way to change their position among other post-unlock actions. The
 room's **Doors** entry in the Add area's Objects asks for the door (or its
 cage) and then its new reward, appending one press after the room's actions;
-each option names its door, marked with the reroll die, then the rerolls left
+each option names its door, then the rerolls left
 before the press and what it spends, as the engine publishes them;
 it is disabled with its reason when no reroll is left, and absent without a
 card that enables rerolls unless the plan already holds presses. A press row
@@ -1329,11 +1338,11 @@ Hub Timeline's visits column lists the Hub's stays as segments: Entry, then
 Visit 1 to 6, each the stay after that visit. A visit segment picks its room
 from the doors open in the stay before it, shows the visited door's reward
 (first draw → final when rerolled) with any kept-reward repair, and opens the
-picked room's Timeline. Each segment's die appends a board-door reroll to its
-stay. A stay's presses and its fountain use are one ordered list in the reroll
-row style, each led by its reorder handle: a press reads its die, the pressed
-door, then its new reward's picker and its removal; the fountain row reads
-Fountain and, where a Phial reaches it, the Phial target. Every row moves
+picked room's Timeline. Each segment's Reroll adder appends a board-door reroll
+to its stay. A stay's presses and its fountain use are one ordered list in the
+reroll row style, each led by its reorder handle: a press reads Reroll, the
+pressed door, then its new reward's picker and its removal; the fountain row
+reads Use, the fountain and, where a Phial reaches it, the Phial target. Every row moves
 within its stay by its handle, and the fountain can also move to the end of any
 other stay; before its use the fountain is a Use row under the segments.
 **Reset visits** dispatches one command that removes every visit and the

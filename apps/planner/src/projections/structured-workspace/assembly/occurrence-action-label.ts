@@ -15,7 +15,7 @@ import {
 import type { ResolvedRewardOffer } from '@run-planner/engine/reward-kernel';
 import { roomActionVerb, type ActionPhrase } from '@run-planner/engine/simulation';
 import { summarizeRewardOffer } from '@planner/projections/rewards/rewardOfferSummary';
-import { featureRollCatalog, featureRollNumber } from './feature-roll-assembly';
+import { featureRollCatalog } from './feature-roll-assembly';
 import { workspaceAcquisitionRoleLabel } from './occurrence-reward-assembly';
 import type { WorkspaceEncounterPhase, WorkspaceRoomLocal } from '../contracts/locals';
 import type { WorkspaceRewardControl } from '../contracts/rewards';
@@ -91,7 +91,6 @@ function wellPurchaseLabel(
   readonly name: string;
   readonly suffix?: string;
   readonly slot?: number;
-  readonly roll?: number;
   readonly rewardType?: string;
   readonly itemKey?: string;
 } {
@@ -100,7 +99,8 @@ function wellPurchaseLabel(
     generationKey,
   );
   const slotKey = stocked?.slotKey;
-  const rollNumber = stocked?.rollNumber === 1 ? undefined : stocked?.rollNumber;
+  // A rerolled list's item is told by the Timeline's order, never by its roll's number.
+  const rerolled = stocked?.rollNumber !== undefined && stocked.rollNumber !== 1;
   const profile = catalog.rewards.shops.byKey.RoomShop;
   const slotIndex = profile?.slots.values.findIndex((slot) => slot.key === slotKey) ?? -1;
   const subject = slotKey === undefined ? 'Travel Deal Offer' : 'Well Offer';
@@ -122,8 +122,7 @@ function wellPurchaseLabel(
   const reward =
     itemOption === undefined ? {} : { rewardType: itemOption.rewardType, itemKey: itemOption.key };
   const slot = slotIndex < 0 ? {} : { slot: slotIndex + 1 };
-  if (rollNumber !== undefined)
-    return { name: itemLabel ?? subject, roll: rollNumber, ...slot, ...reward };
+  if (rerolled) return { name: itemLabel ?? subject, ...slot, ...reward };
   return slotKey === undefined
     ? {
         name: itemLabel ?? subject,
@@ -163,8 +162,6 @@ export interface OccurrenceActionLabelParts {
   readonly object?: true;
   /** The inventory slot the action buys from, shown as a badge rather than in the label. */
   readonly slot?: number;
-  /** The Well or Pool roll the action belongs to, shown as the reroll die's badge. */
-  readonly roll?: number;
   /** A Travel Deal refill purchase, marked on its icon; `shownLabel` omits the offer name. */
   readonly travelDeal?: true;
   readonly shownLabel?: string;
@@ -191,13 +188,6 @@ function labelParts(
     ...(origin === undefined ? {} : { origin }),
     ...(travelDeal ? { travelDeal: true as const, shownLabel: head } : {}),
   });
-}
-
-function withRoll(
-  parts: OccurrenceActionLabelParts,
-  roll: number | undefined,
-): OccurrenceActionLabelParts {
-  return roll === undefined ? parts : Object.freeze({ ...parts, roll });
 }
 
 function talkTo(catalog: Catalog, verb: string, npcKey: string): OccurrenceActionLabelParts {
@@ -423,9 +413,14 @@ export function occurrenceActionLabelParts(
         roomLocal.kind === 'ship'
           ? roomLocal.wheels.find((candidate) => candidate.key === reference.wheelKey)
           : undefined;
-      return plain(
-        `${verb} ${wheel?.label.replace(/ reward$/, ' wheel') ?? `${reference.wheelKey} wheel`}`,
-      );
+      // The chosen wheel is named by its chip after the verb.
+      return Object.freeze({
+        ...labelParts(
+          verb,
+          wheel?.label.replace(/ reward$/, ' wheel') ?? `${reference.wheelKey} wheel`,
+        ),
+        object: true as const,
+      });
     }
     case 'interactWheelReward': {
       const wheel =
@@ -462,7 +457,7 @@ export function occurrenceActionLabelParts(
     }
     case 'purchaseStygianWellOffer': {
       const well = wellPurchaseLabel(catalog, occurrence, reference.generationKey);
-      const parts = withRoll(labelParts(verb, well.name, well.suffix, well.slot), well.roll);
+      const parts = labelParts(verb, well.name, well.suffix, well.slot);
       return well.rewardType === undefined
         ? parts
         : withReward(parts, Object.freeze({ rewardType: well.rewardType }), false, well.itemKey);
@@ -501,14 +496,10 @@ export function occurrenceActionLabelParts(
     case 'rerollStygianWell':
     case 'rerollPurgingPool': {
       const feature = reference.kind === 'rerollStygianWell' ? 'stygianWell' : 'purgingPool';
-      const rollNumber = featureRollNumber(
-        occurrence.roomActions?.order ?? [],
-        feature,
-        reference.rerollId,
-      );
       const object =
         said?.kind === 'object' && said.object !== 'challengeSwitch' ? said.object : feature;
-      return withRoll(plain(`${verb} ${objectName(object)}`), rollNumber);
+      // The rerolled object is named by its chip after the verb.
+      return Object.freeze({ ...labelParts(verb, objectName(object)), object: true as const });
     }
     case 'sellPurgingPoolTrait': {
       // A rerolled list's trait is the one pinned on its reroll.
@@ -528,15 +519,7 @@ export function occurrenceActionLabelParts(
           ? plain(`${verb} ${fallback}`)
           : Object.freeze({ ...labelParts(verb, traitLabel), traitKey });
       if (reference.rollKey === undefined) return sold(`${reference.slotKey} Pool trait`);
-      const rollNumber = featureRollNumber(
-        occurrence.roomActions?.order ?? [],
-        'purgingPool',
-        reference.rollKey,
-      );
-      return withRoll(
-        sold(featureRollCatalog(catalog, 'purgingPool').slotLabel(reference.slotKey)),
-        rollNumber,
-      );
+      return sold(featureRollCatalog(catalog, 'purgingPool').slotLabel(reference.slotKey));
     }
     case 'interactEncounter':
       // Until its encounter is known the row names the phase's.

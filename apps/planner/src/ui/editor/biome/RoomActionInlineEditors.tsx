@@ -13,7 +13,6 @@ import {
 import { useFindingMark, useFindingTarget } from '@planner/ui/feedback/useFindingTarget';
 import { hintProps } from '@planner/ui/controls/hint';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
-import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
 import { VerbPicker } from './VerbPicker';
@@ -37,14 +36,12 @@ function shownConversion(conversions: readonly Conversion[]): Conversion | undef
  */
 export function RoomActionVerb({
   announce,
-  artRoom,
   interactions,
   live,
   row,
   verb,
 }: {
   readonly announce: (message: string) => void;
-  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   /** The room's live product, absent where the walk does not reach it. */
   readonly live?: WorkspaceRoomLive;
@@ -82,7 +79,6 @@ export function RoomActionVerb({
     <VerbPicker
       announce={announce}
       applied={(label) => `${name}: ${label}.`}
-      artRoom={artRoom}
       current={shownLabel}
       refused={refused}
       interactions={interactions}
@@ -110,13 +106,11 @@ export function RoomActionVerb({
  */
 export function RoomActionMysteryGod({
   announce,
-  artRoom,
   interactions,
   live,
   row,
 }: {
   readonly announce: (message: string) => void;
-  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live?: WorkspaceRoomLive;
   readonly row: WorkspaceRoomActionRow;
@@ -157,7 +151,6 @@ export function RoomActionMysteryGod({
           <VerbPicker
             announce={announce}
             applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
-            artRoom={artRoom}
             interactions={interactions}
             label={row.labelParts?.name ?? row.label}
             menu={live.menuAt({ kind: 'row', rowKey: row.key })}
@@ -179,13 +172,11 @@ export function RoomActionMysteryGod({
  */
 export function RoomActionArtificerOutput({
   announce,
-  artRoom,
   interactions,
   live,
   row,
 }: {
   readonly announce: (message: string) => void;
-  readonly artRoom: ArtRoom;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly live?: WorkspaceRoomLive;
   readonly row: WorkspaceRoomActionRow;
@@ -226,7 +217,6 @@ export function RoomActionArtificerOutput({
           <VerbPicker
             announce={announce}
             applied={(label) => `${row.labelParts?.name ?? row.label}: ${label}.`}
-            artRoom={artRoom}
             interactions={interactions}
             label={row.labelParts?.name ?? row.label}
             menu={live.menuAt({ kind: 'row', rowKey: row.key })}

@@ -171,7 +171,20 @@ describe('room map ship wheel', () => {
     await user.click(timelineRows().find((row) => row.getAttribute('data-map-stage') === 'open')!);
     const firstDraw = face();
     const pressRow = timelineRows().find((row) => row.hasAttribute('data-door-press'))!;
-    const pressedFace = within(pressRow)
+    // The press reads its verb, then the offer's own chip: the wheel, with no side on a lone offer.
+    const offerChip = within(pressRow).getAllByRole('listitem')[0]!;
+    expect(offerChip.getAttribute('aria-label')).toBe('Offer');
+    expect(offerChip.querySelector('[data-door-kind="wheel"]')).not.toBeNull();
+    expect(offerChip.querySelector('.door-chip-number')).toBeNull();
+    expect(offerChip.querySelector('.door-chip-content')).toBeNull();
+    expect(within(pressRow).getByRole('button', { name: /: Reroll$/ }).textContent).toBe('Reroll');
+    // The offers as the press leaves them follow the row.
+    const after = () => pressRow.querySelector<HTMLElement>('.room-reroll-row-doors')!;
+    // Each is the offer's expanded chip, as a door's is: the wheel, then its reward.
+    const [afterChip] = within(after()).getAllByRole('listitem');
+    expect(afterChip!.querySelector('[data-door-kind="wheel"]')).not.toBeNull();
+    expect(afterChip!.querySelector('.door-chip-content img')).not.toBeNull();
+    const pressedFace = within(after())
       .getAllByRole('listitem')
       .find((chip) => chip.getAttribute('aria-label')?.startsWith('Offer'))!
       .querySelector('.door-chip-content')!.innerHTML;
@@ -182,7 +195,7 @@ describe('room map ship wheel', () => {
     // Pointing at the wheel offer marks the press row's chip that names it.
     await user.hover(wheelOffers()[0]!);
     expect(
-      within(pressRow)
+      within(after())
         .getAllByRole('listitem')
         .find((chip) => chip.getAttribute('aria-label')?.startsWith('Offer'))!
         .hasAttribute('data-map-pointed'),

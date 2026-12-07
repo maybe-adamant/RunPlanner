@@ -634,13 +634,18 @@ describe('BiomeWorkspace', () => {
       return decision?.kind === 'hub' ? decision.actions.slice(0, 3).map((a) => a.kind) : [];
     };
     await waitFor(() => expect(actions()).toEqual(['reroll', 'useFountain', 'reroll']));
-    // The fountain row now stands between the two presses in the same list.
-    const rows = [
+    // The fountain row now stands between the two presses in the same list, each read verb first.
+    const listed = [
       ...within(details)
         .getByRole('region', { name: 'Entry rerolls' })
-        .querySelectorAll('.room-rerolls-list > li'),
-    ].map((row) => (row.classList.contains('hub-timeline-fountain') ? 'Fountain' : 'Reroll'));
-    expect(rows).toEqual(['Reroll', 'Fountain', 'Reroll']);
+        .querySelectorAll<HTMLElement>('.room-rerolls-list > li'),
+    ];
+    expect(listed.map((row) => row.querySelector('.room-reroll-verb')?.textContent)).toEqual([
+      'Reroll',
+      'Use',
+      'Reroll',
+    ]);
+    expect(within(listed[1]!).getByRole('img', { name: 'Fountain' })).toBeTruthy();
     // Keyboard focus stays on the moved row's reorder handle.
     await waitFor(() =>
       expect(document.activeElement).toBe(

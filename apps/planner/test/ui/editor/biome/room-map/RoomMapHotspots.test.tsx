@@ -121,11 +121,12 @@ describe('room map hotspots', () => {
     await view.user.click(hotspot('Max Health'));
     // The shop item lists only its own purchase, as the Timeline's World Shop does for it.
     const picker = screen.getByRole('dialog', { name: 'Max Health' });
-    expect(
-      within(picker)
-        .getAllByRole('option')
-        .map((option) => option.querySelector('.contextual-picker-item-label')?.textContent),
-    ).toEqual(['Buy Max Health']);
+    // It reads as its verb and the item's picture, named in full.
+    const [buy, ...others] = within(picker).getAllByRole('option');
+    expect(others).toEqual([]);
+    expect(buy!.getAttribute('aria-label')).toBe('Buy Max Health');
+    expect(buy!.querySelector('.contextual-picker-item-label')?.textContent).toBe('Buy');
+    expect(buy!.getAttribute('data-hint')).toBe('Max Health');
     await view.user.click(within(picker).getByRole('option', { name: 'Buy Max Health' }));
     // The purchase is the whole edit: the restock is its own decision. It selects its row.
     await waitFor(() => expect(caption()).toBe('After: Buy Max Health'));
@@ -176,7 +177,7 @@ describe('room map hotspots', () => {
     expect(
       within(picker)
         .getAllByRole('option')
-        .map((option) => option.querySelector('.contextual-picker-item-label')?.textContent),
+        .map((option) => option.getAttribute('aria-label')),
     ).toEqual(['Buy Apollo']);
   });
 

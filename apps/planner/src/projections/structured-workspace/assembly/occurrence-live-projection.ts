@@ -416,12 +416,15 @@ export function projectRoomLive(input: {
       if (addsOnly && !addsAtGap(verb)) return [];
       const subject = verb.reference === undefined ? undefined : named(verb.reference);
       const word = actionVerbWord(verb.verb);
-      const label =
+      const thing =
         pickup || subject === undefined || verb.verb === 'reroll'
-          ? word
+          ? undefined
           : subject.name.startsWith(`${word} `)
-            ? subject.name
-            : `${word} ${subject.name}`;
+            ? subject.name.slice(word.length + 1)
+            : subject.name;
+      const label = thing === undefined ? word : `${word} ${thing}`;
+      // A verb on a named thing says its word, then the thing.
+      const says = thing === undefined ? {} : { says: Object.freeze({ word, subject: thing }) };
       const key = `${verb.verb}:${verb.reference === undefined ? index : roomActionKey(verb.reference)}`;
       const face = subject?.face ?? {};
       const rowKey = verb.reference === undefined ? undefined : roomActionKey(verb.reference);
@@ -429,7 +432,12 @@ export function projectRoomLive(input: {
       const entry = (
         fields: Omit<WorkspaceVerbMenuEntry, keyof WorkspaceLiveFace>,
       ): WorkspaceVerbMenuEntry =>
-        Object.freeze({ ...face, ...(rowKey === undefined ? {} : { acts: rowKey }), ...fields });
+        Object.freeze({
+          ...face,
+          ...says,
+          ...(rowKey === undefined ? {} : { acts: rowKey }),
+          ...fields,
+        });
       const commit = (commands: readonly ProjectCommand[]) =>
         Object.freeze({ kind: 'commit' as const, intent: Object.freeze({ commands }) });
       if (choice?.timing === 'before') {

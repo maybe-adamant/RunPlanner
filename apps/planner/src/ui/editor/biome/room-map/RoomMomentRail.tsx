@@ -11,6 +11,7 @@ import type {
   WorkspaceInteractionCatalog,
   WorkspaceRoomSummary,
 } from '@planner/projections/structured-workspace';
+import type { RoomActionReference } from '@run-planner/engine/authored-project';
 import type { RoomMoment } from '@planner/projections/timelineSequence';
 import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
@@ -20,13 +21,21 @@ import { liveThingIcon } from '../liveThingIcon';
 import { MomentControlList } from '../MomentControlView';
 import { TimelineEventIcon } from '../TimelineEventIcon';
 
+/**
+ * A door or wheel offer an action unlocks or presses, drawn as its compact chip; none for an
+ * action on anything else.
+ */
+export type MomentPartFace = (reference: RoomActionReference) => ReactNode | undefined;
+
 /** A moment's face: the room event it marks, or the thing its action takes or uses. */
 function MomentTickFace({
   artRoom,
   moment,
+  partFace,
 }: {
   readonly artRoom: ArtRoom;
   readonly moment: RoomMoment;
+  readonly partFace: MomentPartFace | undefined;
 }) {
   if (moment.event !== undefined)
     return (
@@ -35,6 +44,8 @@ function MomentTickFace({
       </span>
     );
   if (moment.end === true) return <span className="moment-rail-end" />;
+  const reference = moment.face?.reference;
+  const part = reference === undefined ? undefined : partFace?.(reference);
   const icon =
     moment.wheel !== undefined
       ? liveThingIcon({ object: 'rewardWheel' }, artRoom)
@@ -44,7 +55,9 @@ function MomentTickFace({
   const badge = moment.face?.place?.badge;
   return (
     <span className="moment-rail-face-art">
-      {icon === undefined ? (
+      {part !== undefined ? (
+        part
+      ) : icon === undefined ? (
         <span className="moment-rail-plain" />
       ) : (
         <ArtworkIcon className="artwork-label-icon" source={icon} />
@@ -75,6 +88,7 @@ export function RoomMomentRail({
   interactions,
   moments,
   onSelect,
+  partFace,
   room,
   selected,
 }: {
@@ -82,6 +96,8 @@ export function RoomMomentRail({
   readonly interactions: WorkspaceInteractionCatalog;
   readonly moments: readonly RoomMoment[];
   readonly onSelect: (key: string) => void;
+  /** Draws the door or wheel offer a moment's action unlocks or presses. */
+  readonly partFace?: MomentPartFace;
   readonly room: WorkspaceRoomSummary;
   /** The moment the map shows; none while the map shows the room as planned. */
   readonly selected: string | undefined;
@@ -246,6 +262,7 @@ export function RoomMomentRail({
                     <MomentTickFace
                       artRoom={{ biomeKey: room.address.biomeKey, gameName: room.gameName }}
                       moment={moment}
+                      partFace={partFace}
                     />
                   </button>
                   <span aria-hidden="true" className="moment-rail-node" />

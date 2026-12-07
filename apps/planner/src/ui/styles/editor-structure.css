@@ -1435,14 +1435,12 @@ select {
   grid-column: 2 / -1;
 }
 
-.room-reroll-verb,
 .room-rerolls-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.room-reroll-verb > img,
 .room-rerolls-count > img {
   width: 1.5rem;
   height: 1.5rem;

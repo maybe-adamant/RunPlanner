@@ -33,6 +33,7 @@
 - A Well or Pool of Purging reroll always shows in the room's next actions with your rerolls and its cost, greyed when you can't afford it; the boon, Hammer and Pom reroll button shows the same.
 - A door, cage, Well or Pool reroll can be added at any point after the doors open, not only at the end of the room, showing its cost and your rerolls at that point.
 - The + between Timeline rows only adds new actions; drag a row to move it.
+- Every action reads as a sentence, its action first and then what it acts on, on the Timeline, in its menus and under the map; the die only marks what a reroll costs.
 
 ## Home and Library
 

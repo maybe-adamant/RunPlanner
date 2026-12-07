@@ -1404,7 +1404,10 @@ describe('OccurrenceRoomActions', () => {
     const moveIcarus = within(icarus).getByRole('button', { name: 'Reorder Talk to Icarus' });
     // Phase 2's wheel offer is unset, so the walk stops at Phase 1's Wheels opened and
     // the Phase 2 wheel choice it blocks stands at that stop as its repair.
-    expect(within(combatOne).getByText('Choose Phase 2 wheel')).toBeTruthy();
+    // It reads its verb, then the wheel as its chip.
+    const choice = rowFor('Choose Phase 2 wheel');
+    expect(within(choice).getByText('Choose')).toBeTruthy();
+    expect(within(choice).getByRole('img', { name: 'Phase 2 wheel' })).toBeTruthy();
     const icarusRow = projected.room.roomActions!.rows.find(
       (row) => row.key === icarus.dataset.roomActionKey,
     )!;
@@ -1521,9 +1524,9 @@ describe('OccurrenceRoomActions', () => {
     expect(within(actions).queryByText('Exit usable')).toBeNull();
     expect(queryActionRow(actions, /^Buy Zeus boon/)).toBeNull();
 
-    // The slot bought from is a badge on the row icon and part of the row's spoken label.
+    // The slot bought from is a badge on the bought item and part of the row's spoken label.
     const minor = actionRow(actions, 'Buy Max Magick · slot 3');
-    expect(minor.querySelector('.timeline-slot-badge')?.textContent).toBe('3');
+    expect(minor.querySelector('.row-reward-icon .timeline-chip-badge')?.textContent).toBe('3');
     expect(minor.getAttribute('data-action-accent')).toBe('optional');
     reorderByKeyboard(
       within(minor).getByRole('button', { name: 'Reorder Buy Max Magick' }),

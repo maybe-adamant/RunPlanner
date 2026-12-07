@@ -38,3 +38,32 @@ export function DoorKindIcon({ kind }: { readonly kind: DoorKind }) {
       return <ArtworkIcon className="artwork-label-icon" source={anomalyIcon} />;
   }
 }
+
+/** A ship wheel as a line glyph in the door glyphs' style: its rim, hub and handled spokes. */
+const wheelGlyph =
+  'M3.8 8a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0M6.7 8a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M8 1.4V6.7M8 9.3V14.6M1.4 8H6.7M9.3 8H14.6M3.33 3.33L7.08 7.08M8.92 8.92L12.67 12.67M12.67 3.33L8.92 7.08M7.08 8.92L3.33 12.67';
+
+/** A wheel offer's door segment, as a door chip draws its door: the wheel and its side. */
+export function WheelOfferDoor({ side }: { readonly side: 'L' | 'R' | undefined }) {
+  return (
+    <span className="door-chip-door" data-door-kind="wheel">
+      <svg aria-hidden="true" className="action-icon door-kind-icon" viewBox="0 0 16 16">
+        <path d={wheelGlyph} />
+      </svg>
+      {side === undefined ? null : (
+        <span aria-hidden="true" className="door-chip-number">
+          {side}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A wheel offer's compact face: the wheel, with its side where the wheel has two. */
+export function WheelOfferFace({ side }: { readonly side: 'L' | 'R' | undefined }) {
+  return (
+    <span className="door-chip-face" data-form="compact">
+      <WheelOfferDoor side={side} />
+    </span>
+  );
+}

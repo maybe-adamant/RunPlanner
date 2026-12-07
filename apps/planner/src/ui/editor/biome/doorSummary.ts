@@ -53,6 +53,8 @@ export interface DoorChip {
   readonly additionalExit?: 'chaos' | 'zagreusContract';
   /** The chip is a Ship wheel's offer, keyed by its offer key. */
   readonly wheelOffer?: true;
+  /** A wheel offer's side on a two-offer wheel, drawn as a door's number. */
+  readonly offerSide?: 'L' | 'R';
   /** The room's hidden door: its placeholder room and reward, never entered. */
   readonly hidden?: true;
   /** The door leads into a Fields room: its rewards are its cages, in their draw order. */
@@ -419,20 +421,25 @@ export function wheelOfferChips(
   wheel: WorkspaceRewardWheelDescriptor,
   draw: 'first' | 'final',
 ): readonly DoorChip[] {
-  return wheel.offers
-    .filter((offer) => offer.active)
-    .map((offer, index) => {
-      const reward =
-        draw === 'final' ? (offer.rerolledOffer ?? offer.control.offer) : offer.control.offer;
-      return {
-        key: offer.key,
-        label: offer.label,
-        rewards: reward === null ? [] : [offerIcon(reward)],
-        picked: index + 1 === wheel.pickedOfferIndex,
-        wheelOffer: true as const,
-        ...(offer.onion === true && reward !== null
-          ? { onion: true as const, onionReward: 0 }
-          : {}),
-      };
-    });
+  const offers = wheel.offers.filter((offer) => offer.active);
+  return offers.map((offer, index) => {
+    const reward =
+      draw === 'final' ? (offer.rerolledOffer ?? offer.control.offer) : offer.control.offer;
+    const side = wheelOfferSide(offers.length, offer.key);
+    return {
+      key: offer.key,
+      label: offer.label,
+      rewards: reward === null ? [] : [offerIcon(reward)],
+      picked: index + 1 === wheel.pickedOfferIndex,
+      wheelOffer: true as const,
+      ...(side === undefined ? {} : { offerSide: side }),
+      ...(offer.onion === true && reward !== null ? { onion: true as const, onionReward: 0 } : {}),
+    };
+  });
+}
+
+/** A wheel offer's side, L or R, where its wheel shows two offers; none on a one-offer wheel. */
+export function wheelOfferSide(offerCount: number, offerKey: string): 'L' | 'R' | undefined {
+  if (offerCount < 2) return undefined;
+  return offerKey === 'offer1' ? 'L' : offerKey === 'offer2' ? 'R' : undefined;
 }

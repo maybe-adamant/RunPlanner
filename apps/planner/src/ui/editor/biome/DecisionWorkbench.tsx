@@ -60,7 +60,7 @@ import {
   type DoorModifier,
 } from './doorSummary';
 import { DoorModifierBadge } from './DoorModifierMark';
-import { DoorKindIcon } from './DoorKindIcon';
+import { DoorKindIcon, WheelOfferDoor } from './DoorKindIcon';
 import { doorKind } from '@planner/ui/artwork/doors/doorArtwork';
 import { DoorPreviewIcons } from './DoorPreviewIcons';
 import { DoorRows } from './DoorRows';
@@ -961,9 +961,13 @@ export function DoorChipFace({
     ? modifiers.find((modifier) => modifier === 'rerolled')
     : modifiers[0];
   const art = doorChipArt(chip);
+  // A wheel offer stands where a door does: the wheel with its side, then its reward.
+  const wheel = chip.wheelOffer === true;
   return (
     <span className="door-chip-face" data-form={form}>
-      {kind !== undefined ? (
+      {wheel ? (
+        <WheelOfferDoor side={chip.offerSide} />
+      ) : kind !== undefined ? (
         <span className="door-chip-door" data-door-kind={kind}>
           <DoorKindIcon kind={kind} />
           {number === undefined ? null : (
@@ -974,7 +978,7 @@ export function DoorChipFace({
           {doorModifier === undefined ? null : <DoorModifierBadge modifier={doorModifier} />}
         </span>
       ) : null}
-      {door && form === 'compact' ? null : (
+      {(door || wheel) && form === 'compact' ? null : (
         <span className="door-chip-content">
           {chip.roomIcon === undefined ? (
             art.kind === 'art' ? null : (

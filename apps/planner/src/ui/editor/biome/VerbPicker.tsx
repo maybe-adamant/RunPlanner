@@ -59,9 +59,7 @@ import {
   type StagedEdit,
 } from '@planner/state/editorSessionSlice';
 import { useAppDispatch } from '@planner/state/store';
-import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon, type ArtworkSource } from '@planner/ui/artwork/ArtworkIcon';
-import { rerollDieArtwork } from '@planner/ui/artwork/rerolls/rerollArtwork';
 import { offerIcon, rewardIcon, shopItemIcon } from '@planner/ui/artwork/rewardIcon';
 import { traitIcon } from '@planner/ui/artwork/traitArtwork';
 import { wellArtwork } from '@planner/ui/artwork/well/wellArtwork';
@@ -92,7 +90,7 @@ import {
   type RowFlowFields,
   type RowPending,
 } from './rowFlowContext';
-import { faceIcon } from './liveThingIcon';
+import { verbResultIcon } from './liveThingIcon';
 import { roomKindIcon } from './roomIcon';
 
 /** A list shorter than this opens without a search field. */
@@ -391,6 +389,7 @@ function SentenceHeader({
 function StepList<T>({
   choiceLabel,
   itemFace,
+  itemHint,
   itemIcon,
   itemTrail,
   model,
@@ -398,6 +397,7 @@ function StepList<T>({
 }: {
   readonly choiceLabel: string;
   readonly itemFace?: (value: T) => ReactNode;
+  readonly itemHint?: (value: T) => string | undefined;
   readonly itemIcon?: (value: T) => ArtworkSource | undefined;
   readonly itemTrail?: (value: T) => ContextualPickerTrail | undefined;
   /** Absent while the step's options load. */
@@ -421,6 +421,7 @@ function StepList<T>({
       <ContextualPickerList<T>
         choicesLabel={choiceLabel}
         {...(itemFace === undefined ? {} : { itemFace: (item) => itemFace(item.value) })}
+        {...(itemHint === undefined ? {} : { itemHint: (item) => itemHint(item.value) })}
         {...(itemIcon === undefined ? {} : { itemIcon: (item) => itemIcon(item.value) })}
         {...(itemTrail === undefined ? {} : { itemTrail: (item) => itemTrail(item.value) })}
         loading={shown === undefined}
@@ -459,14 +460,22 @@ function useStaged(
   return result;
 }
 
+/** A verb entry on one named thing, read as its word and the thing's picture; none for a value. */
+function saysOf(entry: WorkspaceVerbMenuEntry): WorkspaceVerbMenuEntry['says'] {
+  const says = entry.says;
+  return says !== undefined &&
+    entry.offer === undefined &&
+    entry.label === `${says.word} ${says.subject}`
+    ? says
+    : undefined;
+}
+
 /** Picks among a position's verbs, or the values one of them continues with. */
 function EntriesStep({
-  artRoom,
   flow,
   step,
   takeOnly = false,
 }: {
-  readonly artRoom: ArtRoom;
   readonly flow: Flow;
   readonly step: Extract<Step, { readonly kind: 'entries' }>;
   /** Takes a lone pick at once, its trigger already naming it. */
@@ -478,6 +487,8 @@ function EntriesStep({
       key: entry.key,
       value: entry.key,
       label: entry.label,
+      // Shown as its word and the thing's picture, it is still named in full.
+      ...(saysOf(entry) === undefined ? {} : { ariaLabel: entry.label }),
       ...(entry.disabled === undefined
         ? {}
         : {
@@ -634,24 +645,35 @@ function EntriesStep({
   return (
     <StepList
       choiceLabel={step.choiceLabel}
-      itemIcon={(key) => {
-        const entry = byKey.get(key);
-        if (entry === undefined) return undefined;
-        // A press's spend shows its die.
-        if (entry.take.kind === 'rerollPress')
-          return entry.rerollSpend === undefined ? rerollDieArtwork : undefined;
-        return entry.offer !== undefined ? offerIcon(entry.offer) : faceIcon(entry, artRoom);
-      }}
+      // A value leads with its reward; a verb reads first, then what it takes or rolls away.
+      {...(step.entries.some((entry) => entry.offer !== undefined)
+        ? {
+            itemIcon: (key: string) => {
+              const offer = byKey.get(key)?.offer;
+              return offer === undefined ? undefined : offerIcon(offer);
+            },
+          }
+        : {})}
       itemFace={(key) => {
-        const rolls = byKey.get(key)?.rolls;
-        if (rolls === undefined) return undefined;
-        // A press names the reward it rolls away after its verb.
+        const entry = byKey.get(key);
+        if (entry === undefined || entry.offer !== undefined) return undefined;
+        const result = entry.rolls === undefined ? verbResultIcon(entry) : offerIcon(entry.rolls);
+        if (result === undefined) return undefined;
+        // A named thing's picture stands for its name, which its hint gives.
         return (
           <span className="verb-picker-rolls">
-            <span className="contextual-picker-item-label">{byKey.get(key)!.label}</span>
-            <ArtworkIcon className="artwork-label-icon" source={offerIcon(rolls)} />
+            <span className="contextual-picker-item-label">
+              {saysOf(entry)?.word ?? entry.label}
+            </span>
+            <ArtworkIcon className="artwork-label-icon" source={result} />
           </span>
         );
+      }}
+      itemHint={(key) => {
+        const entry = byKey.get(key);
+        return entry === undefined || verbResultIcon(entry) === undefined
+          ? undefined
+          : saysOf(entry)?.subject;
       }}
       itemTrail={(key) => {
         const spend = byKey.get(key)?.rerollSpend;
@@ -778,7 +800,6 @@ function RerollTargetStep({
   return (
     <StepList
       choiceLabel="Reroll"
-      itemIcon={() => rerollDieArtwork}
       model={rerolls.targets(undefined, step.locked)}
       onSelect={(target) => {
         const intent = rerolls.pressIntent(target, step.index);
@@ -1546,7 +1567,6 @@ export function VerbPicker({
   acts,
   announce,
   applied = (label) => `${label} added to the timeline.`,
-  artRoom,
   children,
   current,
   entry,
@@ -1569,7 +1589,6 @@ export function VerbPicker({
   readonly announce: (message: string) => void;
   /** What applying a verb of this label announces. */
   readonly applied?: (label: string) => string;
-  readonly artRoom: ArtRoom;
   /** The trigger, which keeps its own name and marks. */
   readonly children: ReactElement;
   /** A placed row's own way, listed alone where its position offers no other. */
@@ -1760,7 +1779,6 @@ export function VerbPicker({
           return <RestockStep flow={flow} restock={restock} />;
         const entries = (
           <EntriesStep
-            artRoom={artRoom}
             flow={flow}
             step={
               way?.take.kind === 'next'
@@ -1802,7 +1820,7 @@ export function VerbPicker({
         );
       }
       case 'entries':
-        return <EntriesStep artRoom={artRoom} flow={flow} step={step} />;
+        return <EntriesStep flow={flow} step={step} />;
       case 'fountain':
         return <FountainStep flow={flow} step={step} />;
       case 'pomTarget':

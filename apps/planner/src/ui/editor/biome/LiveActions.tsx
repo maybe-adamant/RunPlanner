@@ -12,6 +12,7 @@ import {
 } from '@planner/projections/structured-workspace';
 import type { ArtRoom } from '@planner/ui/artwork/roomArtwork';
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
+import { WheelOfferFace } from './DoorKindIcon';
 import { pickupSourceBadgeIcon } from '@planner/ui/artwork/sourceBadgeArtwork';
 import { ActionIcon } from '@planner/ui/controls/ActionIcon';
 import { hintProps } from '@planner/ui/controls/hint';
@@ -54,32 +55,9 @@ const groupNames: Readonly<Record<WorkspaceLiveItem['group'], string>> = {
 /** A door or wheel offer as it stands at a gap, from the doors' state there. */
 export type LivePartChip = (part: WorkspaceLiveObjectPart, gap: number) => DoorChip | undefined;
 
-/** A ship wheel as a line glyph in the door glyphs' style: its rim, hub and handled spokes. */
-const wheelGlyph =
-  'M3.8 8a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0M6.7 8a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M8 1.4V6.7M8 9.3V14.6M1.4 8H6.7M9.3 8H14.6M3.33 3.33L7.08 7.08M8.92 8.92L12.67 12.67M12.67 3.33L8.92 7.08M7.08 8.92L3.33 12.67';
-
-/** A wheel offer's compact face: the wheel, with its side where the wheel has two. */
-function WheelOfferFace({ side }: { readonly side: 'L' | 'R' | undefined }) {
-  return (
-    <span className="door-chip-face" data-form="compact">
-      <span className="door-chip-door" data-door-kind="wheel">
-        <svg aria-hidden="true" className="action-icon door-kind-icon" viewBox="0 0 16 16">
-          <path d={wheelGlyph} />
-        </svg>
-        {side === undefined ? null : (
-          <span aria-hidden="true" className="door-chip-number">
-            {side}
-          </span>
-        )}
-      </span>
-    </span>
-  );
-}
-
 /** One door or wheel offer: its compact chip opens its own actions under its full face. */
 function LivePartChip({
   announce,
-  artRoom,
   chip,
   interactions,
   item,
@@ -88,7 +66,6 @@ function LivePartChip({
   stands,
 }: {
   readonly announce: (message: string) => void;
-  readonly artRoom: ArtRoom;
   readonly chip: DoorChip | undefined;
   readonly interactions: WorkspaceInteractionCatalog;
   readonly item: WorkspaceLiveItem;
@@ -101,17 +78,16 @@ function LivePartChip({
   const mark = combinedMark(item.findingOwners.map((owner) => findingMark(owner, 'place')));
   const name = chip?.locked === true ? `${item.label}, locked` : item.label;
   const face =
-    stands.kind === 'wheelOffer' ? (
-      <WheelOfferFace side={stands.side} />
-    ) : chip === undefined ? (
-      <span className="live-chip-text">{item.label}</span>
-    ) : (
+    chip !== undefined ? (
       <DoorChipFace chip={chip} form="compact" />
+    ) : stands.kind === 'wheelOffer' ? (
+      <WheelOfferFace side={stands.side} />
+    ) : (
+      <span className="live-chip-text">{item.label}</span>
     );
   const picker = (
     <VerbPicker
       announce={announce}
-      artRoom={artRoom}
       {...(chip === undefined
         ? {}
         : {
@@ -213,7 +189,6 @@ function LiveItemChip({
   return anchored(
     <VerbPicker
       announce={announce}
-      artRoom={artRoom}
       interactions={interactions}
       itemKey={item.key}
       label={item.label}
@@ -289,7 +264,6 @@ function LiveGroups({
               ) : (
                 <LivePartChip
                   announce={announce}
-                  artRoom={artRoom}
                   chip={partChip?.(item.stands, gap)}
                   interactions={interactions}
                   item={item}

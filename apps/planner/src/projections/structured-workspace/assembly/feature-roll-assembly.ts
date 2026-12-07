@@ -1,8 +1,6 @@
 import {
-  INITIAL_ROLL_KEY,
   PURGING_POOL_REFRESH_ROLL_KEY,
   createRoomFeatureAddress,
-  featureRerolls,
   purgingPoolRerollPins,
   purgingPoolRollTraitKey,
   semanticAddressKey,
@@ -49,17 +47,6 @@ export function featureRollCatalog(
         .find((option) => option.key === itemKey)?.label ?? itemKey,
     slotLabel: (slotKey: string) => shop?.slots.byKey[slotKey]?.label ?? slotKey,
   });
-}
-
-/** A roll's number in its room: the initial stock is roll 1, each reroll the next. */
-export function featureRollNumber(
-  order: RoomOccurrence['roomActions']['order'],
-  feature: RollFeature,
-  rollKey: string,
-): number | undefined {
-  if (rollKey === INITIAL_ROLL_KEY) return 1;
-  const index = featureRerolls(order, feature).findIndex((reroll) => reroll.rerollId === rollKey);
-  return index < 0 ? undefined : index + 2;
 }
 
 /**

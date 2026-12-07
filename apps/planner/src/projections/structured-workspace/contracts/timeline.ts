@@ -120,8 +120,6 @@ export interface WorkspaceRoomActionRow {
   readonly challengeSwitchKind?: import('@run-planner/engine/catalog-schema').ChallengeSwitchKind;
   /** The inventory slot bought from, shown as a badge on the row icon. */
   readonly slot?: number;
-  /** The Well or Pool roll this action belongs to, shown as a badge on the reroll die. */
-  readonly roll?: number;
   /** A Travel Deal refill purchase, marked on its icon; `shownLabel` drops the offer name. */
   readonly travelDeal?: true;
   readonly shownLabel?: string;
@@ -480,6 +478,12 @@ export interface WorkspaceVerbMenuEntry extends WorkspaceLiveFace {
   readonly label: string;
   /** The reward the pick makes, pictured beside its name. */
   readonly offer?: import('@run-planner/engine/reward-kernel').ResolvedRewardOffer;
+  /**
+   * A verb on one named thing, such as a Well item it buys: the verb's word and the thing's
+   * name, which its picture stands for after the word. The values a verb lists next keep it;
+   * it names only an entry whose label is that word and name.
+   */
+  readonly says?: { readonly word: string; readonly subject: string };
   /** The row's own way, shown selected. */
   readonly current?: true;
   /**
