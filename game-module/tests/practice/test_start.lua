@@ -377,6 +377,20 @@ function TestPracticeStart.testCollectedEssencesInstallAsHiddenEssenceTraits()
         { Aether = 0, Earth = 1, Air = 0, Fire = 2, Water = 3 })
 end
 
+function TestPracticeStart.testKeepsakeMagickGrantKeepsItsSource()
+    local plan = copy(decode("surface-start-q-opening"))
+    table.insert(plan.startState.maxStats.hiddenGrants, {
+        source = { kind = "keepsake", key = "ManaOverTimeRefundKeepsake" }, maxHealth = 0, maxMana = 50,
+    })
+    local world = nativeWorld({ MaxHealth = 70, MaxMana = 190 }, plan.startState)
+    startRun(plan, world, { StartingBiome = "F" })
+    local sources = {}
+    for _, trait in ipairs(world.hero.TraitDictionary.RoomRewardMaxManaTrait) do
+        sources[#sources + 1] = { trait.PropertyChanges[1].ChangeValue, trait.Source or "none" }
+    end
+    lu.assertEquals(sources, { { 135, "none" }, { 50, "ManaOverTimeRefundKeepsake" } })
+end
+
 function TestPracticeStart.testItemArmorInstallsOneHiddenArmorTrait()
     local plan = decode("surface-start-q-opening")
     lu.assertEquals(plan.startState.itemArmor, 20)

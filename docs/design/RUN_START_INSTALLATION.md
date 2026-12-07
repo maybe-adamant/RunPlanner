@@ -293,15 +293,14 @@ realized.
 
 ### Native install
 
-Every Silver Wheel max-Magick grant is a hidden grant except the slotted
-Wheel's own, which is created natively: the module equips the current keepsake
+Silver Wheel's one max-Magick grant is a hidden grant unless the Wheel is
+slotted, when it is created natively: the module equips the current keepsake
 without `FromLoot` at the planner's rank (`ForceRarity`), and `EquipKeepsake`'s
 Silver Wheel branch finds no `Source`-tagged `RoomRewardMaxManaTrait` and calls
 `KeepsakeAddMaxMana` at that rank. The grant arrives on a thread, so the
-self-check reads the maxima after it lands. Hidden grants carry no `Source`, so
-that branch never rewrites them, even when a later Gift Gift Gift replay equips
-a Wheel; each grant stays independent. Without a slotted Wheel, every grant is
-hidden.
+self-check reads the maxima after it lands. Other hidden grants carry no
+`Source`; an unslotted Wheel's keeps its keepsake `Source`, so a later Gift Gift
+Gift replay of the Wheel sets it to the replay's amount, as in the game.
 
 Run-wide records are written at different points for an Opening and a
 mid-biome start (Preboss or Boss). An Opening's are its predecessor's terminal

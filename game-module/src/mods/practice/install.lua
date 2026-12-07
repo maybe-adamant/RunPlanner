@@ -315,7 +315,8 @@ local function installEquipment(start, aspectKey)
 end
 
 -- Each recorded grant no installed trait re-creates is one plain hidden trait,
--- as RoomLogic.AddMaxHealth/AddMaxMana add them, without a Source.
+-- as RoomLogic.AddMaxHealth/AddMaxMana add them. A keepsake's Magick grant keeps
+-- its Source, which EquipKeepsake finds and sets again on a later equip.
 local function installHiddenGrants(start)
     for _, grant in ipairs(start.maxStats.hiddenGrants) do
         if grant.maxHealth ~= 0 then
@@ -326,7 +327,7 @@ local function installHiddenGrants(start)
         if grant.maxMana ~= 0 then
             local data = processed("RoomRewardMaxManaTrait")
             data.PropertyChanges[1].ChangeValue = grant.maxMana
-            data.Source = nil
+            data.Source = grant.source.kind == "keepsake" and grant.source.key or nil
             add(data)
         end
     end

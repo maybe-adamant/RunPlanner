@@ -86,8 +86,11 @@ export interface KeepsakeState {
     readonly rank: KeepsakeRank;
     readonly currentArmor: number;
   };
-  /** Max-Magick grants by keepsake, one per loot equip; they outlive the keepsake. */
-  readonly maxManaGrants?: Readonly<Record<string, readonly number[]>>;
+  /**
+   * Each keepsake's one max-Magick grant: every equip sets it to that equip's
+   * amount (`KeepsakeLogic.lua:148-163`), and it outlives the keepsake.
+   */
+  readonly maxManaGrants?: Readonly<Record<string, number>>;
   /** White Antler's cap while held; absent once the ordinary keepsake is replaced. */
   readonly maxHealthCap?: {
     readonly keepsakeKey: string;
@@ -332,22 +335,12 @@ export function advanceCurrentKeepsake(
             ...state,
             silkenSash: Object.freeze({ ...state.silkenSash, rank: advancedRank }),
           });
-    case 'maxManaGrant': {
-      // Raises the equipped copy's grant; earlier grants keep their amounts.
-      const grants = state.maxManaGrants?.[keepsake.key] ?? [];
-      return grants.length === 0
-        ? state
-        : Object.freeze({
-            ...state,
-            maxManaGrants: Object.freeze({
-              ...state.maxManaGrants,
-              [keepsake.key]: Object.freeze([
-                ...grants.slice(0, -1),
-                effect.maxManaByRank[advancedRank],
-              ]),
-            }),
-          });
-    }
+    case 'maxManaGrant':
+      // The re-equip sets the grant to the advanced rank's amount.
+      return Object.freeze({
+        ...state,
+        ...withMaxManaGrant(state, keepsake.key, effect.maxManaByRank[advancedRank]),
+      });
     case 'maxHealthCap':
       // The reconstruction keeps the cap window and its expiry.
       return state;
@@ -471,12 +464,12 @@ function withMaxManaGrant(
   return {
     maxManaGrants: Object.freeze({
       ...state.maxManaGrants,
-      [keepsakeKey]: Object.freeze([...(state.maxManaGrants?.[keepsakeKey] ?? []), amount]),
+      [keepsakeKey]: amount,
     }),
   };
 }
 
-/** Echo's Common copy adds its own max-Magick grant or opens a fresh cap window. */
+/** Echo's Common copy sets the max-Magick grant to its amount or opens a fresh cap window. */
 export function applyEchoMaxStatKeepsakeReplay(
   catalog: Catalog,
   state: KeepsakeState,
@@ -749,9 +742,7 @@ export function createKeepsakeState(
       : {}),
     ...(effect?.kind === 'maxManaGrant' && keepsake !== undefined
       ? {
-          maxManaGrants: Object.freeze({
-            [keepsake.key]: Object.freeze([effect.maxManaByRank[keepsake.rank]]),
-          }),
+          maxManaGrants: Object.freeze({ [keepsake.key]: effect.maxManaByRank[keepsake.rank] }),
         }
       : {}),
     ...(effect?.kind === 'maxHealthCap' && keepsake !== undefined

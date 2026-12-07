@@ -288,9 +288,9 @@ describe('mid-run start installation', () => {
       expect(spent.keepsake.held.map((row) => row.key)).toEqual(['BonusMoneyKeepsake']);
     });
 
-    it('leaves the slotted Silver Wheel’s own grant to its equip and publishes earlier grants', () => {
+    it('leaves the slotted Silver Wheel’s grant to its equip and publishes a swapped one', () => {
       const pickups = state!.rewardHistory.maxStatGains;
-      const slotted = installed({ currentKey: wheel, maxManaGrants: { [wheel]: [100] } });
+      const slotted = installed({ currentKey: wheel, maxManaGrants: { [wheel]: 100 } });
       expect(keepsakeGrants(slotted)).toEqual([]);
       expect(slotted.maxStats.grants).toContainEqual({
         source: { kind: 'pickups' },
@@ -299,14 +299,12 @@ describe('mid-run start installation', () => {
       });
       const swapped = installed({
         currentKey: 'BonusMoneyKeepsake',
-        maxManaGrants: { [wheel]: [100, 50] },
+        maxManaGrants: { [wheel]: 50 },
       });
-      expect(
-        keepsakeGrants(swapped)
-          .map((grant) => grant.maxMana)
-          .sort((a, b) => a - b),
-      ).toEqual([50, 100]);
-      expect(() => installed({ currentKey: wheel, maxManaGrants: { [wheel]: [50] } })).toThrow(
+      expect(keepsakeGrants(swapped)).toEqual([
+        { source: { kind: 'keepsake', key: wheel }, maxHealth: 0, maxMana: 50 },
+      ]);
+      expect(() => installed({ currentKey: wheel, maxManaGrants: { [wheel]: 50 } })).toThrow(
         /equip amount/,
       );
     });

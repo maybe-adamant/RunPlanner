@@ -54,7 +54,7 @@ export interface MaxStatGrant {
 /**
  * The recorded grants among `deriveMaxStats`' flat terms: pickups, trait
  * acquisition rolls and room-growth grants, Arcana room-entry growth, and each
- * keepsake max-Magick grant in grant order. Aspect, familiar, Arcana card,
+ * keepsake's one max-Magick grant. Aspect, familiar, Arcana card,
  * per-element, decay and Chaos terms follow from what is held.
  */
 export function deriveMaxStatGrants(state: SimulationState): readonly MaxStatGrant[] {
@@ -69,8 +69,8 @@ export function deriveMaxStatGrants(state: SimulationState): readonly MaxStatGra
     add({ kind: 'trait', key }, grant.maxHealth, grant.maxMana);
   for (const [key, growth] of Object.entries(state.arcanaFear.arcana.roomEntryGrowth ?? {}))
     add({ kind: 'arcana', key }, growth.maxHealthGranted, growth.maxManaGranted);
-  for (const [key, amounts] of Object.entries(state.keepsakes.maxManaGrants ?? {}))
-    for (const amount of amounts) add({ kind: 'keepsake', key }, 0, amount);
+  for (const [key, amount] of Object.entries(state.keepsakes.maxManaGrants ?? {}))
+    add({ kind: 'keepsake', key }, 0, amount);
   return Object.freeze(grants);
 }
 
@@ -158,8 +158,8 @@ export function deriveMaxStats(catalog: Catalog, state: SimulationState): MaxSta
     add({ kind: 'arcana', key: cardKey }, 'maxMana', growth.maxManaGranted);
   }
 
-  for (const [keepsakeKey, grants] of Object.entries(keepsakes.maxManaGrants ?? {}))
-    for (const grant of grants) add({ kind: 'keepsake', key: keepsakeKey }, 'maxMana', grant);
+  for (const [keepsakeKey, grant] of Object.entries(keepsakes.maxManaGrants ?? {}))
+    add({ kind: 'keepsake', key: keepsakeKey }, 'maxMana', grant);
   const capEffect =
     keepsakes.maxHealthCap?.status === 'active'
       ? catalog.keepsakes.byKey[keepsakes.maxHealthCap.keepsakeKey]?.effect

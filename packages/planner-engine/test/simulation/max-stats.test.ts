@@ -405,35 +405,55 @@ describe('permanent trait grants', () => {
   });
 });
 
-describe('Silver Wheel max-Magick grants', () => {
+describe('Silver Wheel max-Magick grant', () => {
   const WHEEL = 'ManaOverTimeRefundKeepsake';
-  const grants = (state: KeepsakeState) => state.maxManaGrants?.[WHEEL];
+  const grants = (state: KeepsakeState) => state.maxManaGrants;
+  const maxMana = (state: KeepsakeState) =>
+    maxima(neutralState(undefined, { keepsakes: state })).maxMana;
+  const swapAway = (state: KeepsakeState) =>
+    applyKeepsakeReplacement(catalog, state, NEUTRAL_KEEPSAKE, noArcana());
 
-  it('adds one grant per loot equip, raised in place by Cherished and kept after unequip', () => {
+  it('keeps the start grant after a swap', () => {
     const start = createKeepsakeState(catalog, WHEEL);
-    expect(grants(start)).toEqual([100]);
-    expect(maxima(neutralState(undefined, { keepsakes: start })).maxMana).toBe(150);
-    // Cherished raises the equipped Wheel's grant to rank IV.
-    const cherished = advanceCurrentKeepsake(catalog, start, 1);
-    expect(grants(cherished)).toEqual([150]);
-    // Swapping away keeps it; Echo's Common copy at the next region adds its own grant.
-    const swapped = applyKeepsakeReplacement(catalog, cherished, NEUTRAL_KEEPSAKE, noArcana());
-    expect(grants(swapped)).toEqual([150]);
-    const copy = applyEchoMaxStatKeepsakeReplay(catalog, swapped, WHEEL);
-    expect(grants(copy)).toEqual([150, 50]);
-    expect(maxima(neutralState(undefined, { keepsakes: copy })).maxMana).toBe(250);
+    expect(grants(start)).toEqual({ [WHEEL]: 100 });
+    expect(maxMana(start)).toBe(150);
+    const swapped = swapAway(start);
+    expect(grants(swapped)).toEqual({ [WHEEL]: 100 });
+    expect(maxMana(swapped)).toBe(150);
     expect(
-      deriveMaxStats(catalog, neutralState(undefined, { keepsakes: copy })).flat,
-    ).toContainEqual({ source: { kind: 'keepsake', key: WHEEL }, maxHealth: 0, maxMana: 200 });
-    // A rack equip adds a grant at the equipped rank.
-    const later = applyKeepsakeReplacement(
+      deriveMaxStats(catalog, neutralState(undefined, { keepsakes: swapped })).flat,
+    ).toContainEqual({ source: { kind: 'keepsake', key: WHEEL }, maxHealth: 0, maxMana: 100 });
+  });
+
+  it('creates the grant at a rack equip’s rank', () => {
+    const equipped = applyKeepsakeReplacement(
       catalog,
       createKeepsakeState(catalog, NEUTRAL_KEEPSAKE),
       WHEEL,
       noArcana(),
       'Heroic',
     );
-    expect(grants(later)).toEqual([150]);
+    expect(grants(equipped)).toEqual({ [WHEEL]: 150 });
+    expect(maxMana(equipped)).toBe(200);
+  });
+
+  it('sets the grant to Echo’s Common replay amount', () => {
+    const replayed = applyEchoMaxStatKeepsakeReplay(
+      catalog,
+      swapAway(createKeepsakeState(catalog, WHEEL)),
+      WHEEL,
+    );
+    expect(grants(replayed)).toEqual({ [WHEEL]: 50 });
+    expect(maxMana(replayed)).toBe(100);
+  });
+
+  it('sets the grant to Cherished Heirloom’s advanced rank until a later equip sets it', () => {
+    const cherished = advanceCurrentKeepsake(catalog, createKeepsakeState(catalog, WHEEL), 1);
+    expect(grants(cherished)).toEqual({ [WHEEL]: 150 });
+    expect(maxMana(cherished)).toBe(200);
+    const replayed = applyEchoMaxStatKeepsakeReplay(catalog, swapAway(cherished), WHEEL);
+    expect(grants(replayed)).toEqual({ [WHEEL]: 50 });
+    expect(maxMana(replayed)).toBe(100);
   });
 });
 

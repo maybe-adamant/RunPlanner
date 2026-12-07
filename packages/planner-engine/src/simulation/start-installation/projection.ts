@@ -332,14 +332,14 @@ function stygianWell(state: SimulationState): StartInstallation['stygianWell'] {
 
 /**
  * The maxima and the recorded grants the install adds as hidden traits. The
- * slotted keepsake's own max-Magick grant is its latest one; its native equip
- * re-creates it at the slotted rank.
+ * slotted keepsake's own max-Magick grant is the one its native equip
+ * re-creates at the slotted rank.
  */
 function maxStats(catalog: Catalog, state: SimulationState): StartInstallation['maxStats'] {
   const { maxHealth, maxMana } = deriveMaxStats(catalog, state);
   const grants = [...deriveMaxStatGrants(state)];
   const slotted = state.keepsakes.currentKey;
-  const own = grants.findLastIndex(
+  const own = grants.findIndex(
     (grant) => grant.source.kind === 'keepsake' && grant.source.key === slotted,
   );
   if (own >= 0) {

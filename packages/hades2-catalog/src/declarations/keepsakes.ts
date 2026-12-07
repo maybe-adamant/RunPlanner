@@ -11,8 +11,8 @@ export const keepsakes: readonly RawKeepsakeDeclaration[] = [
       availability: 'eligible',
       effect: { kind: 'maxManaGrant', schedule: 'oneShotAfterUnequipped' },
     },
-    // KeepsakeAddMaxMana: Amount 50 x rarity 1, 1.5, 2, 3; each loot equip adds its own
-    // grant, and Cherished Heirloom raises the equipped one's.
+    // KeepsakeAddMaxMana: Amount 50 x rarity 1, 1.5, 2, 3; one grant per run, set to each
+    // later equip's amount (rack, Echo replay, Cherished Heirloom) and kept after a swap.
     effect: {
       kind: 'maxManaGrant',
       maxManaByRank: { Common: 50, Rare: 75, Epic: 100, Heroic: 150 },
