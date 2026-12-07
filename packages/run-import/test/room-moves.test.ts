@@ -24,6 +24,15 @@ const pick = (pickedOfferIndex: number): ProjectCommand => ({
   pickedOfferIndex,
 });
 
+const count = (offerCount: number): ProjectCommand => ({
+  kind: 'ReplaceRewardWheelOfferCount',
+  wheel,
+  offerCount,
+});
+const SINGLE = { offerCount: 1, pickedOfferIndex: 1 };
+const LEFT = { offerCount: 2, pickedOfferIndex: 1 };
+const RIGHT = { offerCount: 2, pickedOfferIndex: 2 };
+
 const leaf = (overrides: Partial<RoomLeaf> & { readonly label: string }): RoomLeaf => ({
   steps: [{ op: 'apply', label: overrides.label, commands: [] }],
   nodes: [],
@@ -152,8 +161,8 @@ describe('choosing the sequence a room search authors', () => {
 describe('what a room search reports', () => {
   it('reports a wheel side the save cannot tell apart as an assumption', () => {
     const choice = chooseRoomSequence([
-      leaf({ label: 'left', picks: { wheel1: 1 } }),
-      leaf({ label: 'right', picks: { wheel1: 2 } }),
+      leaf({ label: 'left', picks: { wheel1: LEFT } }),
+      leaf({ label: 'right', picks: { wheel1: RIGHT } }),
     ]);
     expect(choice?.otherPlays.map((other) => other.visible)).toEqual(['right']);
     expect(roomSearchEntries(room, quiet, choice)).toEqual([
@@ -163,6 +172,39 @@ describe('what a room search reports', () => {
         address: wheel,
         applied: pick(1),
         alternatives: [pick(2)],
+      },
+    ]);
+  });
+
+  it("reports a wheel's offer count the save cannot tell apart with alternatives that apply to it", () => {
+    // One offer chosen: each two-offer reading sets the count before its pick.
+    const single = chooseRoomSequence([
+      leaf({ label: 'single', picks: { wheel1: SINGLE } }),
+      leaf({ label: 'left', picks: { wheel1: LEFT } }),
+      leaf({ label: 'right', picks: { wheel1: RIGHT } }),
+    ]);
+    expect(single?.otherPlays.map((other) => other.visible)).toEqual(['left', 'right']);
+    expect(roomSearchEntries(room, quiet, single)).toEqual([
+      {
+        area: 'wheel',
+        reason: 'assumption',
+        address: wheel,
+        applied: count(1),
+        alternatives: [count(2), pick(1), count(2), pick(2)],
+      },
+    ]);
+    // Two offers chosen: the one-offer reading is its count alone.
+    const right = chooseRoomSequence([
+      leaf({ label: 'right', picks: { wheel1: RIGHT } }),
+      leaf({ label: 'single', picks: { wheel1: SINGLE } }),
+    ]);
+    expect(roomSearchEntries(room, quiet, right)).toEqual([
+      {
+        area: 'wheel',
+        reason: 'assumption',
+        address: wheel,
+        applied: pick(2),
+        alternatives: [count(1)],
       },
     ]);
   });

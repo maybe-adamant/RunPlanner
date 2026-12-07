@@ -852,8 +852,9 @@ stale or missing one proves nothing.
   taking the single uses, then the Left uses. The solve then also tries every
   other reading consistent with the single, Left and Right counts, moving each
   pick with its authorship, and groups those fits by exit state as above; a
-  wheel whose side differs between groups is reported as not in the record
-  with the other side as its alternative.
+  wheel whose offer count or side differs between groups is reported as an
+  assumption with the other readings as its alternatives, each setting the
+  offer count before the side where the count differs.
   A swap cannot carry what was generated from an offer, so in such a room the
   recorded Artificer and Time Piece conversions and the pickups a picked
   trait drops are authored after the split is chosen: each split's simulation

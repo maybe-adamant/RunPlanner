@@ -303,8 +303,8 @@ export interface RoomLeaf {
   readonly copies?: string;
   /** `visible` without Sea Star's copies. */
   readonly copyFree?: string;
-  /** The side each wheel's choice picked. */
-  readonly picks: Readonly<Record<string, number>>;
+  /** How many offers each wheel showed and which it picked. */
+  readonly picks: Readonly<Record<string, WheelPick>>;
   /** The states the sequence stood in, by node key. */
   readonly nodes: readonly string[];
   /** The engine refused a pinned lock set's locks or presses. */
@@ -599,6 +599,12 @@ function purchaseKey(
     default:
       return undefined;
   }
+}
+
+/** How many offers a wheel shows and which it picks. */
+export interface WheelPick {
+  readonly offerCount: number;
+  readonly pickedOfferIndex: number;
 }
 
 /** A wheel's authored offer count. */
@@ -2102,7 +2108,7 @@ export function searchRoomMoves(
           ? Object.fromEntries(
               Object.entries(occurrence.state.wheels).map(([key, wheel]) => [
                 key,
-                wheel.pickedOfferIndex,
+                { offerCount: wheel.offerCount, pickedOfferIndex: wheel.pickedOfferIndex },
               ]),
             )
           : {},
@@ -2924,34 +2930,51 @@ export function roomSearchEntries(
       address: room,
       alternatives: otherCommands(chosen, otherStates),
     });
-  const sides = new Map<string, Set<number>>();
+  const readingKey = (pick: WheelPick | undefined) =>
+    pick === undefined ? '' : `${pick.offerCount}:${pick.pickedOfferIndex}`;
+  const sides = new Map<string, Map<string, WheelPick>>();
   for (const leaf of otherPlays)
-    for (const [wheelKey, picked] of Object.entries(leaf.picks))
-      if (picked !== chosen.picks[wheelKey])
-        sides.set(wheelKey, (sides.get(wheelKey) ?? new Set()).add(picked));
+    for (const [wheelKey, pick] of Object.entries(leaf.picks))
+      if (readingKey(pick) !== readingKey(chosen.picks[wheelKey]))
+        sides.set(
+          wheelKey,
+          (sides.get(wheelKey) ?? new Map<string, WheelPick>()).set(readingKey(pick), pick),
+        );
   const biome = createBiomeAddress(room.routeKey, room.biomeKey);
   for (const [wheelKey, others] of sides) {
     const wheel = createRewardWheelAddress(biome, room.occurrenceId, wheelKey);
+    const own = chosen.picks[wheelKey]!;
+    const count = (offerCount: number): ProjectCommand => ({
+      kind: 'ReplaceRewardWheelOfferCount',
+      wheel,
+      offerCount,
+    });
+    const pick = (pickedOfferIndex: number): ProjectCommand => ({
+      kind: 'ReplaceRewardWheelPicked',
+      wheel,
+      pickedOfferIndex,
+    });
+    // Each alternative applies to the chosen wheel: its offer count first where it differs.
     entries.push({
       area: 'wheel',
       reason: 'assumption',
       address: wheel,
-      applied: {
-        kind: 'ReplaceRewardWheelPicked',
-        wheel,
-        pickedOfferIndex: chosen.picks[wheelKey]!,
-      },
-      alternatives: [...others].map((pickedOfferIndex): ProjectCommand => ({
-        kind: 'ReplaceRewardWheelPicked',
-        wheel,
-        pickedOfferIndex,
-      })),
+      applied:
+        own.offerCount === 1 && [...others.values()].some((other) => other.offerCount !== 1)
+          ? count(1)
+          : pick(own.pickedOfferIndex),
+      alternatives: [...others.values()].flatMap((other) => [
+        ...(other.offerCount === own.offerCount ? [] : [count(other.offerCount)]),
+        ...(other.offerCount === 1 ? [] : [pick(other.pickedOfferIndex)]),
+      ]),
     });
   }
   // Another play on the same sides, or a state the chosen sequence passed that
   // another order of the same moves also reached, leaving another outcome.
   const samePicks = otherPlays.filter((leaf) =>
-    Object.entries(leaf.picks).every(([wheelKey, picked]) => picked === chosen.picks[wheelKey]),
+    Object.entries(leaf.picks).every(
+      ([wheelKey, pick]) => readingKey(pick) === readingKey(chosen.picks[wheelKey]),
+    ),
   );
   if (samePicks.length > 0 || chosen.nodes.some((key) => search.reordered.has(key))) {
     const alternatives = otherCommands(chosen, samePicks);
