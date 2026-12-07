@@ -463,6 +463,8 @@ export function appliedValue(catalog: Catalog, command: ProjectCommand | undefin
       return rewardLabel(catalog, command.value.rewardType);
     case 'ReplaceRewardWheelOffer':
       return rewardOfferLabel(catalog, command.value);
+    case 'ReplaceRewardWheelOfferCount':
+      return command.offerCount === 1 ? 'one offer' : 'two offers';
     case 'ReplaceRewardWheelPicked':
       return command.pickedOfferIndex === 1 ? 'left pick' : 'right pick';
     case 'ReplaceLockedExit': {
@@ -580,6 +582,29 @@ export interface RunGuessGroup {
   readonly lines: readonly RunGuessLine[];
 }
 
+/** Alternatives by value; a wheel's offer count and the side picked on it read as one. */
+function alternativeValues(catalog: Catalog, commands: readonly ProjectCommand[]): string[] {
+  const values: string[] = [];
+  for (const [index, command] of commands.entries()) {
+    const next = commands[index + 1];
+    if (
+      command.kind === 'ReplaceRewardWheelOfferCount' &&
+      next?.kind === 'ReplaceRewardWheelPicked'
+    )
+      continue;
+    const value = appliedValue(catalog, command);
+    if (value === null) continue;
+    const previous = commands[index - 1];
+    values.push(
+      command.kind === 'ReplaceRewardWheelPicked' &&
+        previous?.kind === 'ReplaceRewardWheelOfferCount'
+        ? `${value} of ${appliedValue(catalog, previous)}`
+        : value,
+    );
+  }
+  return values;
+}
+
 /**
  * A run's import report, by area in first-seen order. Lines name their room; an area's
  * value-less assumptions collapse into one line.
@@ -595,9 +620,7 @@ export function projectRunGuesses(
   for (const [position, reported] of (entry.report?.entries ?? []).entries()) {
     const roomIndex = reported.record?.roomIndex;
     const value = appliedValue(catalog, reported.applied);
-    const alternatives = (reported.alternatives ?? []).flatMap(
-      (command) => appliedValue(catalog, command) ?? [],
-    );
+    const alternatives = alternativeValues(catalog, reported.alternatives ?? []);
     const group = groups.get(reported.area) ?? {
       lines: [],
       assumedRooms: new Set<number>(),

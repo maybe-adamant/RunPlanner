@@ -658,6 +658,36 @@ describe('run guesses', () => {
     ]);
   });
 
+  it("names a ship wheel's guessed offer count with the sides of two offers that fit as well", () => {
+    const wheel = createRewardWheelAddress(ship, createOccurrenceId('O-r3'), 'wheel1');
+    const count = (offerCount: number): ProjectCommand => ({
+      kind: 'ReplaceRewardWheelOfferCount',
+      wheel,
+      offerCount,
+    });
+    const picked = (pickedOfferIndex: number): ProjectCommand => ({
+      kind: 'ReplaceRewardWheelPicked',
+      wheel,
+      pickedOfferIndex,
+    });
+    const groups = projectRunGuesses(
+      catalog,
+      entry([
+        {
+          area: 'wheel',
+          reason: 'assumption',
+          record: { roomIndex: 5, visit: 1 },
+          address: wheel,
+          applied: count(1),
+          alternatives: [count(2), picked(1), count(2), picked(2)],
+        },
+      ]),
+    );
+    expect(groups.flatMap((group) => group.lines.map((line) => line.text))).toEqual([
+      'Assumed one offer or left pick of two offers, right pick of two offers',
+    ]);
+  });
+
   it('says what a record without earlier runs leaves unmatched', () => {
     const groups = projectRunGuesses(
       catalog,
