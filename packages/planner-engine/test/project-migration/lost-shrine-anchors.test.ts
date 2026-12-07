@@ -4,10 +4,13 @@ import { catalog, createCatalog } from '@run-planner/hades2-catalog';
 import { declarations } from '@run-planner/hades2-catalog/test-support';
 import {
   applyProjectCommand,
+  createAcquisitionEntryAddress,
+  createAcquisitionSiteAddress,
   createExitSelectionAddress,
   createOccurrenceAddress,
   createOccurrenceId,
   createRoomActionAddress,
+  createTraitOfferAddress,
   encodeProjectDocument,
   hermesShrineDeliveryEntryKey,
   parseProjectDocument,
@@ -16,7 +19,10 @@ import {
   type RoomActionReference,
 } from '@run-planner/engine/authored-project';
 import { standShrinesOffLostAnchors } from '@run-planner/engine/project-migration';
-import { simulateProjectAssembly } from '@run-planner/engine/simulation';
+import {
+  createPreparedProjectCandidateSession,
+  simulateProjectAssembly,
+} from '@run-planner/engine/simulation';
 import { purchaseTestHermesShrineOffer } from '@run-planner/test-fixtures/shared';
 import {
   loadSurfaceNOPQProject,
@@ -47,6 +53,13 @@ const catalogBefore = createCatalog({
 
 const reprieve = createOccurrenceAddress(pBiome, createOccurrenceId('surface-p-7-2-p_reprieve01'));
 const boss = createOccurrenceId('surface-p-preboss-shop:boss');
+const bossEntry = createAcquisitionEntryAddress(
+  createAcquisitionSiteAddress(createOccurrenceAddress(pBiome, boss), 'hermesShrineDelivery'),
+  hermesShrineDeliveryEntryKey(
+    createOccurrenceAddress(pBiome, createOccurrenceId('surface-p-7-2-p_reprieve01')),
+    'initial:secondLeft',
+  ),
+);
 const rushedKey = hermesShrineDeliveryEntryKey(reprieve, 'initial:first');
 const laterKey = hermesShrineDeliveryEntryKey(reprieve, 'initial:secondLeft');
 const rushedPickup: RoomActionReference = {
@@ -57,7 +70,8 @@ const rushedPickup: RoomActionReference = {
 
 /**
  * A plan saved at 105.0 through the P Reprieve, buying from its Shrine on the
- * lost base: one item rushed and picked up there, one delivered at the Boss.
+ * lost base: one item rushed and picked up there, and a boon box delivered at
+ * the Boss, its boon picked there.
  */
 function savedBefore(): ProjectDocument {
   let project = applyProjectCommand(loadSurfaceNOPQProject(), catalogBefore, {
@@ -75,7 +89,7 @@ function savedBefore(): ProjectDocument {
   });
   for (const [slotKey, rewardType] of [
     ['first', 'HealBigDrop'],
-    ['secondLeft', 'MaxHealthDrop'],
+    ['secondLeft', 'BlindBoxLoot'],
     ['secondRight', 'MaxManaDrop'],
   ] as const)
     project = applyProjectCommand(project, catalogBefore, {
@@ -104,7 +118,25 @@ function savedBefore(): ProjectDocument {
     delay: 2,
     rushed: false,
   });
-  return placeDueHermesShrineDeliveries(project, catalogBefore);
+  project = placeDueHermesShrineDeliveries(project, catalogBefore);
+  project = applyProjectCommand(project, catalogBefore, {
+    kind: 'ReplaceAcquisitionEntryOffer',
+    entry: bossEntry,
+    value: { rewardType: 'BlindBoxLoot', payload: { kind: 'BoonSource', source: 'ApolloUpgrade' } },
+  });
+  // The box's Apollo screen, as the editor starts it, with its third boon picked.
+  const assembly = simulateProjectAssembly(catalogBefore, project);
+  const screen = createTraitOfferAddress(bossEntry, 'hiddenSource');
+  const draft = createPreparedProjectCandidateSession(
+    catalogBefore,
+    assembly,
+  ).traitOfferStartingOutcome(screen, 'Apollo');
+  if (draft?.kind !== 'traits') throw new Error('the box has no Apollo screen');
+  return applyProjectCommand(project, catalogBefore, {
+    kind: 'ReplaceTraitOffer',
+    trait: screen,
+    value: { ...draft, selectedOptionKey: 'option3' },
+  });
 }
 
 function pOccurrence(project: ProjectDocument, occurrenceId: string) {
@@ -133,7 +165,7 @@ describe('a Shrine on the base P_Reprieve01 lost at 105.1', () => {
     catalog,
   );
 
-  it('was saved selling two items, one picked up there and one at the Boss', () => {
+  it('was saved selling two items, one picked up there and a boon box opened at the Boss', () => {
     expect(pOccurrence(saved, reprieve.occurrenceId).hermesShrine?.anchorId).toBe(LOST_ANCHOR);
     expect(kindsAndKeys(saved, reprieve.occurrenceId)).toEqual([
       ['interactIncomingReward', undefined],
@@ -147,6 +179,15 @@ describe('a Shrine on the base P_Reprieve01 lost at 105.1', () => {
       ['collectRequiredReward', undefined],
       ['interactAcquisitionEntry', laterKey],
     ]);
+    expect(
+      pOccurrence(saved, boss).acquisitionSites?.hermesShrineDelivery?.pickupEntries?.[laterKey],
+    ).toMatchObject({
+      offer: {
+        rewardType: 'BlindBoxLoot',
+        payload: { kind: 'BoonSource', source: 'ApolloUpgrade' },
+      },
+      traitOffersByAcquisitionRole: { hiddenSource: { selectedOptionKey: 'option3' } },
+    });
   });
 
   it('keeps the Shrine and its stock on None, without its sales or their deliveries', () => {

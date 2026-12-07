@@ -46,3 +46,4 @@ export { legacyRareEpicHexTrees } from './legacy-hex-trees';
 export { legacySchema99Body } from './legacy-schema-99';
 export { legacySchema100Body } from './legacy-schema-100';
 export { legacySchema101Body } from './legacy-schema-101';
+export { legacySchema104Body } from './legacy-schema-104';

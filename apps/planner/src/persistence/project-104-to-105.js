@@ -11,6 +11,7 @@ import {
   settleProjectFills,
   settleProjectUpgrade,
   stampRoomActionItemContent,
+  standShrinesOffLostAnchors,
 } from '@run-planner/engine/project-migration';
 import { simulateProjectAssembly } from '@run-planner/engine/simulation';
 
@@ -116,12 +117,14 @@ export function migrateProjectDocumentRecoveredBy(value, context, recoverLegacy)
   const outcomes = lifted.outcomes;
   let legacy = savedVersion < 103 ? legacyTimedOutcomes : [];
   const possible = withoutImpossibleState(lifted.document, catalog, savedRevision);
+  // The 105.1 load step's Shrine release, here since this step decodes the plan first.
+  const released = standShrinesOffLostAnchors(
+    savedVersion < 103 ? stampRoomActionItemContent(possible, catalog) : possible,
+    catalog,
+  );
   let project;
   try {
-    project = parseProjectDocument(
-      JSON.stringify(savedVersion < 103 ? stampRoomActionItemContent(possible, catalog) : possible),
-      catalog,
-    );
+    project = parseProjectDocument(JSON.stringify(released), catalog);
   } catch (error) {
     if (outcomes.length === 0) return possible;
     throw new Error(

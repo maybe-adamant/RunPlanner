@@ -65,6 +65,7 @@ import {
   legacySchema99Body,
   legacySchema100Body,
   legacySchema101Body,
+  legacySchema104Body,
   withItemContents,
 } from '@run-planner/test-fixtures/shared';
 import {
@@ -386,6 +387,58 @@ describe('project document loader', () => {
     it('is refused by strict decoding from 105.1 on', () => {
       expect(() => loadProjectDocument(saved(1), catalog)).toThrow(
         'is not a ChallengeSwitchBase of P_Reprieve01',
+      );
+    });
+
+    it('stands on None in a 103 plan whose Embryo still held its blessings', () => {
+      const checkpoint = loadSurfaceScheduledLifecycleCheckpoint();
+      type Occurrence = Record<string, unknown> & { occurrenceId: string };
+      /** The checkpoint as 103 saved it: each blessing on the Embryo by cycle, in route order. */
+      const at103 = legacySchema104Body(JSON.parse(encodeProjectDocument(checkpoint))) as {
+        route: {
+          loadout: { keepsakeEquipResults: Record<string, unknown> };
+          biomes: { topology: { occurrences: Occurrence[] } | null }[];
+        };
+      };
+      const blessings: unknown[] = [];
+      for (const biome of at103.route.biomes)
+        for (const occurrence of biome.topology?.occurrences ?? []) {
+          const landed = occurrence.transcendentEmbryoOutcomes as Record<string, unknown>;
+          if (landed !== undefined) {
+            blessings.push(...Object.values(landed));
+            delete occurrence.transcendentEmbryoOutcomes;
+          }
+          if (occurrence.occurrenceId === reprieveId)
+            occurrence.hermesShrine = {
+              offerBySlot: {
+                first: { rewardType: 'HealBigDrop', delay: 3 },
+                secondLeft: { rewardType: 'MaxHealthDrop', delay: 3 },
+                secondRight: { rewardType: 'MaxManaDrop', delay: 3 },
+              },
+              anchorId: 747525,
+            };
+        }
+      at103.route.loadout.keepsakeEquipResults.transcendentEmbryoTransformations =
+        Object.fromEntries(blessings.map((blessing, index) => [String(index + 1), blessing]));
+      expect(blessings).toHaveLength(4);
+      const opened = loadProjectDocument(
+        JSON.stringify({ ...at103, schemaVersion: 103, schemaRevision: 5 }),
+        catalog,
+      ).project;
+      const expected = JSON.parse(encodeProjectDocument(checkpoint)) as typeof at103;
+      const reprieve = expected.route.biomes
+        .flatMap((biome) => biome.topology?.occurrences ?? [])
+        .find(({ occurrenceId }) => occurrenceId === reprieveId)!;
+      reprieve.hermesShrine = {
+        offerBySlot: {
+          first: { rewardType: 'HealBigDrop', delay: 3 },
+          secondLeft: { rewardType: 'MaxHealthDrop', delay: 3 },
+          secondRight: { rewardType: 'MaxManaDrop', delay: 3 },
+        },
+        anchorId: 'none',
+      };
+      expect(encodeProjectDocument(opened)).toBe(
+        encodeProjectDocument(parseProjectDocument(JSON.stringify(expected), catalog)),
       );
     });
   });
