@@ -155,6 +155,9 @@ jobs:
             exit 1
           fi
           rm -f "${bundled[@]}"
+          # Extraction leaves the AppDir 0700; appimagetool refuses an AppDir other users cannot read.
+          chmod -R a+rX "${appdir}"
+          chmod a+rx "${appdir}/AppRun"
           plugin="${XDG_CACHE_HOME:-${HOME}/.cache}/tauri/linuxdeploy-plugin-appimage.AppImage"
           ARCH=x86_64 LDAI_OUTPUT="${APPIMAGE}" "${plugin}" --appdir "${appdir}"
           rm -rf "${work}"
