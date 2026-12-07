@@ -6,7 +6,10 @@ import {
 } from '@run-planner/engine/authored-project';
 import type { Catalog } from '@run-planner/engine/catalog-schema';
 import { PROJECT_TRANSITION_STEPS } from './project-transitions.js';
-import { forcePlacedToolPointsByPreviousRuns } from './project-104-to-105.js';
+import {
+  forcePlacedToolPointsByPreviousRuns,
+  standShrinesOffLostAnchors,
+} from './project-104-to-105.js';
 import {
   dropAutomaticRewardRows,
   dropRouteExcludedObjects,
@@ -249,23 +252,33 @@ function dropImpossibleState(
 // From 104.1 a boss-area tool target needs its previous-run flag.
 const PREVIOUS_RUN_TOOL_FLAGS_MAJOR = 104;
 const PREVIOUS_RUN_TOOL_FLAGS_REVISION = 1;
+// From 105.1 P_Reprieve01 lists no anchor, so no Shrine stands on its former one.
+const LOST_SHRINE_ANCHORS_MAJOR = 105;
+const LOST_SHRINE_ANCHORS_REVISION = 1;
 
 /**
  * Every load step a plan's saved schema calls for: the impossible state it
- * drops, and from before 104.1 the previous-run tool flags its boss-area
- * Shovel and Pickaxe targets relied on without saying so.
+ * drops, from before 104.1 the previous-run tool flags its boss-area Shovel
+ * and Pickaxe targets relied on without saying so, and from before 105.1 each
+ * Shrine on an anchor its room lost released, with the sales it can no longer
+ * make. That last step decodes the plan, so it runs once the others made it
+ * decodable.
  */
 function loadSteps(
   document: unknown,
   catalog: Catalog,
   saved: { readonly schemaVersion: number; readonly schemaRevision: number },
 ): unknown {
+  const before = (major: number, revision: number) =>
+    saved.schemaVersion < major ||
+    (saved.schemaVersion === major && saved.schemaRevision < revision);
   const possible = dropImpossibleState(document, catalog, saved);
-  return saved.schemaVersion < PREVIOUS_RUN_TOOL_FLAGS_MAJOR ||
-    (saved.schemaVersion === PREVIOUS_RUN_TOOL_FLAGS_MAJOR &&
-      saved.schemaRevision < PREVIOUS_RUN_TOOL_FLAGS_REVISION)
+  const flagged = before(PREVIOUS_RUN_TOOL_FLAGS_MAJOR, PREVIOUS_RUN_TOOL_FLAGS_REVISION)
     ? forcePlacedToolPointsByPreviousRuns(possible, catalog)
     : possible;
+  return before(LOST_SHRINE_ANCHORS_MAJOR, LOST_SHRINE_ANCHORS_REVISION)
+    ? standShrinesOffLostAnchors(flagged, catalog)
+    : flagged;
 }
 
 function currentProject(

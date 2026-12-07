@@ -48,7 +48,15 @@ for a plan saved before 104, as the 103 → 104 step did for 103: it places thos
 outcomes at their landings and, for a plan saved before 103, recovers the pre-99
 outcomes, upgrade-settles the plan and stamps its Trial rows; a plan saved
 before 103.2 has its reached blanks filled. The migration context carries the
-revision the plan was saved at. The plan wire and game module admit 105.0.
+revision the plan was saved at. The plan wire and game module admit 105.1.
+
+Revision 105.1 drops P_Reprieve01's one `ChallengeSwitchBase` (747525), on
+which the game never places an object, so a Shrine there stands on None and
+sells nothing. A plan saved before 105.1 whose Shrine stands on an anchor its
+room no longer lists loads with that Shrine and its stock kept: blank where
+another anchor is free for it, else on None, its purchases and rushes removed
+with every delivery they made and the choices taken from them. An earlier game
+module refuses the published plan.
 
 Revision 104.11 publishes Fallback Gold wherever the game shows it: a Hammer
 or NPC screen with nothing left to offer, and a Pom screen with no boon to

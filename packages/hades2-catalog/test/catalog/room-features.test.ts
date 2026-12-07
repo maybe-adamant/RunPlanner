@@ -187,6 +187,8 @@ describe('room feature declarations', () => {
           'P_PreBoss01',
           'P_Story01',
         ].map((name) => [name, 0.13, false]),
+        // P_Reprieve01's map lists one base, but the game never stands its Shrine there.
+        ['P_Reprieve01', 1, false],
         ...[
           'Q_Boss01',
           'Q_Boss02',

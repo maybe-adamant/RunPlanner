@@ -195,6 +195,8 @@ const toolPointObjects = {
 
 const round = (value) => Math.round(value * 100) / 100 + 0;
 const point = (thing) => ({ id: thing.id, x: round(thing.x), y: round(thing.y) });
+// P_Reprieve01's map lists ChallengeSwitchBase 747525, but the game never places an object on it.
+const objectlessAnchorIds = { P_Reprieve01: [747525] };
 const byId = (left, right) => left.id - right.id;
 
 function thingsNamed(things, name) {
@@ -544,7 +546,9 @@ export function extractRoomMapPoints(content, declarations) {
     const heroExits = thingsNamed(things, 'HeroExit');
     const heroStarts = thingsNamed(things, 'HeroStart');
     const heroEnds = thingsNamed(things, 'HeroEnd');
-    const challengeSwitchAnchors = thingsNamed(things, 'ChallengeSwitchBase').map(point);
+    const challengeSwitchAnchors = thingsNamed(things, 'ChallengeSwitchBase')
+      .filter((thing) => !objectlessAnchorIds[room.gameName]?.includes(thing.id))
+      .map(point);
     const wellPin = inheritedField(roomData, room.gameName, 'WellShopChallengeBaseId');
     const wellAnchorId = wellPin === undefined ? undefined : Number(wellPin);
     if (wellAnchorId !== undefined && !challengeSwitchAnchors.some((a) => a.id === wellAnchorId))

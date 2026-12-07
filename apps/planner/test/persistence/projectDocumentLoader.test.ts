@@ -349,6 +349,47 @@ describe('project document loader', () => {
     });
   });
 
+  describe('a Shrine on the base P_Reprieve01 lost at 105.1', () => {
+    const reprieveId = 'surface-p-7-2-p_reprieve01';
+    const saved = (revision: number) => {
+      const document = JSON.parse(encodeProjectDocument(loadSurfaceNOPQProject())) as {
+        route: {
+          biomes: { biomeKey: string; topology: { occurrences: Record<string, unknown>[] } }[];
+        };
+      };
+      const occurrences = document.route.biomes.find((biome) => biome.biomeKey === 'P')!.topology
+        .occurrences;
+      const index = occurrences.findIndex(({ occurrenceId }) => occurrenceId === reprieveId);
+      // Its Shrine as 105.0 stored it once reached: stocked, on the map's one base.
+      occurrences[index] = {
+        ...occurrences[index],
+        hermesShrine: {
+          offerBySlot: {
+            first: { rewardType: 'HealBigDrop', delay: 3 },
+            secondLeft: { rewardType: 'MaxHealthDrop', delay: 3 },
+            secondRight: { rewardType: 'MaxManaDrop', delay: 3 },
+          },
+          anchorId: 747525,
+        },
+      };
+      return JSON.stringify({ ...document, schemaRevision: revision });
+    };
+
+    it('stands on None once loaded from 105.0', () => {
+      const opened = loadProjectDocument(saved(0), catalog).project;
+      const reprieve = opened.route.biomes
+        .find((biome) => biome.biomeKey === 'P')!
+        .topology!.occurrences.find(({ occurrenceId }) => occurrenceId === reprieveId)!;
+      expect(reprieve.hermesShrine?.anchorId).toBe('none');
+    });
+
+    it('is refused by strict decoding from 105.1 on', () => {
+      expect(() => loadProjectDocument(saved(1), catalog)).toThrow(
+        'is not a ChallengeSwitchBase of P_Reprieve01',
+      );
+    });
+  });
+
   describe("a Sea Star copy of an Anomaly's reward, which never duplicates", () => {
     const g = createBiomeAddress('Underworld', 'G');
     const anomalyId = createOccurrenceId('golden-g-b3-e2');

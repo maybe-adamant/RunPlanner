@@ -36,3 +36,4 @@ export function migrateProjectDocumentRecoveredBy(
   }) => LegacyTimedOutcomeRecovery,
 ): unknown;
 export function forcePlacedToolPointsByPreviousRuns(document: unknown, catalog: Catalog): unknown;
+export function standShrinesOffLostAnchors(document: unknown, catalog: Catalog): unknown;

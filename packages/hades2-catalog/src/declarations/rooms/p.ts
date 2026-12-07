@@ -787,7 +787,8 @@ export const pRooms = [
   {
     gameName: 'P_Reprieve01',
     secretPointAnchorCount: 1,
-    ...surfaceShopHost(1, false, 1),
+    // The game never stands an object on this map's one ChallengeSwitchBase.
+    ...surfaceShopHost(1, false, 0),
     resourcePointSupport: normalResourcePointSupport(['Pickaxe', 'Exorcism', 'Shovel', 'Fishing']),
     label: 'Fountain',
     hasRequiredFountain: true,

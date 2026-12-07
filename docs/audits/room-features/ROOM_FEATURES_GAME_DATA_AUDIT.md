@@ -406,9 +406,13 @@ Underworld one, so no room rolls both stores. The exact map-anchor matrix, count
 | P     | `P_Combat01`-`P_Combat03`, `P_Combat05`-`P_Combat19`, `P_Reprieve01`      | `1,2,1`; `2,2,2,1,2,2,1,2,2,1,2,2,1,2,1`; Reprieve 1                      |
 | Q     | `Q_Combat01`-`Q_Combat13`, `Q_Combat16`                                   | `1,1,1,2,1,1,1,2,2,2,2,1,1`; `Q_Combat16` 1                               |
 
-Declaration-eligible zero-anchor rooms, where the store rolls and never has
-its object, are `N_Shop01`, `N_Sub05`, `O_Combat01`, `O_MiniBoss01`,
-`P_Combat04`, `Q_Combat14`, `Q_Combat15` and the eligible Intro, Story,
+`P_Reprieve01`'s map holds one base (747525), but the room never hosts a
+Shrine in game (observed on Dec 1 and Dec 3 2026, mechanism unknown), while
+`O_Reprieve01`, with the same declaration, hosts one normally; the catalog
+gives `P_Reprieve01` no anchor. Declaration-eligible zero-anchor rooms, where
+the store rolls and never has its object, are `N_Shop01`, `N_Sub05`,
+`O_Combat01`, `O_MiniBoss01`, `P_Combat04`, `P_Reprieve01`, `Q_Combat14`,
+`Q_Combat15` and the eligible Intro, Story,
 miniboss, Preboss and Boss maps of O, P and Q. Intro, Hub, Story, ordinary
 Shop, Boss, Preboss, and Q Postboss maps have no usable anchor. N/O/P Postboss maps retain one anchor. `HandleSecretSpawns`
 (`RoomLogic.lua:4891-5045`) visits Well, Sell Shop, Shrine, Challenge Switch

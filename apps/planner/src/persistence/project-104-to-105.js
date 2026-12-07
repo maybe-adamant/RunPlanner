@@ -182,3 +182,5 @@ function withoutImpossibleState(document, catalog, revision) {
 
 /** From 104.1 a boss-area tool target needs its previous-run flag; the loader adds it to an earlier plan. */
 export { forcePlacedToolPointsByPreviousRuns } from '@run-planner/engine/project-migration';
+/** From 105.1 no Shrine stands on an anchor its room no longer lists; the loader releases it in an earlier plan. */
+export { standShrinesOffLostAnchors } from '@run-planner/engine/project-migration';

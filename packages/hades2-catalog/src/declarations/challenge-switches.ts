@@ -176,7 +176,6 @@ export const challengeSwitches = {
     'O_PostBoss01',
     'O_Reprieve01',
     'P_PostBoss01',
-    'P_Reprieve01',
     // RoomDataN.lua BaseN_SubRooms.
     'N_Sub01',
     'N_Sub02',

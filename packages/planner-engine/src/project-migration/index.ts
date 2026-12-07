@@ -15,6 +15,7 @@ export { dropAutomaticRewardRows } from './automatic-reward-rows';
 export { dropUnduplicableSeaStarDuplicates } from './unduplicable-sea-star-duplicates';
 export { addHeraclesBountySites } from './heracles-bounty-sites';
 export { liftDevotionPairs } from './devotion-pairs';
+export { standShrinesOffLostAnchors } from './lost-shrine-anchors';
 export { settleProjectFills, settleProjectUpgrade } from '../simulation/edit-settlement';
 export {
   recoverLegacyTimedOutcomes,

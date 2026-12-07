@@ -426,10 +426,13 @@ function authorOrdinaryShrine(
 }
 
 /** Places each due delivery at the host and phase the engine derives, in route order. */
-export function placeDueHermesShrineDeliveries(project: ProjectDocument): ProjectDocument {
+export function placeDueHermesShrineDeliveries(
+  project: ProjectDocument,
+  fixtureCatalog: typeof catalog = catalog,
+): ProjectDocument {
   let next = project;
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const assembly = simulateProjectAssembly(catalog, next);
+    const assembly = simulateProjectAssembly(fixtureCatalog, next);
     const required = assembly.evaluation.findings.find(
       (finding) => finding.code === 'hermesShrineDeliveryPlacementRequired',
     );
@@ -447,12 +450,12 @@ export function placeDueHermesShrineDeliveries(project: ProjectDocument): Projec
     if (contact === undefined || contact.kind !== 'hermesShrineDelivery')
       throw new Error(`Shrine delivery ${origin.entryKey} has no derived due contact`);
     const placement = timedPickupPlacementForProjectEvaluationAssembly(
-      catalog,
+      fixtureCatalog,
       assembly,
       contact.address,
     );
     if (placement === undefined) throw new Error(`cannot place ${origin.entryKey}`);
-    next = applyProjectCommand(next, catalog, placement);
+    next = applyProjectCommand(next, fixtureCatalog, placement);
   }
   throw new Error('Shrine delivery placement exceeded its bound');
 }

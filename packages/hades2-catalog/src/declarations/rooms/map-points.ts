@@ -13306,7 +13306,7 @@ export const roomMapPoints: Readonly<Record<string, RoomMapPoints>> = {
       { startPointId: 776163, endPointId: 744856, direction: 'Left' },
     ],
     secretPoints: [{ id: 410264, x: 25417.36, y: 21417.79 }],
-    challengeSwitchAnchors: [{ id: 747525, x: 24612.35, y: 20844.8 }],
+    challengeSwitchAnchors: [],
     lootPoints: [{ id: 744587, x: 24181.85, y: 21178.39 }],
     rewardPoint: { id: 744587, x: 24181.85, y: 21178.39 },
     freeSpotPool: [
