@@ -217,15 +217,8 @@ function status(catalog: Catalog, summary: RecentRunSummary, importing: boolean)
     label: summary.modded ? 'Partial · modded' : label('Partial', summary.reportCount),
     reason,
   });
-  const [capped, ...moreCapped] = summary.cappedRooms;
-  if (capped !== undefined)
-    return partial(
-      moreCapped.length === 0
-        ? `${roomText(catalog, capped)} needs a longer search.`
-        : `${roomText(catalog, capped)} and ${moreCapped.length} more ${
-            moreCapped.length === 1 ? 'room need' : 'rooms need'
-          } a longer search.`,
-    );
+  // A capped room that still found a sequence matching the record is an unsettled order, a
+  // guess like any other; one that found none stops the plan.
   if (summary.gap) return partial('A room was missed; the plan ends before it.');
   if (summary.gameClosed) return partial('The game was closed during the run.');
   if (summary.importKind === 'stopped') return partial('The plan ends early.');

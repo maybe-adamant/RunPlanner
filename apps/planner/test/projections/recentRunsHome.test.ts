@@ -274,31 +274,41 @@ describe('recent runs view', () => {
     ]);
   });
 
-  it('names the room whose search was cut short or stalled in the status reason', () => {
+  it('names the room whose search stalled in the status reason', () => {
     const postBoss = recordedRoomLabel(catalog, 'O_PostBoss01');
     const rows = view([
-      summary({ cappedRooms: [{ order: 31, name: 'O_PostBoss01' }] }),
-      summary({
-        cappedRooms: [
-          { order: 31, name: 'O_PostBoss01' },
-          { order: 24, name: 'O_Combat05' },
-        ],
-      }),
       summary({
         failure: 'stalled',
         halt: { kind: 'stalled', room: { order: 31, name: 'O_PostBoss01' } },
       }),
       summary({ failure: 'cancelled', halt: { kind: 'cancelled' } }),
     ]).rows;
-    expect(rows.map((row) => row.status.kind)).toEqual([
-      'partial',
-      'partial',
-      'notImported',
-      'cancelled',
+    expect(rows.map((row) => row.status)).toEqual([
+      {
+        kind: 'notImported',
+        label: 'Not imported',
+        reason: `Room 31, ${postBoss} took too long to search.`,
+      },
+      { kind: 'cancelled', label: 'Cancelled', reason: null },
     ]);
-    for (const row of rows.slice(0, 3)) expect(row.status.reason).toContain(`Room 31, ${postBoss}`);
-    expect(rows[1]!.status.reason).toContain('1 more');
-    expect(rows.map((row) => row.action.kind)).toEqual(['add', 'add', 'none', 'none']);
+    expect(rows.map((row) => row.action.kind)).toEqual(['none', 'none']);
+  });
+
+  it('counts a capped room among the guesses of a complete import, offering a longer search', () => {
+    const capped = { order: 29, name: 'H_Combat05' };
+    const rows = view([
+      summary({ modded: true, reportCount: 7, cappedRooms: [capped] }),
+      // A capped room no sequence fits ends the plan there.
+      summary({ importKind: 'stopped', reportCount: 3, cappedRooms: [capped] }),
+    ]).rows;
+    expect(rows.map((row) => row.status)).toEqual([
+      { kind: 'imported', label: 'Imported · 7 guesses', reason: null },
+      { kind: 'partial', label: 'Partial · 3 guesses', reason: 'The plan ends early.' },
+    ]);
+    expect(rows.map((row) => row.retry)).toEqual([
+      { kind: 'longer', searchLevel: 1, minutes: RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000 },
+      { kind: 'longer', searchLevel: 1, minutes: RUN_IMPORT_BUDGETS[1]!.stallMs / 60_000 },
+    ]);
   });
 
   it('shows the import underway as its row status, and its room progress on the indicator', () => {
@@ -548,6 +558,7 @@ describe('run guesses', () => {
         { area: 'doors', reason: 'assumption', ...at(3) },
         { area: 'doors', reason: 'assumption', ...at(3) },
         { area: 'roomActionOrder', reason: 'assumption', ...at(4) },
+        { area: 'roomActionOrder', reason: 'searchCapped', ...at(4) },
         {
           area: 'conversion',
           reason: 'assumption',
@@ -593,11 +604,11 @@ describe('run guesses', () => {
       ['Ship wheels', null],
       ['Route', null],
     ]);
-    expect(groups.find((group) => group.area === 'roomActionOrder')!.lines).toEqual([]);
     expect(
       groups.flatMap((group) => group.lines.map((line) => [line.order, line.room, line.text])),
     ).toEqual([
       [4, `Erebus · ${room('F_Combat10')}`, `Replaced ${room('F_Combat21')}`],
+      [5, `Erebus · ${room('F_Combat19')}`, 'Search cut short'],
       [3, `Erebus · ${room('F_Combat03')}`, 'Assumed Pom of Power'],
       [2, `Erebus · ${room('F_Combat09')}`, 'Guessed'],
       [6, `Erebus · ${room('F_Story01')}`, 'Not supported'],
@@ -619,7 +630,7 @@ describe('run guesses', () => {
       groups.flatMap((group) =>
         group.lines.filter((line) => line.mismatch).map((line) => line.key),
       ),
-    ).toEqual(['9']);
+    ).toEqual(['10']);
   });
 
   it("names a ship wheel's guessed side and the side that fits as well", () => {
