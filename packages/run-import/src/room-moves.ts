@@ -99,7 +99,7 @@ import {
   withinSavedLosses,
   type Replaced,
 } from './store-brackets';
-import { mixedLeftUses, sideSplits } from './wheels';
+import { wheelReadings } from './wheels';
 
 /*
  * The room search: every record room is composed by searching the engine's
@@ -599,6 +599,22 @@ function purchaseKey(
     default:
       return undefined;
   }
+}
+
+/** A wheel's authored offer count. */
+function authoredOfferCount(
+  context: RunImportContext,
+  facts: RoomFacts,
+  wheelKey: string,
+): number | undefined {
+  const occurrence = authoredOccurrence(
+    context.assembly().project,
+    facts.biomeKey,
+    facts.occurrenceId,
+  );
+  return occurrence?.state.kind === 'shipCombat'
+    ? occurrence.state.wheels[wheelKey]?.offerCount
+    : undefined;
 }
 
 /** The side a wheel's authored choice picks. */
@@ -2339,7 +2355,7 @@ export function searchRoomMoves(
   };
 
   const root: Path = { steps: [], tally: EMPTY_TALLY, nodes: [] };
-  const left = shipSides(context, facts);
+  const readings = shipReadings(facts);
   // A Shop slot the record does not name holds each option it may, before anything is played;
   // one the engine supports no option for keeps its draw, reported unread. Each such slot
   // multiplies the root's branches by its options.
@@ -2379,32 +2395,30 @@ export function searchRoomMoves(
   };
   context.probe(() =>
     stocked(root, 0, (start) => {
-      if (left === undefined) {
+      if (readings === undefined) {
         visit(sweep(start));
         return;
       }
-      // Which wheels took the Left side, when the record counts both sides used.
-      for (const split of sideSplits(left.wheels.length, left.left))
+      // How many offers each wheel showed and which side it took, when the record leaves it open.
+      const biome = createBiomeAddress(facts.address.routeKey, facts.biomeKey);
+      for (const reading of readings)
         context.probe(() => {
-          const commands = split.flatMap((picked, index): ProjectCommand[] =>
-            authoredPick(context, facts, left.wheels[index]!) === picked
-              ? []
-              : [
-                  {
-                    kind: 'ReplaceRewardWheelPicked',
-                    wheel: createRewardWheelAddress(
-                      createBiomeAddress(facts.address.routeKey, facts.biomeKey),
-                      facts.occurrenceId,
-                      left.wheels[index]!,
-                    ),
-                    pickedOfferIndex: picked,
-                  },
-                ],
-          );
+          const commands = reading.flatMap(({ offers, picked }, index): ProjectCommand[] => {
+            const wheel = createRewardWheelAddress(biome, facts.occurrenceId, `wheel${index + 1}`);
+            return [
+              ...(authoredOfferCount(context, facts, wheel.wheelKey) === offers
+                ? []
+                : [{ kind: 'ReplaceRewardWheelOfferCount' as const, wheel, offerCount: offers }]),
+              ...(offers === 1 || authoredPick(context, facts, wheel.wheelKey) === picked
+                ? []
+                : [{ kind: 'ReplaceRewardWheelPicked' as const, wheel, pickedOfferIndex: picked }]),
+            ];
+          });
+          const label = reading
+            .map(({ offers, picked }) => (offers === 1 ? 's' : picked))
+            .join(',');
           const next =
-            commands.length === 0
-              ? start
-              : apply(start, `sides ${split.join(',')}`, commands, EMPTY_TALLY);
+            commands.length === 0 ? start : apply(start, `wheels ${label}`, commands, EMPTY_TALLY);
           if (next !== undefined) visit(next);
         });
     }),
@@ -2493,19 +2507,10 @@ function purchaseSpent(
     : (tally.bought[purchase.key] ?? 0) >= recorded.bought;
 }
 
-/** A Ship room whose record counts both sides used, with the wheels in setup order. */
-function shipSides(
-  context: RunImportContext,
-  facts: RoomFacts,
-): { readonly wheels: readonly string[]; readonly left: number } | undefined {
-  for (const { room } of facts.visits) {
-    if (room.wheels === undefined) continue;
-    const left = mixedLeftUses(room);
-    return left === undefined
-      ? undefined
-      : { wheels: room.wheels.map((_wheel, wheel) => `wheel${wheel + 1}`), left };
-  }
-  return undefined;
+/** The readings of a Ship room's wheels its record leaves open, canonical first. */
+function shipReadings(facts: RoomFacts): ReturnType<typeof wheelReadings> {
+  const room = facts.visits.find((visit) => visit.room.wheels !== undefined)?.room;
+  return room === undefined ? undefined : wheelReadings(room);
 }
 
 /** The room's own questions, its doors' rewards among them: an offered door's occurrence is its source's. */

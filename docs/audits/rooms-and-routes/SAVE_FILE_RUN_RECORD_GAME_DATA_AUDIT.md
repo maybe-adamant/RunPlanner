@@ -494,7 +494,9 @@ matter. A wheel reroll press (`AttemptRerollShipWheel`,
 and excludes the offer's original type and every type currently on the wheel.
 
 A room with one left and one right pick across two setups cannot assign sides
-to setups; the importer solves the split (see Planner disposition). Capture S `O_Combat05`: MetaProgress lost `GiftDrop` and the picked
+to setups, nor can a room that mixes a `ShipsSteeringWheel` use with
+Left/Right uses assign offer counts; the importer solves the assignment (see
+Planner disposition). Capture S `O_Combat05`: MetaProgress lost `GiftDrop` and the picked
 `MetaCardPointsCommonBigDrop`; RunProgress lost the picked `SpellDrop`,
 `MaxManaDrop`, and `MaxHealthDrop`, the last being the Artificer roll that
 replaced the Meta pickup.
@@ -844,12 +846,14 @@ stale or missing one proves nothing.
   of wheels whose side is unknown stay open. A picked offer whose god the
   save does not name takes the one god the room's screens or uses name, else
   the god the next entry save accepts.
-- A ship room whose two-offer wheels used both sides first authors the
-  canonical split, the first wheels in setup order taking the Left uses. The
-  solve then also tries every other split consistent with the Left and Right
-  counts, moving each pick with its authorship to the other side, and groups
-  those fits by exit state as above; a wheel whose side differs between groups
-  is reported as not in the record with the other side as its alternative.
+- A ship room whose record leaves its wheels' offer counts or sides open
+  (two-offer wheels that used both sides, or one- and two-offer wheels in one
+  room) first authors the canonical reading, the first wheels in setup order
+  taking the single uses, then the Left uses. The solve then also tries every
+  other reading consistent with the single, Left and Right counts, moving each
+  pick with its authorship, and groups those fits by exit state as above; a
+  wheel whose side differs between groups is reported as not in the record
+  with the other side as its alternative.
   A swap cannot carry what was generated from an offer, so in such a room the
   recorded Artificer and Time Piece conversions and the pickups a picked
   trait drops are authored after the split is chosen: each split's simulation

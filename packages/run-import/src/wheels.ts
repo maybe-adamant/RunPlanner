@@ -31,56 +31,59 @@ function shipVisit(
   return undefined;
 }
 
-/**
- * Each wheel's picked offer: Left is the first roll, Right the second. When a
- * room's two-offer wheels used both sides, the record does not say which took
- * which; the first wheels in setup order take the Left uses, a canonical split
- * the room search checks against every other.
- */
-function pickedIndices(room: RunRecordRoom): readonly (number | undefined)[] {
-  const left = mixedLeftUses(room);
-  return (room.wheels ?? []).map((wheel, index) =>
-    wheel.offers === 1 || wheel.side === 'left'
-      ? 1
-      : wheel.side === 'right'
-        ? 2
-        : left === undefined
-          ? undefined
-          : index < left
-            ? 1
-            : 2,
-  );
+/** How many offers a wheel showed and which it picked: Left is the first roll, Right the second. */
+export interface WheelReading {
+  readonly offers: 1 | 2;
+  readonly picked: 1 | 2;
 }
 
-/** The Left uses of a room whose two-offer wheels used both sides; undefined otherwise. */
-export function mixedLeftUses(room: RunRecordRoom): number | undefined {
+const SINGLE: WheelReading = { offers: 1, picked: 1 };
+const LEFT: WheelReading = { offers: 2, picked: 1 };
+const RIGHT: WheelReading = { offers: 2, picked: 2 };
+
+/**
+ * Every reading of a room's wheels in setup order that its use record allows,
+ * when the record leaves some wheel's offers or side open: the single, Left and
+ * Right uses are spread over the wheels in every way, the earlier wheels taking
+ * single then Left uses first, a canonical reading the room search checks
+ * against every other. Undefined when each wheel is recorded, or no reading
+ * spends the uses.
+ */
+export function wheelReadings(
+  room: RunRecordRoom,
+): readonly (readonly WheelReading[])[] | undefined {
   const wheels = room.wheels ?? [];
-  const left = room.uses['ShipsSteeringWheelLeft'] ?? 0;
-  const right = room.uses['ShipsSteeringWheelRight'] ?? 0;
-  return left > 0 &&
-    right > 0 &&
-    left + right === wheels.length &&
-    wheels.every((wheel) => wheel.offers === 2 && wheel.side === undefined)
-    ? left
-    : undefined;
-}
-
-/**
- * Every way to give `left` of `count` wheels in setup order the Left pick, as
- * picked offer indices, the canonical split (Left picks first) first.
- */
-export function sideSplits(count: number, left: number): readonly (readonly number[])[] {
-  const splits: (readonly number[])[] = [];
-  const extend = (prefix: readonly number[], lefts: number) => {
-    if (prefix.length === count) {
-      if (lefts === 0) splits.push(prefix);
+  if (wheels.every((wheel) => wheel.offers === 1 || wheel.side !== undefined)) return undefined;
+  const allowed = wheels.map((wheel) =>
+    wheel.offers === 1
+      ? [SINGLE]
+      : wheel.side === 'left'
+        ? [LEFT]
+        : wheel.side === 'right'
+          ? [RIGHT]
+          : wheel.offers === 2
+            ? [LEFT, RIGHT]
+            : [SINGLE, LEFT, RIGHT],
+  );
+  const readings: (readonly WheelReading[])[] = [];
+  const extend = (prefix: readonly WheelReading[], single: number, left: number, right: number) => {
+    if (prefix.length === wheels.length) {
+      if (single === 0 && left === 0 && right === 0) readings.push(prefix);
       return;
     }
-    if (lefts > 0) extend([...prefix, 1], lefts - 1);
-    if (count - prefix.length > lefts) extend([...prefix, 2], lefts);
+    for (const reading of allowed[prefix.length]!)
+      if (reading === SINGLE && single > 0) extend([...prefix, reading], single - 1, left, right);
+      else if (reading === LEFT && left > 0) extend([...prefix, reading], single, left - 1, right);
+      else if (reading === RIGHT && right > 0)
+        extend([...prefix, reading], single, left, right - 1);
   };
-  extend([], left);
-  return splits;
+  extend(
+    [],
+    room.uses['ShipsSteeringWheel'] ?? 0,
+    room.uses['ShipsSteeringWheelLeft'] ?? 0,
+    room.uses['ShipsSteeringWheelRight'] ?? 0,
+  );
+  return readings.length === 0 ? undefined : readings;
 }
 
 /**
@@ -113,7 +116,8 @@ function importShipWheels(
   roomIndex: number,
 ): void {
   const biome = createBiomeAddress(context.assembly().project.route.routeKey, biomeKey);
-  const picks = pickedIndices(room);
+  // A reading the record leaves open is the canonical one, settled by the room search.
+  const canonical = wheelReadings(room)?.[0];
   for (const [index, recorded] of (room.wheels ?? []).entries()) {
     const wheel = createRewardWheelAddress(biome, occurrence.occurrenceId, wheelKey(index));
     const state = (): RewardWheelState | undefined => {
@@ -130,7 +134,13 @@ function importShipWheels(
       context.note({ area: 'wheel', reason: 'refused', address: wheel, record: record(roomIndex) });
       continue;
     }
-    const picked = picks[index];
+    const offers = recorded.offers ?? canonical?.[index]?.offers;
+    const picked =
+      recorded.offers === 1 || recorded.side === 'left'
+        ? 1
+        : recorded.side === 'right'
+          ? 2
+          : canonical?.[index]?.picked;
     // Each step reads the wheel the previous left: a one-offer count already picks its offer.
     const steps: readonly ((current: RewardWheelState) => ProjectCommand | undefined)[] = [
       (current) =>
@@ -138,9 +148,9 @@ function importShipWheels(
           ? undefined
           : { kind: 'ReplaceRewardWheelStore', wheel, storeKey: recorded.store },
       (current) =>
-        recorded.offers === undefined || current.offerCount === recorded.offers
+        offers === undefined || current.offerCount === offers
           ? undefined
-          : { kind: 'ReplaceRewardWheelOfferCount', wheel, offerCount: recorded.offers },
+          : { kind: 'ReplaceRewardWheelOfferCount', wheel, offerCount: offers },
       (current) =>
         picked === undefined || current.pickedOfferIndex === picked
           ? undefined
@@ -157,9 +167,8 @@ function importShipWheels(
           record: record(roomIndex),
         });
     }
-    // Neither the save nor the use record shows which of two offers was taken;
-    // a split of mixed sides is settled by the room search instead.
-    if (recorded.offers === undefined || picked === undefined)
+    // Neither the save nor the use record shows the wheel's offers or side.
+    if (offers === undefined || picked === undefined)
       context.note({
         area: 'wheel',
         reason: 'notInRecord',
