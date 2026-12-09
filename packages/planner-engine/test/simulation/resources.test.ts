@@ -1621,6 +1621,17 @@ describe('targets behind a door the route does not take', () => {
     expect(executionResources(switched)).toEqual(
       executionResources(place(switched, 'Pickaxe', null)),
     );
+    // Retaken, it forces its point and suppresses the room's other simple one.
+    const retaken = executionResources(take(switched, 'golden-f-b2-e1', exit('exit1')));
+    expect(retaken.occurrences.find((entry) => entry.occurrenceId === 'golden-f-b3-e1')).toEqual({
+      occurrenceId: 'golden-f-b3-e1',
+      pointDispositions: {
+        Pickaxe: 'force',
+        Exorcism: 'native',
+        Shovel: 'suppress',
+        Fishing: 'native',
+      },
+    });
   });
 });
 
@@ -1930,6 +1941,15 @@ describe('Hub and side-room targets no visit enters', () => {
         (finding) => finding.code === 'resourcePlacementUnavailable',
       ),
     ).toEqual([]);
+  });
+
+  it('keeps a side room of a board room no visit enters inactive', () => {
+    // combat10 is on the board but never visited, so its side rooms are never reached.
+    const side = 'surface-n-combat10-sideDoor1';
+    const project = place(side, familyOf(side));
+    const evaluation = simulateProject(catalog, project);
+    expect(evaluation.status).toBe('valid');
+    expect(targetsOf(project).offRouteFamilies).toEqual([familyOf(side)]);
   });
 
   it('judges an entered host at its entry', () => {

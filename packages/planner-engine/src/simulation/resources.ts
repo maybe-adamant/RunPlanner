@@ -178,19 +178,20 @@ const offRouteHostsByTopology = new WeakMap<BiomeTopology, ReadonlySet<Occurrenc
  * The biome's occurrences off its selected route: behind a door, Chaos gate or
  * Contract door the plan does not take. A target there is inactive, like one
  * past the plan end: kept as authored, never judged, counted by no other
- * target's rule and never published, until its door is taken again. A Hub board or side room no visit enters is not off
- * the route: its finding sits where its last chance to be entered closes.
+ * target's rule and never published, until its door is taken again. A board
+ * or side room of a Hub or main room the route enters is not off the route
+ * while no visit enters it: its finding sits where its last chance closes.
  */
 export function offRouteResourceHosts(topology: BiomeTopology | null): ReadonlySet<OccurrenceId> {
   if (topology === null) return new Set();
   const known = offRouteHostsByTopology.get(topology);
   if (known !== undefined) return known;
   const active = structurallyActiveOccurrenceIds(topology);
-  const visited = new Set<OccurrenceId>(
+  const visitable = new Set<OccurrenceId>(
     topology.decisions.flatMap((decision) =>
-      decision.kind === 'hub'
+      decision.kind === 'hub' && active.has(decision.source.occurrenceId)
         ? decision.openTargets.map((target) => target.occurrenceId)
-        : decision.kind === 'localVisit'
+        : decision.kind === 'localVisit' && active.has(decision.sourceOccurrenceId)
           ? Object.values(decision.targetsBySlot).map((target) => target.occurrenceId)
           : [],
     ),
@@ -198,7 +199,7 @@ export function offRouteResourceHosts(topology: BiomeTopology | null): ReadonlyS
   const offRoute: ReadonlySet<OccurrenceId> = new Set(
     topology.occurrences
       .map((occurrence) => occurrence.occurrenceId)
-      .filter((occurrenceId) => !active.has(occurrenceId) && !visited.has(occurrenceId)),
+      .filter((occurrenceId) => !active.has(occurrenceId) && !visitable.has(occurrenceId)),
   );
   offRouteHostsByTopology.set(topology, offRoute);
   return offRoute;
