@@ -106,6 +106,8 @@ export function RouteResourcesPanel({ route }: { readonly route: WorkspaceRoute 
                   {face}
                   {placement.pastPlanEnd === true ? (
                     <span className="route-index-unset">Past the plan end</span>
+                  ) : placement.offRoute === true ? (
+                    <span className="route-index-unset">Behind a door the route doesn't take</span>
                   ) : null}
                 </button>
               )}

@@ -244,7 +244,9 @@ One route-wide reconciliation after every command clears the marker in the
 same step when its occurrence or biome is removed, and clearing the biome's
 topology clears it. Rooms and later biomes past the end stay authored but
 dormant: they are not assessed, raise no findings and publish nothing, so
-moving or removing the end restores them losslessly. An end may name any
+moving or removing the end restores them losslessly. A resource placement on a
+room behind a door the route does not take is dormant the same way
+([Simulation and Validation](SIMULATION_AND_VALIDATION.md#first-blocking-region)). An end may name any
 selected room: an ordinary room, the Preboss, Boss or Postboss (the completion
 chain stays structural), a Hub main room (ending that whole visit, its entered
 side rooms included) or a Hub side room (ending after it). The end's meaning
@@ -463,7 +465,8 @@ branches; they never transfer to the new host. The parent decision's offered
 normal and additional siblings remain. An unresolved selection retains those
 offerings but closes the old target's downstream continuation and fixed
 completion. The old target becomes an unselected leaf; room-local state never
-transfers between it and the new target. A destination that already owns a
+transfers between it and the new target, and a route resource placement on it
+stays there, dormant until the target is selected again. A destination that already owns a
 decision or takes part in a fixed completion, an actual cycle, and duplicate
 ownership are contract errors.
 

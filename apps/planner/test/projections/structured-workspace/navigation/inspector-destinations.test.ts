@@ -585,8 +585,8 @@ describe('workspace inspector destinations', () => {
     ).toBe(false);
   });
 
-  it.each(['golden-f-preboss-shop:postboss', 'golden-f-b3-e2'])(
-    'keeps a resource retained at unsupported or dormant room %s available for removal',
+  it.each(['golden-f-preboss-shop:postboss'])(
+    'keeps a resource retained at unsupported room %s available for removal',
     (id) => {
       const original = createGoldenFGHIProject();
       const occurrenceId = createOccurrenceId(id);

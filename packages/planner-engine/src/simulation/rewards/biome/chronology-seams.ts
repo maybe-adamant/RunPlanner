@@ -1608,7 +1608,6 @@ const roomCreated: ChronologySeamHandler<'roomCreated'> = (context, state, event
   const checkpoint = transition.hubRunStateCheckpoint;
   return {
     leadingEmissions: [
-      mergedFindings(resourcePlacementFindingRegions(event, context.resourceFindings)),
       ...(transition.keepsakeSelectionCandidate === undefined
         ? []
         : [

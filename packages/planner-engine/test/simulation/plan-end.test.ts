@@ -56,6 +56,23 @@ const enteredRooms = (evaluation: ProjectBiomeEvaluation) =>
     event.kind === 'roomEntered' && event.occurrenceId !== undefined ? [event.occurrenceId] : [],
   );
 
+/** The project with each family placed on its F room. */
+function placeAll(
+  project: ProjectDocument,
+  placements: Partial<Record<'Pickaxe' | 'Shovel', string>>,
+): ProjectDocument {
+  return Object.entries(placements).reduce(
+    (current, [family, occurrenceId]) =>
+      applyProjectCommand(current, catalog, {
+        kind: 'ReplaceResourcePlacement',
+        route: createRouteAddress('Underworld'),
+        family: family as 'Pickaxe' | 'Shovel',
+        value: { biomeKey: 'F', occurrenceId: occurrenceId as OccurrenceId },
+      }),
+    project,
+  );
+}
+
 describe('Plan end evaluation', () => {
   it('ends a biome after an ordinary room: valid and publishable, later biomes dormant', () => {
     const baseline = simulateProject(catalog, createCompleteFGProject());
@@ -453,14 +470,13 @@ describe('Plan end evaluation', () => {
   });
 
   it('raises no finding for a route-owned placement on a room past the end', () => {
-    // b8-e2 lies past the end; b6-e2 behind one of the end room's own doors.
-    for (const host of ['golden-f-b8-e2', 'golden-f-b6-e2']) {
-      const placed = applyProjectCommand(createCompleteFGProject(), catalog, {
-        kind: 'ReplaceResourcePlacement',
-        route: createRouteAddress('Underworld'),
-        family: 'Pickaxe',
-        value: { biomeKey: 'F', occurrenceId: host as OccurrenceId },
-      });
+    // A Shovel two rooms after a Pickaxe breaks its own spacing: b10-e1 lies past
+    // the end, b6-e1 behind one of the end room's own doors.
+    for (const [pickaxe, shovel] of [
+      ['golden-f-b9-e1', 'golden-f-b10-e1'],
+      ['golden-f-b5-e1', 'golden-f-b6-e1'],
+    ] as const) {
+      const placed = placeAll(createCompleteFGProject(), { Pickaxe: pickaxe, Shovel: shovel });
       expect(simulateProject(catalog, placed).status).toBe('invalid');
       const ended = simulateProject(catalog, endAt(placed, 'F', 'golden-f-b5-e1'));
       expect(ended.status).toBe('valid');
@@ -571,17 +587,15 @@ describe('Plan end evaluation', () => {
       available: false,
       reason: 'notOnRoute',
     });
-    // An invalid placement on a room offered beside the path blocks ends after its door.
+    // An invalid placement blocks ends at or after its room.
     const placed = simulateProjectAssembly(
       catalog,
-      applyProjectCommand(createCompleteFGProject(), catalog, {
-        kind: 'ReplaceResourcePlacement',
-        route: createRouteAddress('Underworld'),
-        family: 'Pickaxe',
-        value: { biomeKey: 'F', occurrenceId: 'golden-f-b8-e2' as OccurrenceId },
+      placeAll(createCompleteFGProject(), {
+        Pickaxe: 'golden-f-b9-e1',
+        Shovel: 'golden-f-b10-e1',
       }),
     );
-    expect(planEndAvailability(catalog, placed, room('golden-f-b9-e1'))).toEqual({
+    expect(planEndAvailability(catalog, placed, room('golden-f-b10-e1'))).toEqual({
       available: false,
       reason: 'notSettled',
     });

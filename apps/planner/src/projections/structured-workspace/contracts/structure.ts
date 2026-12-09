@@ -1096,6 +1096,8 @@ export interface WorkspaceRoute {
       readonly occurrenceId: OccurrenceId;
       /** The placement room lies past the plan end, so the placement is inactive. */
       readonly pastPlanEnd?: true;
+      /** The placement room is behind a door the route does not take, so the placement is inactive. */
+      readonly offRoute?: true;
       /** The placement room's run depth on entry, where it is reached. */
       readonly runDepth?: number;
     };

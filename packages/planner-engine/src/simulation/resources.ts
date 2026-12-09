@@ -15,11 +15,13 @@ import type { SemanticFinding } from './model';
 import { findingRegion, ownerRegion, type FindingRegionEntry } from './finding-regions';
 import type { HistoryEvent } from './history';
 import type {
+  BiomeTopology,
   OccurrenceId,
   ProjectDocument,
   ResourcePlacement,
   ResourcePlacements,
 } from '../authored-project/model';
+import { structurallyActiveOccurrenceIds } from '../authored-project/topology/query';
 import type { BiomeHistoryPrefix } from './history/model';
 import type { RoomHistoryOrigin } from './lifecycle/model';
 import type { ProjectEvaluation } from './evaluation/evaluation-products';
@@ -81,10 +83,15 @@ export interface BiomeResourceTargets {
 export interface RouteResourceTargets {
   /** The walked rooms' RoomHistory entries in order, Hub and restores included. */
   readonly appearances: readonly ResourceRoomAppearance[];
-  /** Each placed target as the walk judged it at its room; a host it never entered is `notHost`. */
+  /**
+   * Each placed target on the selected route as the walk judged it at its
+   * room; a host it never entered is `notHost`. An off-route target is not judged.
+   */
   readonly assessmentByFamily: Readonly<
     Record<ResourceFamily, ResourcePlacementLegality | undefined>
   >;
+  /** The placed families whose host is {@link offRouteResourceHosts off the selected route}. */
+  readonly offRouteFamilies: readonly ResourceFamily[];
   /** Each entered host where placing the family adds no finding anywhere. */
   readonly legalTargetsByFamily: Readonly<Record<ResourceFamily, readonly ResourcePlacement[]>>;
   /**
@@ -112,20 +119,14 @@ export interface PreviousRunToolForce {
 
 /**
  * Where a target's finding sits. An entered host's placement is fixed on
- * entry, so its legality belongs to the room's Overview. An ordinary door the
- * plan does not take has a structural repair at its creation. A Hub or side
- * room is created before any visit decides it, so its host is never judged
- * unentered there: see {@link resourcePlacementClosingRegions}.
+ * entry, so its legality belongs to the room's Overview. A host off the
+ * selected route raises none, and a Hub or side room no visit enters finds
+ * where its last chance closes: see {@link resourcePlacementClosingRegions}.
  */
 export function resourcePlacementFindingRegions(
-  event: Extract<HistoryEvent, { readonly kind: 'roomCreated' | 'roomEntered' }>,
+  event: Extract<HistoryEvent, { readonly kind: 'roomEntered' }>,
   findings: readonly SemanticFinding[],
 ): readonly FindingRegionEntry[] {
-  if (
-    event.kind === 'roomCreated' &&
-    (event.source === 'hubTarget' || event.source === 'localVisit' || event.picked)
-  )
-    return Object.freeze([]);
   return findingsAt(
     event,
     findings,
@@ -149,7 +150,7 @@ export function resourcePlacementClosingRegions(
 }
 
 function findingsAt(
-  event: Extract<HistoryEvent, { readonly kind: 'roomCreated' | 'roomEntered' | 'roomDeparted' }>,
+  event: Extract<HistoryEvent, { readonly kind: 'roomEntered' | 'roomDeparted' }>,
   findings: readonly SemanticFinding[],
   hosts: (occurrenceId: string) => boolean,
 ): readonly FindingRegionEntry[] {
@@ -171,6 +172,38 @@ function findingsAt(
   );
 }
 
+const offRouteHostsByTopology = new WeakMap<BiomeTopology, ReadonlySet<OccurrenceId>>();
+
+/**
+ * The biome's occurrences off its selected route: behind a door, Chaos gate or
+ * Contract door the plan does not take. A target there is inactive, like one
+ * past the plan end: kept as authored, never judged, counted by no other
+ * target's rule and never published, until its door is taken again. A Hub board or side room no visit enters is not off
+ * the route: its finding sits where its last chance to be entered closes.
+ */
+export function offRouteResourceHosts(topology: BiomeTopology | null): ReadonlySet<OccurrenceId> {
+  if (topology === null) return new Set();
+  const known = offRouteHostsByTopology.get(topology);
+  if (known !== undefined) return known;
+  const active = structurallyActiveOccurrenceIds(topology);
+  const visited = new Set<OccurrenceId>(
+    topology.decisions.flatMap((decision) =>
+      decision.kind === 'hub'
+        ? decision.openTargets.map((target) => target.occurrenceId)
+        : decision.kind === 'localVisit'
+          ? Object.values(decision.targetsBySlot).map((target) => target.occurrenceId)
+          : [],
+    ),
+  );
+  const offRoute: ReadonlySet<OccurrenceId> = new Set(
+    topology.occurrences
+      .map((occurrence) => occurrence.occurrenceId)
+      .filter((occurrenceId) => !active.has(occurrenceId) && !visited.has(occurrenceId)),
+  );
+  offRouteHostsByTopology.set(topology, offRoute);
+  return offRoute;
+}
+
 const noPlacements: ResourcePlacements = Object.freeze({
   Pickaxe: null,
   Exorcism: null,
@@ -179,22 +212,26 @@ const noPlacements: ResourcePlacements = Object.freeze({
 });
 
 /**
- * The walk's judgment of the targets `history`'s biome hosts. Each is judged
- * at its room's entry against the RoomHistory before it (an earlier biome's
- * targets stand, as its complete-valid walk left them) and the targets sharing
- * its room; a target of a later room never refuses it. Only a legal target
- * becomes a physical point.
+ * The walk's judgment of the targets `history`'s biome hosts on its selected
+ * route. Each is judged at its room's entry against the RoomHistory before it
+ * (an earlier biome's targets stand, as its complete-valid walk left them) and
+ * the targets sharing its room; a target of a later room never refuses it.
+ * Only a legal target becomes a physical point.
  */
 export function judgeBiomeResourceTargets(
   catalog: Catalog,
   routeKey: string,
   forces: ResourcePointForces,
   placements: ResourcePlacements,
+  /** The walked biome's topology, whose off-route hosts are not judged. */
+  topology: BiomeTopology | null,
   history: Pick<BiomeHistoryPrefix, 'biomeKey' | 'ledgers' | 'viewsBySequence'>,
 ): BiomeResourceTargets {
-  const hosted = resourceFamilies.filter(
-    (family) => placements[family]?.biomeKey === history.biomeKey,
-  );
+  const offRoute = offRouteResourceHosts(topology);
+  const hosted = resourceFamilies.filter((family) => {
+    const placement = placements[family];
+    return placement?.biomeKey === history.biomeKey && !offRoute.has(placement.occurrenceId);
+  });
   if (hosted.length === 0)
     return Object.freeze({ effective: noPlacements, findings: Object.freeze([]) });
   const judged = judgeResourceTargets(
@@ -498,6 +535,12 @@ export function routeResourceTargets(
       : Object.freeze([]);
   const index = indexAppearances(appearances);
   const forces = resourcePointForces(route);
+  const offRouteByBiome = new Map(
+    route.biomes.map((plan) => [plan.biomeKey, offRouteResourceHosts(plan.topology)]),
+  );
+  const isOffRoute = (placement: ResourcePlacement | null) =>
+    placement !== null &&
+    offRouteByBiome.get(placement.biomeKey)?.has(placement.occurrenceId) === true;
   const judgeAll = (proposal: ResourcePlacements, judgedForces = forces) =>
     judgeResourceTargets(
       catalog,
@@ -505,7 +548,9 @@ export function routeResourceTargets(
       judgedForces,
       proposal,
       appearances,
-      resourceFamilies.filter((family) => proposal[family] !== null),
+      resourceFamilies.filter(
+        (family) => proposal[family] !== null && !isOffRoute(proposal[family]),
+      ),
       index,
     );
   const current = judgeAll(placements);
@@ -619,6 +664,9 @@ export function routeResourceTargets(
     assessmentByFamily: Object.freeze(
       Object.fromEntries(resourceFamilies.map((family) => [family, current[family]])),
     ) as RouteResourceTargets['assessmentByFamily'],
+    offRouteFamilies: Object.freeze(
+      resourceFamilies.filter((family) => isOffRoute(placements[family])),
+    ),
     legalTargetsByFamily: frozenByFamily(legalTargets),
     refusedTargetsByFamily: frozenByFamily(refusedTargets),
   });

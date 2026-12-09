@@ -413,6 +413,7 @@ function products(
     prefix.routeKey,
     resourcePointForces(context),
     context.resourcePlacements,
+    plan.topology,
     history,
   );
   const rewards = evaluateBiomeRewardsAssemblyInternal(

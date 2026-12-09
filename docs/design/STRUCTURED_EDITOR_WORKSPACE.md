@@ -130,7 +130,8 @@ them past it. Only the end room's header and rail stop name the end; rooms,
 Hub visits and biomes past it are dimmed and read-only without a label,
 following the engine's ended horizon, but stay browsable, and a room past the
 end can still take the end so it can move later. Resource placements on a
-room past the end show as inactive.
+room past the end, or behind a door the route does not take, show as
+inactive.
 
 ### Biome Structure
 

@@ -459,7 +459,7 @@ describe('structured workspace biome semantic assembly', () => {
     );
   });
 
-  it("keeps other families' resource toggles enabled beside an unreached placement", () => {
+  it("keeps every room's resource toggles enabled beside an off-route placement", () => {
     const project = applyProjectCommand(createCompleteFGProject(), catalog, {
       kind: 'ReplaceResourcePlacement',
       route: createRouteAddress('Underworld'),
@@ -491,9 +491,9 @@ describe('structured workspace biome semantic assembly', () => {
     expect(reached.resources).toContainEqual(
       expect.objectContaining({ family: 'Pickaxe', action: 'move', legal: true }),
     );
-    // The walk stops at that door, so the room entered through it waits on the repair.
+    // The inactive placement stops nothing: the room the route takes instead is reached.
     expect(roomAt(goldenFOccurrenceId(3, 1)).resources).toContainEqual(
-      expect.objectContaining({ family: 'Shovel', legal: false, lock: { reason: 'unreached' } }),
+      expect.objectContaining({ family: 'Shovel', action: 'add', legal: true }),
     );
   });
 

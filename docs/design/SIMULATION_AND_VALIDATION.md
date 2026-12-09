@@ -347,7 +347,8 @@ source, Preboss or Boss end has no batch. Completeness stops at the end: the
 end room's authored doors must be complete (store, Fields roll and every
 physical door), never its exit selection. The rooms behind its doors are
 offered, never entered, so nothing inside them is assessed: a resource
-placement there raises no finding. The ended biome is `ended`: valid, with
+placement there raises no finding, like one
+[off the selected route](#first-blocking-region). The ended biome is `ended`: valid, with
 prefix coverage and a canonical snapshot of its rooms through the end, the
 end room's doors its last batch, which execution assembly publishes like a
 complete biome. The route stops there and lists the later configured biomes
@@ -398,8 +399,13 @@ Detailed findings remain available to their owning repair, candidate and
 delivery-placement consumers. They are not a competing route-level agenda.
 The selected issue comes from the same assessment stop that governs coverage;
 its containing repair owner neither moves that stop nor sets edit readiness.
-A picked host's resource-placement error participates at its room's Overview,
-while an unpicked generated host retains its structural repair at its door.
+A picked host's resource-placement error participates at its room's Overview.
+A placement whose host is off the selected route, behind a door, Chaos gate or
+Contract door the plan does not take, is inactive like one past the plan end:
+kept as authored, never judged, counted by no other placement's rule, raising
+no finding and publishing no point until that door is taken again, when it is
+judged as any other. A Hub board or side room no visit enters is not off the
+route: its finding sits where its last chance to be entered closes.
 Invalid Fig Leaf choices remain repairable but cannot publish a normally
 executed encounter as assessed continuation.
 

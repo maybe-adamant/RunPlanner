@@ -944,7 +944,9 @@ export function createStructuredWorkspaceProjection(
                       .find((source) => source.biome.biomeKey === placement.biomeKey)
                       ?.planEndRelation(placement.occurrenceId) === 'pastEnd'
                       ? { pastPlanEnd: true as const }
-                      : {}),
+                      : routeSource.resourceAuthoring.offRouteFamilies.includes(family)
+                        ? { offRoute: true as const }
+                        : {}),
                     ...roomPlace(catalog, placementAddress, routeSource.roomLocation),
                   });
             return Object.freeze({

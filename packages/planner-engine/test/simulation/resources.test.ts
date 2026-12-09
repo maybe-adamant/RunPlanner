@@ -11,9 +11,14 @@ import {
   createOccurrenceAddress,
   createProjectDocument,
   createRoomFeatureAddress,
+  createAdditionalExitAddress,
+  createExitSelectionAddress,
+  type ExitSelection,
   type ResourcePlacement,
   type ResourcePlacements,
 } from '@run-planner/engine/authored-project';
+import { assembleExecutionProduct } from '@run-planner/engine/execution-plan';
+import { settleTestEdit } from '@run-planner/test-fixtures/shared';
 import {
   assessTraitOption,
   boonRarityFactsForOffer,
@@ -25,6 +30,7 @@ import {
   materializeBiome,
   routeResourceTargets,
   simulateProject,
+  simulateProjectAssembly,
   type ResourceRoomAppearance,
   type RouteResourceTargets,
   type TraitHistoryEvent,
@@ -105,44 +111,6 @@ function targetsOf(project: ProjectDocument): RouteResourceTargets {
 }
 
 describe('selected resource success legality', () => {
-  it('keeps a dormant target resource repairable without claiming a room exit', () => {
-    const base = createCompleteFGProject();
-    const occurrenceId = goldenFOccurrenceId(3, 2);
-    const project = applyProjectCommand(base, catalog, {
-      kind: 'ReplaceResourcePlacement',
-      route: createRouteAddress('Underworld'),
-      family: 'Pickaxe',
-      value: { biomeKey: 'F', occurrenceId },
-    });
-    const evaluation = simulateProject(catalog, project);
-    expect(evaluation.issue).toMatchObject({
-      kind: 'invalid',
-      owner: createRoomFeatureAddress(createOccurrenceAddress(fGenerationBiome, occurrenceId), {
-        kind: 'resource',
-        family: 'Pickaxe',
-      }),
-      reasons: [expect.objectContaining({ code: 'resourcePlacementUnavailable' })],
-    });
-    expect(evaluation.summary.eligibleForExecutionPlan).toBe(false);
-    const f = evaluation.route.biomes[0];
-    if (f === undefined || !('history' in f)) throw new Error('dormant resource has no prefix');
-    expect(
-      f.history.events.some(
-        (event) =>
-          event.kind === 'roomExited' &&
-          event.origin.kind === 'occurrence' &&
-          event.origin.occurrenceId === occurrenceId,
-      ),
-    ).toBe(false);
-    const repaired = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceResourcePlacement',
-      route: createRouteAddress('Underworld'),
-      family: 'Pickaxe',
-      value: null,
-    });
-    expect(simulateProject(catalog, repaired).status).toBe('valid');
-  });
-
   const placeAll = (placements: Partial<ResourcePlacements>) =>
     Object.entries(placements).reduce(
       (project, [family, value]) =>
@@ -180,19 +148,15 @@ describe('selected resource success legality', () => {
     );
   };
 
-  it("never locks other families' targets on an unreached placement", () => {
+  it("never locks any family's targets on an off-route placement", () => {
     const unplaced = targetIds(targetsOf(placeAll({})));
     const authoring = targetsOf(placeAll({ Pickaxe: at('F', goldenFOccurrenceId(3, 2)) }));
 
-    expect(authoring.assessmentByFamily.Pickaxe).toEqual({
-      legal: false,
-      refusals: [{ reason: 'notHost' }],
-    });
+    expect(authoring.offRouteFamilies).toEqual(['Pickaxe']);
+    expect(authoring.assessmentByFamily.Pickaxe).toBeUndefined();
     // Exorcism skips F's first three rooms and G's first two, rolled below depth 2.
     expect(Object.values(unplaced).map((ids) => ids.length)).toEqual([24, 19, 24, 19]);
-    // The walk stops at the unpicked host's door; the rooms before it keep every target.
-    expect(authoring.appearances).toHaveLength(3);
-    expect(targetIds(authoring)).toEqual(reachedOf(unplaced, authoring));
+    expect(targetIds(authoring)).toEqual(unplaced);
   });
 
   it('keeps conflicting reached placements as findings without locking any target', () => {
@@ -1543,6 +1507,123 @@ describe('mature-profile resource rules', () => {
   });
 });
 
+describe('targets behind a door the route does not take', () => {
+  const fBiome = createBiomeAddress('Underworld', 'F');
+  const place = (
+    project: ProjectDocument,
+    family: keyof ResourcePlacements,
+    occurrenceId: string | null,
+  ) =>
+    settleTestEdit(project, {
+      kind: 'ReplaceResourcePlacement',
+      route: createRouteAddress('Underworld'),
+      family,
+      value: occurrenceId === null ? null : at('F', occurrenceId),
+    });
+  const take = (project: ProjectDocument, source: string, value: ExitSelection) =>
+    settleTestEdit(project, {
+      kind: 'SetExitSelection',
+      selection: createExitSelectionAddress(fBiome, {
+        kind: 'occurrence',
+        occurrenceId: source as never,
+      }),
+      value,
+    });
+  const exit = (exitKey: string): ExitSelection => ({ kind: 'normal', exitKey });
+  const resourceFindings = (project: ProjectDocument) =>
+    simulateProject(catalog, project).findings.filter(
+      (finding) => finding.code === 'resourcePlacementUnavailable',
+    );
+  const feature = (occurrenceId: string, family: 'Pickaxe' | 'Shovel') =>
+    createRoomFeatureAddress(createOccurrenceAddress(fBiome, occurrenceId as never), {
+      kind: 'resource',
+      family,
+    });
+  const pickaxeOnB3E1 = () => place(createCompleteFGProject(), 'Pickaxe', 'golden-f-b3-e1');
+
+  it('keeps a target whose door the route leaves inactive, and judges it again once retaken', () => {
+    const switched = take(pickaxeOnB3E1(), 'golden-f-b2-e1', exit('exit2'));
+    expect(simulateProject(catalog, switched).status).toBe('valid');
+    expect(switched.route.resourcePlacements.Pickaxe).toEqual(at('F', 'golden-f-b3-e1'));
+    const inactive = targetsOf(switched);
+    expect(inactive.offRouteFamilies).toEqual(['Pickaxe']);
+    expect(inactive.assessmentByFamily.Pickaxe).toBeUndefined();
+    // The new path's room takes the family as a move, as if nothing were placed.
+    expect(inactive.legalTargetsByFamily.Pickaxe).toContainEqual(at('F', 'golden-f-b3-e2'));
+
+    const retaken = take(switched, 'golden-f-b2-e1', exit('exit1'));
+    expect(simulateProject(catalog, retaken).status).toBe('valid');
+    const active = targetsOf(retaken);
+    expect(active.offRouteFamilies).toEqual([]);
+    expect(active.assessmentByFamily.Pickaxe).toEqual({ legal: true, refusals: [] });
+  });
+
+  it('keeps a target in a Chaos room the route leaves for the normal door inactive', () => {
+    const chaos = createOccurrenceId('golden-f-b2-e1-chaos');
+    let project = settleTestEdit(createCompleteFGProject(), {
+      kind: 'AddChaos',
+      additional: createAdditionalExitAddress(fBiome, goldenFOccurrenceId(2, 1), 'chaos'),
+      occurrenceId: chaos,
+    });
+    project = take(project, 'golden-f-b2-e1', { kind: 'additional', additionalExitKey: 'chaos' });
+    project = place(project, 'Fishing', chaos);
+    expect(targetsOf(project).assessmentByFamily.Fishing).toEqual({ legal: true, refusals: [] });
+
+    const normal = take(project, 'golden-f-b2-e1', exit('exit1'));
+    expect(simulateProject(catalog, normal).status).toBe('valid');
+    expect(normal.route.resourcePlacements.Fishing).toEqual(at('F', chaos));
+    expect(targetsOf(normal).offRouteFamilies).toEqual(['Fishing']);
+
+    const back = take(normal, 'golden-f-b2-e1', { kind: 'additional', additionalExitKey: 'chaos' });
+    const active = targetsOf(back);
+    expect(active.offRouteFamilies).toEqual([]);
+    expect(active.assessmentByFamily.Fishing).toEqual({ legal: true, refusals: [] });
+    expect(resourceFindings(back)).toEqual([]);
+  });
+
+  it('lets the new path take a target the inactive one would refuse, and finds the pair once retaken', () => {
+    const switched = take(pickaxeOnB3E1(), 'golden-f-b2-e1', exit('exit2'));
+    expect(targetsOf(switched).legalTargetsByFamily.Shovel).toContainEqual(
+      at('F', 'golden-f-b4-e1'),
+    );
+    const both = place(switched, 'Shovel', 'golden-f-b4-e1');
+    expect(simulateProject(catalog, both).status).toBe('valid');
+
+    const retaken = take(both, 'golden-f-b2-e1', exit('exit1'));
+    expect(resourceFindings(retaken)).toEqual([
+      {
+        code: 'resourcePlacementUnavailable',
+        phase: 'roomGeneration',
+        origin: feature('golden-f-b4-e1', 'Shovel'),
+        evidence: {
+          family: 'Shovel',
+          refusals: [
+            {
+              reason: 'resourceLookback',
+              family: 'Pickaxe',
+              scope: 'crossFamily',
+              order: 'before',
+              rooms: 2,
+            },
+          ],
+        },
+      },
+    ]);
+    expect(simulateProject(catalog, place(retaken, 'Shovel', null)).status).toBe('valid');
+    expect(simulateProject(catalog, place(retaken, 'Pickaxe', null)).status).toBe('valid');
+  });
+
+  it('publishes nothing for an inactive target', () => {
+    const switched = take(pickaxeOnB3E1(), 'golden-f-b2-e1', exit('exit2'));
+    const executionResources = (project: ProjectDocument) =>
+      assembleExecutionProduct({ assembly: simulateProjectAssembly(catalog, project), catalog })
+        .resources;
+    expect(executionResources(switched)).toEqual(
+      executionResources(place(switched, 'Pickaxe', null)),
+    );
+  });
+});
+
 describe('the later target owns a conflict', () => {
   const pickaxeRoom = 'golden-f-b9-e1';
   const shovelRoom = 'golden-f-b10-e1';
@@ -1701,6 +1782,7 @@ function resourceFindingPositions(project: ProjectDocument) {
     route.routeKey,
     resourcePointForces(route),
     route.resourcePlacements,
+    plan.topology,
     history,
   );
   const regions = evaluateBiomeRewardsAssemblyInternal(
