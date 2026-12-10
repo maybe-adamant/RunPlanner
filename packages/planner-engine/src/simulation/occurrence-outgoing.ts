@@ -26,8 +26,10 @@ import { resolveBiomeStart } from '../authored-project/route-profile';
 import {
   additionalExitsForDecision,
   exitDecisionForSource,
+  linkedDoorForSource,
   selectedExitContinuation,
   hubVisitSlotKeys,
+  type LinkedDoor,
 } from '../authored-project/topology/query';
 import type { BiomeCompletenessResult } from './completeness';
 import type { SemanticFinding } from './model';
@@ -59,11 +61,16 @@ export type OccurrenceOutgoingStatus =
       readonly owner: OccurrenceAddress;
     }
   | {
-      /** Fixed completion topology continuation; never an authored door decision. */
+      /** The one door a fixed link opens; never an authored door decision. */
+      readonly kind: 'linkedDoor';
+      readonly owner: OccurrenceAddress;
+      readonly door: LinkedDoor;
+    }
+  | {
+      /** The biome's completion room leaving the biome; never an authored door decision. */
       readonly kind: 'fixedRoom';
       readonly owner: OccurrenceAddress;
       readonly target:
-        | { readonly kind: 'fixedOccurrence'; readonly occurrenceId: OccurrenceId }
         | {
             readonly kind: 'nextBiomeIntro';
             readonly biomeKey: string;
@@ -130,13 +137,13 @@ function selectedSpineOccurrenceIds(topology: BiomeTopology): ReadonlySet<Occurr
       }
     }
   }
-  let addedFixedCompletion = true;
-  while (addedFixedCompletion) {
-    addedFixedCompletion = false;
-    for (const link of topology.fixedRoomLinks) {
-      if (!entered.has(link.sourceOccurrenceId) || entered.has(link.targetOccurrenceId)) continue;
-      entered.add(link.targetOccurrenceId);
-      addedFixedCompletion = true;
+  for (const occurrenceId of [...entered]) {
+    for (
+      let door = linkedDoorForSource(topology, occurrenceId);
+      door !== undefined && !entered.has(door.targetOccurrenceId);
+      door = linkedDoorForSource(topology, door.targetOccurrenceId)
+    ) {
+      entered.add(door.targetOccurrenceId);
     }
   }
   return entered;
@@ -198,18 +205,9 @@ export function evaluateOccurrenceOutgoingStatus(
     throw new Error(`${occurrenceId} is not an occurrence in ${plan.biomeKey}`);
   }
 
-  const fixedLink = topology.fixedRoomLinks.find(
-    (link) => link.sourceOccurrenceId === occurrenceId,
-  );
-  if (fixedLink !== undefined) {
-    return Object.freeze({
-      kind: 'fixedRoom' as const,
-      owner: occurrenceOwner,
-      target: Object.freeze({
-        kind: 'fixedOccurrence' as const,
-        occurrenceId: fixedLink.targetOccurrenceId,
-      }),
-    });
+  const door = linkedDoorForSource(topology, occurrenceId);
+  if (door !== undefined) {
+    return Object.freeze({ kind: 'linkedDoor' as const, owner: occurrenceOwner, door });
   }
 
   const decision = authoredDecision(topology, occurrenceId);

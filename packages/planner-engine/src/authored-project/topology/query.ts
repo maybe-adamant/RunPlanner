@@ -604,6 +604,48 @@ export function exitDecisionForSource(
   );
 }
 
+/**
+ * The one door a fixed link opens from its source room, as the game's
+ * `LinkedRoom`: a Preboss to its Boss, a Boss to its Postboss. Readers follow
+ * it beside the source's exit decision; the saved link stays the write target.
+ */
+export interface LinkedDoor {
+  readonly sourceOccurrenceId: OccurrenceId;
+  readonly targetOccurrenceId: OccurrenceId;
+  /** The authored store the door rolls; absent while unresolved or where it never rolls. */
+  readonly rewardStoreKey?: string;
+}
+
+const linkedDoorsByLinks = new WeakMap<
+  readonly FixedRoomLink[],
+  ReadonlyMap<OccurrenceId, LinkedDoor>
+>();
+
+/** Returns the linked door leaving one exact source, if a fixed link leaves it. */
+export function linkedDoorForSource(
+  topology: Pick<BiomeTopology, 'fixedRoomLinks'>,
+  sourceOccurrenceId: OccurrenceId,
+): LinkedDoor | undefined {
+  let doors = linkedDoorsByLinks.get(topology.fixedRoomLinks);
+  if (doors === undefined) {
+    const bySource = new Map<OccurrenceId, LinkedDoor>();
+    for (const link of topology.fixedRoomLinks) {
+      if (bySource.has(link.sourceOccurrenceId)) continue;
+      bySource.set(
+        link.sourceOccurrenceId,
+        Object.freeze({
+          sourceOccurrenceId: link.sourceOccurrenceId,
+          targetOccurrenceId: link.targetOccurrenceId,
+          ...(link.rewardStoreKey === undefined ? {} : { rewardStoreKey: link.rewardStoreKey }),
+        }),
+      );
+    }
+    doors = bySource;
+    linkedDoorsByLinks.set(topology.fixedRoomLinks, doors);
+  }
+  return doors.get(sourceOccurrenceId);
+}
+
 /** Resolves the selected physical exit key without repairing incomplete state. */
 export function selectedExitKey(decision: ExitDecision): string | undefined {
   if (decision.selection.kind === 'derived') return decision.normal.targets[0]?.exitKey;
@@ -990,9 +1032,10 @@ export function structurallyActiveOccurrenceIds(
         changed = true;
       }
     }
-    for (const link of topology.fixedRoomLinks) {
-      if (!active.has(link.sourceOccurrenceId) || active.has(link.targetOccurrenceId)) continue;
-      active.add(link.targetOccurrenceId);
+    for (const occurrenceId of [...active]) {
+      const door = linkedDoorForSource(topology, occurrenceId);
+      if (door === undefined || active.has(door.targetOccurrenceId)) continue;
+      active.add(door.targetOccurrenceId);
       changed = true;
     }
   }

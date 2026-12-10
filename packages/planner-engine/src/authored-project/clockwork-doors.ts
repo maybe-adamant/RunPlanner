@@ -5,6 +5,7 @@ import {
   additionalExitsForDecision,
   batchTakesOverNormalDoors,
   exitDecisionForSource,
+  linkedDoorForSource,
   orderedTargets,
   selectedExitContinuation,
 } from './topology/query';
@@ -124,9 +125,9 @@ export function clockworkDoors(
     traversed.add(current);
     const decision = exitDecisionForSource(topology, { kind: 'occurrence', occurrenceId: current });
     if (decision === undefined) {
-      const link = topology.fixedRoomLinks.find((entry) => entry.sourceOccurrenceId === current);
-      if (link === undefined) break;
-      current = link.targetOccurrenceId;
+      const door = linkedDoorForSource(topology, current);
+      if (door === undefined) break;
+      current = door.targetOccurrenceId;
       continue;
     }
     const doors = batchTakesOverNormalDoors(catalog, topology, decision)

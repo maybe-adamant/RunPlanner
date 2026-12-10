@@ -32,6 +32,7 @@ import {
   bossDoorRewardStoreLinkForSource,
   declaredPhysicalExitsForSourceRoom,
   exitDecisionForSource,
+  linkedDoorForSource,
   hubDecisionHandoffReadiness,
   hubTerminalTakeoverForSource,
   isExactTerminalTakeoverEnvelope,
@@ -387,12 +388,11 @@ export function evaluateBiomeCompleteness(
         });
   // The end lies in a selected Preboss's fixed chain when the chain reaches it.
   const endsInChain = (preboss: OccurrenceId): boolean => {
-    for (let at: OccurrenceId | undefined = preboss, steps = 0; at !== undefined; steps += 1) {
+    const passed = new Set<OccurrenceId>();
+    for (let at: OccurrenceId | undefined = preboss; at !== undefined && !passed.has(at);) {
       if (at === end) return true;
-      if (steps > topology.fixedRoomLinks.length) return false;
-      at = topology.fixedRoomLinks.find(
-        (link) => link.sourceOccurrenceId === at,
-      )?.targetOccurrenceId;
+      passed.add(at);
+      at = linkedDoorForSource(topology, at)?.targetOccurrenceId;
     }
     return false;
   };

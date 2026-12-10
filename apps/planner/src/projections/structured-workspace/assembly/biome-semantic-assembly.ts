@@ -1077,58 +1077,58 @@ export function assembleWorkspaceBiomeSemantics(
           }),
         );
         break;
+      case 'linkedDoor':
       case 'fixedRoom': {
-        const targetStatus = status.target;
         const destination = (() => {
-          switch (targetStatus.kind) {
-            case 'fixedOccurrence': {
-              const target = plan.topology?.occurrences.find(
-                (candidate) => candidate.occurrenceId === targetStatus.occurrenceId,
-              );
-              const declaration =
-                target === undefined
-                  ? undefined
-                  : routeRoomDeclaration(
-                      requireWorkspaceRoom(catalog, target.gameName),
-                      biome.routeKey,
-                    );
-              const roomNumber =
-                declaration === undefined
-                  ? undefined
-                  : candidateRoomNumber(catalog, biome.biomeKey, declaration);
-              const targetRoom = completionOutline.find(
-                (node) => node.room.occurrenceId === target?.occurrenceId,
-              )?.room;
-              const exit =
-                target === undefined ? undefined : singleExit(occurrence, target.gameName);
-              // The fixed room's door, as a batch door carries its room's rewards and preview.
-              const door =
-                targetRoom === undefined
-                  ? undefined
-                  : projectWorkspaceDoorContract(
-                      targetRoom,
-                      exit?.exitType,
-                      'visible',
-                      exit?.preview,
-                    );
-              return Object.freeze({
-                kind: 'room' as const,
-                label: declaration?.label ?? 'Fixed room',
-                ...(target === undefined || declaration === undefined
-                  ? {}
-                  : {
-                      gameName: target.gameName,
-                      roomIcon: candidateRoomIcon(catalog, biome.biomeKey, declaration),
-                      ...(roomNumber === undefined ? {} : { roomNumber }),
-                      ...(door === undefined ? {} : { door }),
-                      continuation: Object.freeze({
-                        marker: markerDestinations.marker(
-                          createOccurrenceAddress(biome, target.occurrenceId),
-                        ),
-                      }),
+          if (status.kind === 'linkedDoor') {
+            const target = plan.topology?.occurrences.find(
+              (candidate) => candidate.occurrenceId === status.door.targetOccurrenceId,
+            );
+            const declaration =
+              target === undefined
+                ? undefined
+                : routeRoomDeclaration(
+                    requireWorkspaceRoom(catalog, target.gameName),
+                    biome.routeKey,
+                  );
+            const roomNumber =
+              declaration === undefined
+                ? undefined
+                : candidateRoomNumber(catalog, biome.biomeKey, declaration);
+            const targetRoom = completionOutline.find(
+              (node) => node.room.occurrenceId === target?.occurrenceId,
+            )?.room;
+            const exit = target === undefined ? undefined : singleExit(occurrence, target.gameName);
+            // The fixed room's door, as a batch door carries its room's rewards and preview.
+            const door =
+              targetRoom === undefined
+                ? undefined
+                : projectWorkspaceDoorContract(
+                    targetRoom,
+                    exit?.exitType,
+                    'visible',
+                    exit?.preview,
+                  );
+            return Object.freeze({
+              kind: 'room' as const,
+              label: declaration?.label ?? 'Fixed room',
+              ...(target === undefined || declaration === undefined
+                ? {}
+                : {
+                    gameName: target.gameName,
+                    roomIcon: candidateRoomIcon(catalog, biome.biomeKey, declaration),
+                    ...(roomNumber === undefined ? {} : { roomNumber }),
+                    ...(door === undefined ? {} : { door }),
+                    continuation: Object.freeze({
+                      marker: markerDestinations.marker(
+                        createOccurrenceAddress(biome, target.occurrenceId),
+                      ),
                     }),
-              });
-            }
+                  }),
+            });
+          }
+          const targetStatus = status.target;
+          switch (targetStatus.kind) {
             case 'nextBiomeIntro': {
               const exit = singleExit(occurrence, targetStatus.startRoomGameName);
               const preview = exit?.preview;

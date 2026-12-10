@@ -33,6 +33,7 @@ import {
   additionalExitsForDecision,
   bossDoorRewardStoreLinkForSource,
   exitDecisionForSource,
+  linkedDoorForSource,
   hubDecisionHandoffReadiness,
   hubTerminalTakeoverForSource,
   isExactTerminalTakeoverEnvelope,
@@ -236,11 +237,9 @@ function fixedRoomSuccessor(
   source: CanonicalAuthoredRoom,
   loadout: BiomeMaterializationLoadout,
 ): CanonicalFixedRoomLink | undefined {
-  const link = topology.fixedRoomLinks.find(
-    (candidate) => candidate.sourceOccurrenceId === source.occurrenceId,
-  );
-  if (link === undefined) return undefined;
-  const occurrence = requireOccurrence(occurrences, link.targetOccurrenceId);
+  const door = linkedDoorForSource(topology, source.occurrenceId);
+  if (door === undefined) return undefined;
+  const occurrence = requireOccurrence(occurrences, door.targetOccurrenceId);
   const room = requireRoom(catalog, layout, topology, occurrence);
   if (room.kind === 'PostBoss' && room.gameName !== routePosition.completion.postbossRoomGameName) {
     fail(`trusted topology lost route-position Postboss ${occurrence.gameName}`);
@@ -259,8 +258,8 @@ function fixedRoomSuccessor(
     // to the host's store, so it replaces the Preboss inheritance rather than
     // layering over it. Absent, the link is unresolved and the previous
     // inheritance stands, which is what every pinned or excluded door needs.
-    ...(link.rewardStoreKey !== undefined
-      ? { batchStoreKey: link.rewardStoreKey }
+    ...(door.rewardStoreKey !== undefined
+      ? { batchStoreKey: door.rewardStoreKey }
       : source.kind === 'authored' && source.incomingReward?.resolvedStoreKey !== undefined
         ? { batchStoreKey: source.incomingReward.resolvedStoreKey }
         : {}),
@@ -282,7 +281,7 @@ function fixedRoomSuccessor(
               kind: 'occurrence',
               occurrenceId: source.occurrenceId,
             }),
-            ...(link.rewardStoreKey === undefined ? {} : { storeKey: link.rewardStoreKey }),
+            ...(door.rewardStoreKey === undefined ? {} : { storeKey: door.rewardStoreKey }),
           }),
         }),
   });

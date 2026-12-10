@@ -129,11 +129,11 @@ door chips on the Boss and Postboss would).
 
 ## Tracker
 
-| #   | Slice                            | Status  | Commit | Lanes |
-| --- | -------------------------------- | ------- | ------ | ----- |
-| 1   | Engine: linked door product      | pending |        |       |
-| 2   | Engine: one door reward store    | pending |        |       |
-| 3   | Execution assembly               | pending |        |       |
-| 4   | Planner: linked door as a door   | pending |        |       |
-| 5   | Planner: rail styles             | pending |        |       |
-| 6   | Consumer checkpoints and closure | pending |        |       |
+| #   | Slice                            | Status  | Commit        | Lanes                                                                                                                                  |
+| --- | -------------------------------- | ------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Engine: linked door product      | done    | (this commit) | test:engine 5059 pass; equivalence 135 pass (= baseline); engine-corpus 536 pass, precedence counts = baseline; fixtures:check 51 pass |
+| 2   | Engine: one door reward store    | pending |               |                                                                                                                                        |
+| 3   | Execution assembly               | pending |               |                                                                                                                                        |
+| 4   | Planner: linked door as a door   | pending |               |                                                                                                                                        |
+| 5   | Planner: rail styles             | pending |               |                                                                                                                                        |
+| 6   | Consumer checkpoints and closure | pending |               |                                                                                                                                        |

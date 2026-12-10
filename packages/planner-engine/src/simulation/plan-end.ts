@@ -12,6 +12,7 @@ import type { ResolvedRoutePosition } from '../authored-project/route-context';
 import { isRouteCompletionRoom } from '../authored-project/completion-boss';
 import {
   isExactTerminalTakeoverEnvelope,
+  linkedDoorForSource,
   structurallyActiveOccurrenceIds,
 } from '../authored-project/topology/query';
 
@@ -47,7 +48,7 @@ export function resolveBiomePlanEnd(
   if (
     occurrence !== undefined &&
     isRouteCompletionRoom(catalog, routePosition, occurrence.gameName) &&
-    !topology.fixedRoomLinks.some((link) => link.sourceOccurrenceId === occurrenceId)
+    linkedDoorForSource(topology, occurrenceId) === undefined
   )
     return Object.freeze({ kind: 'terminal', occurrenceId });
   let byOccurrence = cutPlans.get(plan);
