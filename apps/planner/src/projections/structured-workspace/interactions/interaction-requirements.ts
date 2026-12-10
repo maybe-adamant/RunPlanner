@@ -309,9 +309,9 @@ export type WorkspaceOccurrenceInteractionRequirement =
 
 /**
  * Production requirements for the ordinary controls owned by one authored
- * batch decision. They package the exact surface the batch projection
- * publishes without making takeover, removal, or frontier policy part of
- * this transition.
+ * batch decision, or by a linked door's one-door batch (its pool alone). They
+ * package the exact surface the batch projection publishes without making
+ * takeover, removal, or frontier policy part of this transition.
  */
 export interface WorkspaceBatchControlsInteractionRequirement {
   readonly exitSelection?: {
@@ -344,27 +344,7 @@ export interface WorkspaceBatchControlsInteractionRequirement {
   };
 }
 
-/**
- * The store control owned by one Preboss's boss door. A Preboss owns no exit
- * decision, so this cannot ride on `batchControls` — but its `rewardStore` is
- * the same sub-object, addressed by the same `BatchRewardStoreAddress`, and it
- * binds into the same `batchRewardStores` catalog. Every downstream consumer
- * therefore sees an ordinary batch reward-store interaction and needs no
- * boss-door awareness. The only difference is the write: a boss link is always
- * authored, so there is no uncommitted `InitializeExitDecision` fallback.
- */
-export interface WorkspaceBossDoorStoreInteractionRequirement {
-  readonly kind: 'bossDoorStoreControls';
-  readonly owner: OccurrenceAddress;
-  readonly rewardStore: {
-    readonly owner: BatchRewardStoreAddress;
-    readonly selected?: string;
-    readonly storeChoices: readonly WorkspaceInteractionChoice<string>[];
-  };
-}
-
-export type WorkspaceBatchInteractionRequirement =
-  WorkspaceBatchControlsInteractionRequirement | WorkspaceBossDoorStoreInteractionRequirement;
+export type WorkspaceBatchInteractionRequirement = WorkspaceBatchControlsInteractionRequirement;
 
 /**
  * Production requirements for the persistent controls owned by one authored

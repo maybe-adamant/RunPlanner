@@ -13,7 +13,7 @@ import {
   doorChipArt,
   doorChipName,
   doorChipsAt,
-  fixedDestinationChip,
+  linkedDoorChip,
   type DoorChip,
 } from '@planner/ui/editor/biome/doorSummary';
 import { batchLeaveOptions } from '@planner/ui/editor/biome/leaveOptions';
@@ -66,19 +66,17 @@ describe('door chips at a press', () => {
   });
 });
 
-describe('fixed continuation chips', () => {
+describe('linked door chips', () => {
   it("draws a Boss's forced drop over its door's empty rewards", () => {
     const door = {
       offerRewardSurface: { visibility: 'visible', rewards: [] },
       preview: { kind: 'rewards', hiddenInGame: false, forcedRewardType: 'MixerFBossDrop' },
+      room: { label: 'Hecate', roomIcon: { kind: 'boss', biomeKey: 'F' } },
     } as unknown as WorkspaceDoorContract;
-    const chip = fixedDestinationChip({
-      kind: 'room',
-      label: 'Hecate',
-      roomIcon: { kind: 'boss', biomeKey: 'F' },
-      door,
+    expect(doorChipArt(linkedDoorChip(door))).toEqual({
+      kind: 'art',
+      icons: [rewardIcon('MixerFBossDrop')],
     });
-    expect(doorChipArt(chip!)).toEqual({ kind: 'art', icons: [rewardIcon('MixerFBossDrop')] });
   });
 });
 

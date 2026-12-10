@@ -156,8 +156,8 @@ export interface WorkspaceFieldsBatchContext {
 }
 
 /**
- * A batch store already decided by its ShipCombat source's last active reward
- * wheel. Read-only: the wheel owns the choice.
+ * A pool decided outside the doors' picker: by a ShipCombat source's last active
+ * reward wheel, or by the Boss a linked door leads to. Read-only.
  */
 export interface WorkspaceInheritedRewardStore {
   readonly label: string;
@@ -184,7 +184,10 @@ export interface WorkspaceDoorNote {
 export interface WorkspaceBatchRewardPool {
   /** What the selected exit counts, only where it differs from the carried pool. */
   readonly effective?: WorkspaceEffectiveRewardPool;
-  /** Present where the source's wheel decided the pool instead of the batch picker. */
+  /**
+   * Present where the pool is decided elsewhere instead of by a picker: the source's
+   * wheel, or the Boss a linked door leads to, which pins or ignores its store.
+   */
   readonly inherited?: WorkspaceInheritedRewardStore;
 }
 
@@ -744,21 +747,27 @@ export type WorkspaceOccurrenceStageOutgoing =
       readonly marker: WorkspaceMarker;
     }
   | {
-      /** Engine-declared fixed completion continuation, rendered as a fixed exit. */
+      /**
+       * The one door a fixed link opens, read as a one-door batch: its pool line
+       * where the door carries a pool, then its door into the linked room.
+       */
+      readonly kind: 'linkedDoor';
+      /** The source's doors, addressed as a batch's; its marker opens them. */
+      readonly owner: ExitDecisionAddress;
+      readonly marker: WorkspaceMarker;
+      /** The door into the linked room: its room, rewards, catalog type and preview. */
+      readonly door: WorkspaceDoorContract;
+      /** The pool's notes. */
+      readonly notes: readonly WorkspaceDoorNote[];
+      /** Present wherever the door carries a pool: an editable picker or a decided value. */
+      readonly rewardPool?: WorkspaceBatchRewardPool;
+      readonly rewardStore?: WorkspaceMarker;
+      readonly rewardStoreLabel?: string;
+    }
+  | {
+      /** The biome's completion room leaving the biome, rendered as a fixed exit. */
       readonly kind: 'fixedRoom';
       readonly destination:
-        | {
-            readonly kind: 'room';
-            readonly label: string;
-            readonly gameName?: string;
-            readonly roomIcon?: WorkspaceRoomIcon;
-            /** The room's number where many rooms share its icon. */
-            readonly roomNumber?: string;
-            /** The fixed room's occurrence, opened as the way on. */
-            readonly continuation?: { readonly marker: WorkspaceMarker };
-            /** The source room's door into it: its rewards and the engine's preview. */
-            readonly door?: WorkspaceDoorContract;
-          }
         | {
             readonly kind: 'biome';
             readonly biomeKey: string;

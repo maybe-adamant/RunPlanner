@@ -69,26 +69,10 @@ import {
 import { roomPlace } from '../presentation/room-location';
 import {
   StructuredWorkspaceProjectionContractError,
-  type WorkspaceBossDoorRewardStoreControl,
-  type WorkspaceInteractionChoice,
   type WorkspaceRoomPickerControl,
   type WorkspaceRoomSummary,
 } from '../contract';
-import { workspaceRewardStoreLabel } from './reward-labels';
 
-/**
- * The boss-door pool variant the biome assembler admits, before this assembly
- * attaches the row's presentation copy and the editor's marker.
- */
-export type WorkspaceBossDoorRewardStoreInput =
-  | {
-      readonly kind: 'editor';
-      readonly address: import('@run-planner/engine/authored-project').BatchRewardStoreAddress;
-      readonly selected?: string;
-      readonly storeChoices: readonly WorkspaceInteractionChoice<string>[];
-    }
-  | { readonly kind: 'fixed'; readonly storeKey: string }
-  | { readonly kind: 'ignored'; readonly storeKey?: string };
 import type { WorkspaceRewardControl } from '../contracts/rewards';
 import type { WorkspaceRoomLocal } from '../contracts/locals';
 import type { WorkspaceOccurrenceInteractionRequirement } from '../interactions/interaction-requirements';
@@ -277,7 +261,6 @@ export interface WorkspaceOccurrenceAssemblyInput {
    * predicate and the policy bound; this assembly only turns the admitted
    * variant into its room-summary row and registers the editor's marker.
    */
-  readonly bossDoorRewardStore?: WorkspaceBossDoorRewardStoreInput;
   readonly catalog: Catalog;
   /** The findings an owner carries, for routing a row to the control that repairs them. */
   readonly findingsFor?: (
@@ -919,43 +902,6 @@ export function assembleWorkspaceOccurrence(
     ...(zagreusSpawn === undefined ? [] : [zagreusSpawn.marker]),
     ...(chaosSpawn === undefined ? [] : [chaosSpawn.marker]),
   ]);
-  const bossDoorRewardStore = ((
-    admitted: WorkspaceBossDoorRewardStoreInput | undefined,
-  ): WorkspaceBossDoorRewardStoreControl | undefined => {
-    if (admitted === undefined) return undefined;
-    switch (admitted.kind) {
-      case 'ignored':
-        return Object.freeze({
-          kind: 'ignored' as const,
-          ...(admitted.storeKey === undefined
-            ? {}
-            : { label: workspaceRewardStoreLabel(admitted.storeKey) }),
-          effective: Object.freeze({ label: 'None' }),
-          notes: Object.freeze([
-            Object.freeze({ target: 'effective' as const, text: 'Ignored for this boss' }),
-          ]),
-        });
-      case 'fixed':
-        return Object.freeze({
-          kind: 'fixed' as const,
-          label: workspaceRewardStoreLabel(admitted.storeKey),
-          notes: Object.freeze([
-            Object.freeze({ target: 'pool' as const, text: 'Fixed for this boss' }),
-          ]),
-        });
-      case 'editor':
-        return Object.freeze({
-          kind: 'editor' as const,
-          address: admitted.address,
-          // The same label term the three variants share and the ordinary
-          // batch store control uses.
-          label: 'Reward Pool',
-          marker: input.markerDestinations.marker(admitted.address),
-          ...(admitted.selected === undefined ? {} : { selected: admitted.selected }),
-          storeChoices: admitted.storeChoices,
-        });
-    }
-  })(input.bossDoorRewardStore);
   const phantomExit = assemblePhantomExit({
     biome: input.biome,
     catalog: input.catalog,
@@ -976,7 +922,6 @@ export function assembleWorkspaceOccurrence(
     address,
     roomIcon,
     ...(roomNumber === undefined ? {} : { roomNumber }),
-    ...(bossDoorRewardStore === undefined ? {} : { bossDoorRewardStore }),
     ...(phantomExit === undefined ? {} : { phantomExit: phantomExit.control }),
     detailsActive: input.facts.detailsActive,
     offerRewardRewards: offerRewardRewardsForRoom,
@@ -1181,14 +1126,7 @@ export function assembleWorkspaceOccurrence(
     ],
     'overview',
   );
-  // The boss-door pool and the hidden door sit with the doors on the Doors open row.
-  if (bossDoorRewardStore?.kind === 'editor') {
-    input.markerDestinations.setTimelineDoors(
-      [bossDoorRewardStore.marker],
-      workspaceDoorsTimelineTab(workbench),
-      'doorsOpen',
-    );
-  }
+  // The hidden door sits with the doors on the Doors open row.
   if (phantomExit !== undefined) {
     input.markerDestinations.setTimelineDoors(
       [phantomExit.control.marker],

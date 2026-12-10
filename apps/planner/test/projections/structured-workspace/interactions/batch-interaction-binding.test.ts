@@ -16,6 +16,7 @@ const {
   createGoldenFGHIProject,
   goldenFBiome,
   goldenFOccurrenceId,
+  goldenGBiome,
 } = support;
 
 describe('structured workspace interaction binding', () => {
@@ -50,6 +51,31 @@ describe('structured workspace interaction binding', () => {
         edit: { kind: 'rewardStore', storeKey: 'RunProgress' },
         kind: 'InitializeExitDecision',
       },
+      focus: { owner, timing: 'before' },
+    });
+  });
+
+  it("binds a linked door's pool as the one-door batch's authored store", () => {
+    const source = {
+      kind: 'occurrence' as const,
+      occurrenceId: createOccurrenceId('golden-g-preboss-shop'),
+    };
+    const owner = createExitDecisionAddress(goldenGBiome, source);
+    const rewardStore = createBatchRewardStoreAddress(goldenGBiome, source);
+    const interaction = bind(
+      createGoldenFGHIProject(),
+      'Underworld',
+      'G',
+    ).interactions.batchRewardStores.get(semanticAddressKey(rewardStore));
+    if (interaction === undefined) throw new Error('G linked door pool is missing');
+
+    expect(interaction.selected).toBe('RunProgress');
+    expect(interaction.choices.map((choice) => choice.value)).toEqual([
+      'RunProgress',
+      'MetaProgress',
+    ]);
+    expect(interaction.intentFor('MetaProgress')).toEqual({
+      command: { kind: 'ReplaceBatchRewardStore', rewardStore, storeKey: 'MetaProgress' },
       focus: { owner, timing: 'before' },
     });
   });

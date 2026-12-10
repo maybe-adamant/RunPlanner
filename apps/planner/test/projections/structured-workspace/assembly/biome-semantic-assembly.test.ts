@@ -934,7 +934,7 @@ describe('structured workspace biome semantic assembly', () => {
   });
 });
 
-describe('fixed continuation door previews', () => {
+describe('linked and fixed door previews', () => {
   function bossExitPreview(project: ProjectDocument, routeKey: string, biomeKey: string) {
     const source = biomeSource(project, routeKey, biomeKey);
     const boss = source.plan.topology?.occurrences.find((occurrence) =>
@@ -944,9 +944,9 @@ describe('fixed continuation door previews', () => {
     const outgoing = assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(
       boss.occurrenceId,
     );
-    if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
-      throw new Error(`${biomeKey} boss does not continue into a fixed room`);
-    return outgoing.destination.door?.preview;
+    if (outgoing?.kind !== 'linkedDoor')
+      throw new Error(`${biomeKey} boss does not continue through its linked door`);
+    return outgoing.door.preview;
   }
 
   it('previews an Underworld boss exit into its Postboss by the down arrow', () => {
@@ -974,9 +974,9 @@ describe('fixed continuation door previews', () => {
     const outgoing = assembleWorkspaceBiomeSemantics(catalog, source).occurrenceOutgoing.get(
       preboss.occurrenceId,
     );
-    if (outgoing?.kind !== 'fixedRoom' || outgoing.destination.kind !== 'room')
+    if (outgoing?.kind !== 'linkedDoor')
       throw new Error(`${biomeKey} Preboss does not continue into its Boss`);
-    return outgoing.destination.door?.preview;
+    return outgoing.door.preview;
   }
 
   it("previews a Preboss's door by its Boss's drop", () => {
@@ -990,6 +990,31 @@ describe('fixed continuation door previews', () => {
       hiddenInGame: false,
       forcedRewardType: 'MixerNBossDrop',
     });
+  });
+
+  it('gives the Boss and the Postboss the linked door into each as its incoming door', () => {
+    const semantics = assembleWorkspaceBiomeSemantics(
+      catalog,
+      biomeSource(createCompleteFGProject(), 'Underworld', 'F'),
+    );
+    expect(
+      semantics.completionOutline.map((node) => ({
+        gameName: node.room.gameName,
+        exitType: node.incomingDoor?.exitType,
+        preview: node.incomingDoor?.preview,
+      })),
+    ).toEqual([
+      {
+        gameName: 'F_Boss01',
+        exitType: 'ErebusExitDoor',
+        preview: { kind: 'rewards', hiddenInGame: false, forcedRewardType: 'MixerFBossDrop' },
+      },
+      {
+        gameName: 'F_PostBoss01',
+        exitType: 'ErebusExitDoor',
+        preview: { kind: 'arrow', direction: 'down', hiddenInGame: false },
+      },
+    ]);
   });
 
   it("stands the next biome's room in on a Postboss's exit", () => {

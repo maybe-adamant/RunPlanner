@@ -11,7 +11,12 @@ import {
   type WorkspaceRoomPlanEnd,
   type WorkspaceRoomTab,
 } from '@planner/projections/structured-workspace';
-import { BatchDoorsDetail, BatchDoorsRepair, DoorRowsHeader } from './DecisionWorkbench';
+import {
+  BatchDoorsDetail,
+  BatchDoorsRepair,
+  DoorRowsHeader,
+  LinkedDoorDetail,
+} from './DecisionWorkbench';
 import { DoorRows } from './DoorRows';
 import {
   batchDoorChips,
@@ -19,12 +24,12 @@ import {
   batchDoorsStatus,
   fixedDestinationChip,
   hubDoorChip,
+  linkedDoorChip,
   singleExitDoorChip,
 } from './doorSummary';
 import { HubDecisionWorkbench } from './HubDecisionWorkbench';
 import { OccurrenceWorkbench } from './OccurrenceWorkbench';
 import { PhantomExitDoor } from './PhantomExitDoor';
-import { BossDoorRewardPoolRow } from './OccurrenceDirectRoomWorkbench';
 import { doorNotesByTarget, type DoorNoteFor } from './doorNotes';
 
 /** The hidden door's chip on the Doors open row. */
@@ -66,16 +71,15 @@ interface BiomeInspectorNodeProps {
   readonly pastPlanEnd?: boolean;
 }
 
-/** The notes on a room's doors: its batch's, its hidden door's or its boss door's. */
+/** The notes on a room's doors: its batch's, its hidden door's or its linked door's. */
 function doorNoteSource(
-  node: OccurrenceNode,
   batch: BatchNode | undefined,
   outgoing: WorkspaceOccurrenceStageOutgoing | undefined,
 ): readonly WorkspaceDoorNote[] {
   if (batch !== undefined) return batch.notes;
-  if (outgoing?.kind === 'topologyOwned') return outgoing.notes;
-  const store = node.room.bossDoorRewardStore;
-  return store === undefined || store.kind === 'editor' ? [] : store.notes;
+  return outgoing?.kind === 'topologyOwned' || outgoing?.kind === 'linkedDoor'
+    ? outgoing.notes
+    : [];
 }
 
 interface RoomDoorsInput {
@@ -175,27 +179,6 @@ function roomTimelineDoors({
     </LeaveRow>
   );
 
-  // A boss door's pool is authored or reported with the room's doors.
-  const store = node.room.bossDoorRewardStore;
-  const storeDetail =
-    store === undefined
-      ? {}
-      : {
-          ...(store.kind === 'editor' ? { findingOwners: [store.address] } : {}),
-          detail: (
-            <section aria-label="Door details" className="door-workbench timeline-doors-detail">
-              <div className="door-batch">
-                <BossDoorRewardPoolRow
-                  idPrefix={idPrefix}
-                  interactions={interactions}
-                  noteFor={noteFor}
-                  store={store}
-                />
-              </div>
-            </section>
-          ),
-        };
-
   // The room cannot be left through a door still locked.
   const lockedDoors = node.room.lockedDoors;
   const lockedAtLeave = lockedDoors?.lockedAtLeave ?? [];
@@ -290,11 +273,8 @@ function roomTimelineDoors({
       return endOnlyRow();
     case 'blockedOrUnentered':
     case 'terminal': {
-      // No way on is planned from here; a boss door's pool and the plan's end still are.
-      const unreached = outgoing.kind === 'blockedOrUnentered' && outgoing.unentered;
-      if (store === undefined) return endOnlyRow(unreached);
-      const leave = endPicker([], unreached);
-      return { ...storeDetail, ...(leave === undefined ? {} : { leave }) };
+      // No way on is planned from here; the plan's end still is.
+      return endOnlyRow(outgoing.kind === 'blockedOrUnentered' && outgoing.unentered);
     }
     case 'authoredDecision':
       throw new BiomeWorkspaceContractError(
@@ -375,6 +355,31 @@ function roomTimelineDoors({
               })()),
       };
     }
+    case 'linkedDoor': {
+      const chip = linkedDoorChip(outgoing.door);
+      const detail = (
+        <LinkedDoorDetail interactions={interactions} noteFor={noteFor} outgoing={outgoing} />
+      );
+      return {
+        summary: { chips: [chip] },
+        findingOwners: [
+          outgoing.owner,
+          ...(outgoing.rewardStore === undefined ? [] : [outgoing.rewardStore.address]),
+        ],
+        detail,
+        doorDetail: (part: TimelineDoorPart) =>
+          part.kind === 'door' && part.index === 1 ? detail : undefined,
+        // The one way out, with nothing else to pick but the plan's end.
+        leave: leaveRow(
+          <LeavePicker
+            chosenKey={chip.key}
+            id={`${idPrefix}-leave`}
+            options={[{ key: chip.key, label: chip.label, chip }]}
+            planEnd={planEnd}
+          />,
+        ),
+      };
+    }
     case 'fixedRoom': {
       const destination = outgoing.destination;
       const chip = fixedDestinationChip(destination);
@@ -386,7 +391,6 @@ function roomTimelineDoors({
       };
       return {
         ...(chip === undefined ? {} : { summary: { chips: [chip] } }),
-        ...storeDetail,
         leave: leaveRow(
           <LeavePicker
             chosenKey={way.key}
@@ -432,7 +436,7 @@ function OccurrenceInspector({
   const roomDoors = roomTimelineDoors({
     batch,
     interactions,
-    noteFor: doorNotesByTarget(doorNoteSource(node, batch, outgoing)),
+    noteFor: doorNotesByTarget(doorNoteSource(batch, outgoing)),
     node,
     outgoing,
     planEnd,

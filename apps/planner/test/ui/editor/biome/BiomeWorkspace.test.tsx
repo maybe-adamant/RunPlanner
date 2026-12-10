@@ -2127,33 +2127,48 @@ describe('BiomeWorkspace', () => {
   });
 });
 
-describe('boss-door reward pool in the Doors open row', () => {
-  /** Focus the one room in this biome that owns a boss door, and open its Timeline. */
+describe('linked door in the Doors open row', () => {
+  /** Focus the room whose linked door carries a pool, and open its Timeline. */
   async function openBossDoors(
     project: ProjectDocument,
     routeKey: string,
     biomeKey: string,
   ): Promise<{
+    readonly bossLabel: string;
     readonly section: HTMLElement;
     readonly doors: HTMLElement;
     readonly user: ReturnType<typeof renderWorkspace>['user'];
   }> {
     const view = renderWorkspace(project, routeKey, biomeKey);
-    const node = workspaceBiome(view.application, routeKey, biomeKey).nodes.find(
-      (candidate): candidate is Extract<WorkspaceNode, { readonly kind: 'occurrenceWorkbench' }> =>
-        candidate.kind === 'occurrenceWorkbench' &&
-        candidate.room.bossDoorRewardStore !== undefined,
+    const biome = workspaceBiome(view.application, routeKey, biomeKey);
+    const stage = biome.occurrenceStages.find(
+      (candidate) =>
+        candidate.outgoing.kind === 'linkedDoor' && candidate.outgoing.rewardPool !== undefined,
     );
-    if (node === undefined) throw new Error(`${biomeKey} has no boss-door room`);
+    const node = biome.nodes.find((candidate) => candidate.key === stage?.sourceOccurrenceNodeKey);
+    if (stage?.outgoing.kind !== 'linkedDoor' || node?.kind !== 'occurrenceWorkbench')
+      throw new Error(`${biomeKey} has no linked door with a pool`);
     act(() => view.application.store.dispatch(semanticOwnerFocused(node.room.address)));
     await view.user.click(screen.getByRole('tab', { name: 'Room Timeline' }));
     const section = screen.getByRole('complementary', { name: 'Details' });
-    return { section, doors: expandDoors(section), user: view.user };
+    return {
+      bossLabel: stage.outgoing.door.room.label,
+      section,
+      doors: expandDoors(section),
+      user: view.user,
+    };
   }
 
-  it('authors a rolling boss pool beside its fixed destination door', async () => {
-    const { section, doors } = await openBossDoors(loadSurfaceNOPQProject(), 'Surface', 'O');
+  it('authors a rolling boss pool above its one door', async () => {
+    const { bossLabel, section, doors } = await openBossDoors(
+      loadSurfaceNOPQProject(),
+      'Surface',
+      'O',
+    );
     const picker = within(doors).getByRole('button', { name: 'Reward Pool' });
+    const row = within(doors).getByRole('article', { name: `${bossLabel} room offer` });
+    expect(within(row).getByText('Door 1')).toBeTruthy();
+    expect(row.getAttribute('data-picked')).toBe('true');
     expect(within(section).getByRole('listitem', { name: 'Leave room' })).toBeTruthy();
     expect(picker.textContent).not.toContain('Select pool');
   });

@@ -22,7 +22,7 @@ import { createTraitDomainProjection } from '@planner/projections/rewards/traitD
 import {
   createStructuredWorkspaceProjection,
   type StructuredWorkspaceProjection,
-  type WorkspaceBossDoorRewardStoreControl,
+  type WorkspaceOccurrenceStageOutgoing,
 } from '@planner/projections/structured-workspace';
 import { createGoldenFGHIProject } from '@run-planner/test-fixtures/underworld';
 
@@ -92,6 +92,8 @@ describe('boss-door reward store workspace binding', () => {
     expect(destination).toBeDefined();
     expect(destination?.inspectorSubject?.kind).toBe('node');
     expect(destination?.region).toBe('structure');
+    // It opens with the Preboss's doors, as an ordinary batch's pool does.
+    expect(destination?.timelineDoors).toBe('doorsOpen');
     const biome = workspace.route.biomes.find(
       (candidate) => candidate.biomeKey === destination?.biomeKey,
     );
@@ -104,12 +106,16 @@ describe('boss-door reward store workspace binding', () => {
     expect(interaction?.selected).toBeUndefined();
     expect(interaction?.choices.length ?? 0).toBeGreaterThan(0);
 
-    // It is published on the Preboss room itself.
+    // It is the pool of the Preboss's linked door.
     if (node?.kind !== 'occurrenceWorkbench') throw new Error('unreachable');
     expect(node.room.kind).toBe('Preboss');
-    const control = node.room.bossDoorRewardStore;
-    if (control?.kind !== 'editor') throw new Error('the Preboss lost its boss-door store editor');
-    expect(control.address).toEqual(origin);
+    const outgoing = biome?.occurrenceStages.find(
+      (stage) => stage.sourceOccurrenceNodeKey === node.key,
+    )?.outgoing;
+    if (outgoing?.kind !== 'linkedDoor') throw new Error('the Preboss lost its linked door');
+    expect(outgoing.rewardStore?.address).toEqual(origin);
+    expect(outgoing.rewardStoreLabel).toBe('Reward Pool');
+    expect(outgoing.door.room.kind).toBe('Boss');
   });
 
   it('repairs through ReplaceBatchRewardStore and clears the finding', () => {
@@ -248,66 +254,93 @@ describe('boss-door reward store workspace binding', () => {
   });
 });
 
-interface BossDoorRow {
+type LinkedDoor = Extract<WorkspaceOccurrenceStageOutgoing, { readonly kind: 'linkedDoor' }>;
+
+interface LinkedDoorPool {
   readonly gameName: string;
-  readonly control: WorkspaceBossDoorRewardStoreControl;
+  readonly door: LinkedDoor;
 }
 
-/** Every room that publishes a boss-door pool row, by biome. */
-function bossDoorControlsByBiome(
+/** Every linked door that carries a pool line, by biome, with its source room. */
+function linkedDoorPoolsByBiome(
   workspace: StructuredWorkspaceProjection,
-): ReadonlyMap<string, readonly BossDoorRow[]> {
+): ReadonlyMap<string, readonly LinkedDoorPool[]> {
   return new Map(
     workspace.route.biomes.map((biome) => [
       biome.biomeKey,
-      biome.nodes.flatMap((node) =>
-        node.kind === 'occurrenceWorkbench' && node.room.bossDoorRewardStore !== undefined
-          ? [{ gameName: node.room.gameName, control: node.room.bossDoorRewardStore }]
-          : [],
-      ),
+      biome.occurrenceStages.flatMap((stage) => {
+        const node = biome.nodes.find(
+          (candidate) => candidate.key === stage.sourceOccurrenceNodeKey,
+        );
+        return stage.outgoing.kind === 'linkedDoor' &&
+          stage.outgoing.rewardPool !== undefined &&
+          node?.kind === 'occurrenceWorkbench'
+          ? [{ gameName: node.room.gameName, door: stage.outgoing }]
+          : [];
+      }),
     ]),
   );
 }
 
-describe('boss-door reward pool row selection', () => {
+/** A linked door's pool line as the user reads it. */
+function poolLine(door: LinkedDoor | undefined) {
+  return door === undefined
+    ? undefined
+    : {
+        editable: door.rewardStore !== undefined,
+        notes: door.notes,
+        rewardPool: door.rewardPool,
+      };
+}
+
+describe('linked door pool line', () => {
   it('follows the target boss declaration in the Underworld', () => {
-    const byBiome = bossDoorControlsByBiome(project(createGoldenFGHIProject()));
+    const byBiome = linkedDoorPoolsByBiome(project(createGoldenFGHIProject()));
 
     // F's bosses are flagged out of the store count, so the pool is ignored.
     const f = byBiome.get('F') ?? [];
     expect(f.map((row) => row.gameName)).toEqual(['F_PreBoss01']);
-    expect(f[0]?.control).toEqual({
-      kind: 'ignored',
-      effective: { label: 'None' },
+    expect(poolLine(f[0]?.door)).toEqual({
+      editable: false,
       notes: [{ target: 'effective', text: 'Ignored for this boss' }],
+      rewardPool: { effective: { label: 'None' } },
     });
 
-    // H and I pin their entered store at spawn, so the row reports it.
-    expect(byBiome.get('H')?.[0]?.control).toEqual({
-      kind: 'fixed',
-      label: 'Major Reward',
+    // H and I pin their entered store at spawn, so the line reports it.
+    expect(poolLine(byBiome.get('H')?.[0]?.door)).toEqual({
+      editable: false,
       notes: [{ target: 'pool', text: 'Fixed for this boss' }],
+      rewardPool: { inherited: { label: 'Major Reward', storeKey: 'RunProgress' } },
     });
-    expect(byBiome.get('I')?.[0]?.control).toEqual({
-      kind: 'fixed',
-      label: 'Tartarus Reward',
+    expect(poolLine(byBiome.get('I')?.[0]?.door)).toEqual({
+      editable: false,
       notes: [{ target: 'pool', text: 'Fixed for this boss' }],
+      rewardPool: { inherited: { label: 'Tartarus Reward', storeKey: 'TartarusRewards' } },
     });
 
     // G resolves its entered store from the chosen offer, so it stays editable.
-    expect(byBiome.get('G')?.[0]?.control.kind).toBe('editor');
+    expect(poolLine(byBiome.get('G')?.[0]?.door)).toEqual({
+      editable: true,
+      notes: [],
+      rewardPool: {},
+    });
   });
 
   it('keeps the editor on the Surface rolling doors and nowhere else', () => {
-    const byBiome = bossDoorControlsByBiome(project(loadSurfaceNOPQProject()));
+    const byBiome = linkedDoorPoolsByBiome(project(loadSurfaceNOPQProject()));
     for (const biomeKey of ['O', 'P', 'Q']) {
-      const controls = byBiome.get(biomeKey) ?? [];
-      expect(controls.length).toBe(1);
-      expect(controls[0]?.control.kind).toBe('editor');
+      const doors = byBiome.get(biomeKey) ?? [];
+      expect(doors.map((row) => poolLine(row.door)?.editable)).toEqual([true]);
     }
     // N's boss is flagged out of the store count like F's, so its Preboss
     // reports the pool as ignored rather than offering an editor.
-    expect(byBiome.get('N')?.map((row) => row.control.kind)).toEqual(['ignored']);
+    expect(byBiome.get('N')?.map((row) => poolLine(row.door))).toEqual([
+      {
+        editable: false,
+        notes: [{ target: 'effective', text: 'Ignored for this boss' }],
+        rewardPool: { effective: { label: 'None' } },
+      },
+    ]);
     // C's contract boss is reached without a Preboss link, so C publishes none.
     expect(byBiome.get('C') ?? []).toEqual([]);
   });

@@ -1,6 +1,4 @@
 import {
-  bossDoorLinkForSource,
-  bossDoorRewardStoreKeysForLayout,
   createBatchRewardStoreAddress,
   createBiomeFieldAddress,
   createExitDecisionAddress,
@@ -10,8 +8,8 @@ import {
   createEchoKeepsakeReplayAddress,
   createOccurrenceAddress,
   createRoomRunStateCheckpointAddress,
+  doorRewardStoreForSource,
   normalDecisionProgressionForLayout,
-  routeRoomDeclaration,
   semanticAddressKey,
   type AuthoredBiomePlan,
   type BiomeAddress,
@@ -27,6 +25,7 @@ import type { WorkspaceInspectorDestination, WorkspaceMarker } from '../contract
 import type {
   WorkspaceAuthoringFrontier,
   WorkspaceBiomeField,
+  WorkspaceDoorContract,
   WorkspaceNode,
   WorkspaceOccurrenceWorkbenchNode,
   WorkspaceOccurrenceStageOutgoing,
@@ -45,7 +44,6 @@ import {
 } from './assembly-products';
 import { requireWorkspaceRoom } from './catalog-room';
 import { projectWorkspaceDoorContract, singleExitDoor } from './door-contract';
-import { candidateRoomIcon, candidateRoomNumber } from '../presentation/room-icon';
 import {
   StructuredWorkspaceProjectionContractError,
   type WorkspaceAssessment,
@@ -86,7 +84,6 @@ import {
 } from '../navigation/marker-builder';
 import {
   assembleWorkspaceOccurrence,
-  type WorkspaceBossDoorRewardStoreInput,
   type WorkspaceOccurrenceAssembly,
   type WorkspaceOccurrenceAssembler,
   type WorkspaceOccurrenceAssemblyRequest,
@@ -529,48 +526,6 @@ export function assembleWorkspaceBiomeSemantics(
       );
     }
   }
-  /**
-   * The boss-door pool a room owns, selected by the target boss's own
-   * declaration: `resolvedOffer` needs a store authored, `fixed` already has
-   * one, and `none` keeps the door out of the store count entirely. Both the
-   * door lookup and the policy bound are engine-owned and shared with the
-   * completeness finding and the authoring command, so this projection never
-   * decides which doors are in scope.
-   */
-  const bossDoorRewardStoreControl = (
-    occurrenceId: OccurrenceId,
-  ): WorkspaceBossDoorRewardStoreInput | undefined => {
-    if (plan.topology === null) return undefined;
-    const door = bossDoorLinkForSource(catalog, plan.topology, occurrenceId);
-    if (door === undefined) return undefined;
-    const history = door.bossRoom.enteredRewardStoreHistory;
-    switch (history.kind) {
-      case 'none':
-        return Object.freeze({
-          kind: 'ignored' as const,
-          ...(door.link.rewardStoreKey === undefined ? {} : { storeKey: door.link.rewardStoreKey }),
-        });
-      case 'fixed':
-        return Object.freeze({ kind: 'fixed' as const, storeKey: history.storeKey });
-      case 'resolvedOffer': {
-        const storeKeys = bossDoorRewardStoreKeysForLayout(layout);
-        if (storeKeys.length === 0) return undefined;
-        return Object.freeze({
-          kind: 'editor' as const,
-          address: createBatchRewardStoreAddress(
-            biome,
-            Object.freeze({ kind: 'occurrence' as const, occurrenceId }),
-          ),
-          ...(door.link.rewardStoreKey === undefined ? {} : { selected: door.link.rewardStoreKey }),
-          storeChoices: Object.freeze(
-            storeKeys.map((value) =>
-              Object.freeze({ label: workspaceRewardStoreLabel(value), value }),
-            ),
-          ),
-        });
-      }
-    }
-  };
   const occurrenceAssemblies = new Map<string, CachedOccurrenceAssembly>();
   const assembleOccurrence: WorkspaceOccurrenceAssembler = (request) => {
     const cached = occurrenceAssemblies.get(request.occurrence.occurrenceId);
@@ -586,7 +541,6 @@ export function assembleWorkspaceBiomeSemantics(
     const roomStop = source.roomStop(
       createOccurrenceAddress(biome, request.occurrence.occurrenceId),
     );
-    const bossDoorRewardStore = bossDoorRewardStoreControl(request.occurrence.occurrenceId);
     const assembly = assembleWorkspaceOccurrence({
       notReached: !source.walkReached(
         createOccurrenceAddress(biome, request.occurrence.occurrenceId),
@@ -598,7 +552,6 @@ export function assembleWorkspaceBiomeSemantics(
       }),
       configuredRivalsRank: source.configuredRivalsRank,
       routePosition: source.routePosition,
-      ...(bossDoorRewardStore === undefined ? {} : { bossDoorRewardStore }),
       phantomExitSettlement: source.phantomExitSettlement,
       pastPlanEndAt: source.pastPlanEndAt,
       findingsFor: source.findingsFor,
@@ -708,21 +661,6 @@ export function assembleWorkspaceBiomeSemantics(
       ...(request.isEntry === true ? { isEntry: true } : {}),
       ...(request.roomPicker === undefined ? {} : { roomPicker: request.roomPicker }),
     });
-    if (bossDoorRewardStore?.kind === 'editor') {
-      appendUniqueBatchInteractionRequirements(batchInteractionRequirements, [
-        Object.freeze({
-          kind: 'bossDoorStoreControls' as const,
-          owner: createOccurrenceAddress(biome, request.occurrence.occurrenceId),
-          rewardStore: Object.freeze({
-            owner: bossDoorRewardStore.address,
-            ...(bossDoorRewardStore.selected === undefined
-              ? {}
-              : { selected: bossDoorRewardStore.selected }),
-            storeChoices: bossDoorRewardStore.storeChoices,
-          }),
-        }),
-      ]);
-    }
     occurrenceAssemblies.set(request.occurrence.occurrenceId, Object.freeze({ assembly, request }));
     return assembly;
   };
@@ -926,30 +864,6 @@ export function assembleWorkspaceBiomeSemantics(
   } else {
     resolvedFrontier = frontierSeed;
   }
-  const fixedCompletionOccurrenceIds = [
-    ...new Set((plan.topology?.fixedRoomLinks ?? []).map((link) => link.targetOccurrenceId)),
-  ];
-  const completionOutline = Object.freeze(
-    fixedCompletionOccurrenceIds.flatMap((occurrenceId) => {
-      const occurrence = plan.topology?.occurrences.find(
-        (candidate) => candidate.occurrenceId === occurrenceId,
-      );
-      if (occurrence === undefined) return [];
-      const projected = assembleOccurrence(Object.freeze({ occurrence }));
-      appendUniqueOccurrenceInteractionRequirements(
-        occurrenceInteractionRequirements,
-        projected.occurrenceInteractionRequirements,
-      );
-      appendUniqueRoomControls(roomControls, projected.roomControls);
-      appendUniqueRewardControls(rewardControls, projected.rewardControls);
-      const node = Object.freeze({
-        ...projected.node,
-        railVisibility: 'inspectorOnly' as const,
-      });
-      appendUniqueWorkspaceNodes(nodes, [node]);
-      return [node];
-    }),
-  );
   /** The door a room is left through without a batch: its one exit. */
   const singleExit = (
     sourceOccurrence: RoomOccurrence,
@@ -970,9 +884,168 @@ export function assembleWorkspaceBiomeSemantics(
         runStateHidesDoorRewards(catalog, doorsOpen.snapshot),
     });
   };
+  const outgoingStatuses = new Map(
+    (plan.topology?.occurrences ?? []).map((occurrence) => [
+      occurrence.occurrenceId,
+      source.outgoingStatus(occurrence.occurrenceId),
+    ]),
+  );
+  // Each linked room and the room whose linked door leads into it.
+  const linkedDoorSources = new Map<OccurrenceId, RoomOccurrence>();
+  for (const occurrence of plan.topology?.occurrences ?? []) {
+    const status = outgoingStatuses.get(occurrence.occurrenceId);
+    if (status?.kind === 'linkedDoor')
+      linkedDoorSources.set(status.door.targetOccurrenceId, occurrence);
+  }
+  const fixedCompletionOccurrenceIds = [
+    ...new Set((plan.topology?.fixedRoomLinks ?? []).map((link) => link.targetOccurrenceId)),
+  ];
+  const completionOutline = Object.freeze(
+    fixedCompletionOccurrenceIds.flatMap((occurrenceId) => {
+      const occurrence = plan.topology?.occurrences.find(
+        (candidate) => candidate.occurrenceId === occurrenceId,
+      );
+      if (occurrence === undefined) return [];
+      const projected = assembleOccurrence(Object.freeze({ occurrence }));
+      appendUniqueOccurrenceInteractionRequirements(
+        occurrenceInteractionRequirements,
+        projected.occurrenceInteractionRequirements,
+      );
+      appendUniqueRoomControls(roomControls, projected.roomControls);
+      appendUniqueRewardControls(rewardControls, projected.rewardControls);
+      // The linked door into the room, as a batch door: its rewards and preview.
+      const linkedFrom = linkedDoorSources.get(occurrenceId);
+      const exit =
+        linkedFrom === undefined ? undefined : singleExit(linkedFrom, occurrence.gameName);
+      const node = Object.freeze({
+        ...projected.node,
+        ...(linkedFrom === undefined
+          ? {}
+          : {
+              incomingDoor: projectWorkspaceDoorContract(
+                projected.node.room,
+                exit?.exitType,
+                'visible',
+                exit?.preview,
+              ),
+            }),
+        railVisibility: 'inspectorOnly' as const,
+      });
+      appendUniqueWorkspaceNodes(nodes, [node]);
+      return [node];
+    }),
+  );
+  /**
+   * A linked door as a one-door batch: its doors' owner and its pool, opened on
+   * the source room's Doors open row. The engine's door store product says
+   * whether the door rolls an authored store; a door into a Boss that pins or
+   * ignores its store shows that as a decided pool with its note.
+   */
+  const linkedDoorOutgoing = (
+    occurrence: RoomOccurrence,
+    carriedStoreKey: string | undefined,
+    door: WorkspaceDoorContract,
+  ): WorkspaceOccurrenceStageOutgoing => {
+    const decisionSource = Object.freeze({
+      kind: 'occurrence' as const,
+      occurrenceId: occurrence.occurrenceId,
+    });
+    const owner = createExitDecisionAddress(biome, decisionSource);
+    const sourceNodeKey = `occurrence:${semanticAddressKey(
+      createOccurrenceAddress(biome, occurrence.occurrenceId),
+    )}`;
+    const workbench = nodes.find(
+      (node): node is WorkspaceOccurrenceWorkbenchNode =>
+        node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === occurrence.occurrenceId,
+    );
+    const marker = markerDestinations.marker(owner);
+    const routeToDoors = (markers: readonly WorkspaceMarker[]): void => {
+      markerDestinations.redirect(markers, sourceNodeKey);
+      if (workbench !== undefined)
+        markerDestinations.setTimelineDoors(
+          markers,
+          workspaceDoorsTimelineTab(workbench.room.workbench),
+          'doorsOpen',
+        );
+    };
+    routeToDoors([marker]);
+    const shared = { kind: 'linkedDoor' as const, owner, marker, door };
+    const store =
+      plan.topology === null
+        ? undefined
+        : doorRewardStoreForSource(catalog, layout, plan.topology, decisionSource);
+    if (store !== undefined) {
+      if (store.storeKeys.length === 0) return Object.freeze({ ...shared, notes: [] });
+      const address = createBatchRewardStoreAddress(biome, decisionSource);
+      const rewardStore = markerDestinations.marker(address);
+      routeToDoors([rewardStore]);
+      appendUniqueBatchInteractionRequirements(batchInteractionRequirements, [
+        Object.freeze({
+          kind: 'batchControls' as const,
+          owner,
+          persistence: 'authored' as const,
+          rewardStore: Object.freeze({
+            owner: address,
+            ...(store.selected === undefined ? {} : { selected: store.selected }),
+            storeChoices: Object.freeze(
+              store.storeKeys.map((value) =>
+                Object.freeze({ label: workspaceRewardStoreLabel(value), value }),
+              ),
+            ),
+          }),
+        }),
+      ]);
+      return Object.freeze({
+        ...shared,
+        notes: Object.freeze([]),
+        rewardPool: Object.freeze({}),
+        rewardStore,
+        rewardStoreLabel: 'Reward Pool',
+      });
+    }
+    const target = requireWorkspaceRoom(catalog, door.room.gameName);
+    if (target.kind !== 'Boss') return Object.freeze({ ...shared, notes: Object.freeze([]) });
+    const history = target.enteredRewardStoreHistory;
+    switch (history.kind) {
+      case 'fixed':
+        return Object.freeze({
+          ...shared,
+          notes: Object.freeze([
+            Object.freeze({ target: 'pool' as const, text: 'Fixed for this boss' }),
+          ]),
+          rewardPool: Object.freeze({
+            inherited: Object.freeze({
+              label: workspaceRewardStoreLabel(history.storeKey),
+              storeKey: history.storeKey,
+            }),
+          }),
+        });
+      case 'none':
+        return Object.freeze({
+          ...shared,
+          notes: Object.freeze([
+            Object.freeze({ target: 'effective' as const, text: 'Ignored for this boss' }),
+          ]),
+          rewardPool: Object.freeze({
+            effective: Object.freeze({ label: 'None' }),
+            ...(carriedStoreKey === undefined
+              ? {}
+              : {
+                  inherited: Object.freeze({
+                    label: workspaceRewardStoreLabel(carriedStoreKey),
+                    storeKey: carriedStoreKey,
+                  }),
+                }),
+          }),
+        });
+      case 'resolvedOffer':
+        return Object.freeze({ ...shared, notes: Object.freeze([]) });
+    }
+  };
   const occurrenceOutgoing = new Map<OccurrenceId, WorkspaceOccurrenceStageOutgoing>();
   for (const occurrence of plan.topology?.occurrences ?? []) {
-    const status = source.outgoingStatus(occurrence.occurrenceId);
+    const status = outgoingStatuses.get(occurrence.occurrenceId);
+    if (status === undefined) continue;
     switch (status.kind) {
       case 'authoredDecision':
         // Presentation binds the exact decision node after node titles are finalized.
@@ -1077,56 +1150,23 @@ export function assembleWorkspaceBiomeSemantics(
           }),
         );
         break;
-      case 'linkedDoor':
+      case 'linkedDoor': {
+        const door = completionOutline.find(
+          (node) => node.room.occurrenceId === status.door.targetOccurrenceId,
+        )?.incomingDoor;
+        if (door === undefined) {
+          throw new StructuredWorkspaceProjectionContractError(
+            `${occurrence.occurrenceId} linked door has no linked room`,
+          );
+        }
+        occurrenceOutgoing.set(
+          occurrence.occurrenceId,
+          linkedDoorOutgoing(occurrence, status.door.rewardStoreKey, door),
+        );
+        break;
+      }
       case 'fixedRoom': {
         const destination = (() => {
-          if (status.kind === 'linkedDoor') {
-            const target = plan.topology?.occurrences.find(
-              (candidate) => candidate.occurrenceId === status.door.targetOccurrenceId,
-            );
-            const declaration =
-              target === undefined
-                ? undefined
-                : routeRoomDeclaration(
-                    requireWorkspaceRoom(catalog, target.gameName),
-                    biome.routeKey,
-                  );
-            const roomNumber =
-              declaration === undefined
-                ? undefined
-                : candidateRoomNumber(catalog, biome.biomeKey, declaration);
-            const targetRoom = completionOutline.find(
-              (node) => node.room.occurrenceId === target?.occurrenceId,
-            )?.room;
-            const exit = target === undefined ? undefined : singleExit(occurrence, target.gameName);
-            // The fixed room's door, as a batch door carries its room's rewards and preview.
-            const door =
-              targetRoom === undefined
-                ? undefined
-                : projectWorkspaceDoorContract(
-                    targetRoom,
-                    exit?.exitType,
-                    'visible',
-                    exit?.preview,
-                  );
-            return Object.freeze({
-              kind: 'room' as const,
-              label: declaration?.label ?? 'Fixed room',
-              ...(target === undefined || declaration === undefined
-                ? {}
-                : {
-                    gameName: target.gameName,
-                    roomIcon: candidateRoomIcon(catalog, biome.biomeKey, declaration),
-                    ...(roomNumber === undefined ? {} : { roomNumber }),
-                    ...(door === undefined ? {} : { door }),
-                    continuation: Object.freeze({
-                      marker: markerDestinations.marker(
-                        createOccurrenceAddress(biome, target.occurrenceId),
-                      ),
-                    }),
-                  }),
-            });
-          }
           const targetStatus = status.target;
           switch (targetStatus.kind) {
             case 'nextBiomeIntro': {

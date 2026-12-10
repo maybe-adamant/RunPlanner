@@ -203,7 +203,6 @@ export type {
   WorkspaceRoomPickerControl,
   WorkspaceRoomChoice,
   WorkspaceRoomInteraction,
-  WorkspaceBossDoorRewardStoreControl,
   WorkspaceRoomSummary,
   WorkspaceTopologyRemovalInteraction,
   WorkspaceZagreusContractControl,

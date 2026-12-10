@@ -1,7 +1,5 @@
 import { ArtworkIcon } from '@planner/ui/artwork/ArtworkIcon';
 import { offerIcon } from '@planner/ui/artwork/rewardIcon';
-import { RewardPoolLine } from './DecisionWorkbench';
-import type { DoorNoteFor } from './doorNotes';
 import type { OccurrenceAddress } from '@run-planner/engine/authored-project';
 import type { ReactNode } from 'react';
 import type {
@@ -10,7 +8,6 @@ import type {
   WorkspaceRoomActions,
   WorkspaceRoomSummary,
   WorkspaceShipPhasePresentation,
-  WorkspaceBossDoorRewardStoreControl,
 } from '@planner/projections/structured-workspace';
 import { RoomActionsWorkbench } from './OccurrenceRoomActions';
 import type { TimelineDoors } from './TimelineDoors';
@@ -21,7 +18,6 @@ import { EncounterPhaseControl } from './locals/EncounterPhaseControl';
 import { FieldsWorkbench } from './locals/FieldsWorkbench';
 import { ShopWorkbench } from './commerce/ShopWorkbench';
 import { CandidatePicker } from './CandidatePicker';
-import { useCommandIntent } from '@planner/ui/controls/useCommandIntent';
 import { authoredProjectCommandDispatched } from '@planner/state/projectWorkspaceSlice';
 import { useAppDispatch } from '@planner/state/store';
 import {
@@ -67,85 +63,6 @@ export function ShipCombatPhaseCountWorkbench({
       />
     </section>
   );
-}
-
-/**
- * The authored variant. Its interaction is an ordinary batch reward-store
- * interaction — same catalog map, same candidate model, same picker — so this
- * renders exactly like the batch control and carries no boss-door logic.
- */
-function BossDoorRewardStoreEditor({
-  idPrefix,
-  interactions,
-  store,
-}: {
-  readonly idPrefix: string;
-  readonly interactions: WorkspaceInteractionCatalog;
-  readonly store: Extract<WorkspaceBossDoorRewardStoreControl, { readonly kind: 'editor' }>;
-}) {
-  const executeIntent = useCommandIntent();
-  const interaction = requireWorkspaceInteraction(
-    interactions.batchRewardStores,
-    workspaceInteractionKey(store.address),
-  );
-  return (
-    <CandidatePicker
-      id={`${idPrefix}-boss-door-reward-store`}
-      interaction={interaction}
-      label={store.label}
-      onReplace={(storeKey) => executeIntent(interaction.intentFor(storeKey))}
-      placeholder="Select pool"
-    />
-  );
-}
-
-/**
- * The pool row of a boss door, carried in the ordinary outgoing-door section
- * and wearing the ordinary door batch's control layout: a boss door is a door
- * whose destination happens to be fixed. The target boss's declaration selects
- * the variant — a boss that resolves its entered store from the chosen offer is
- * authored here, while a pinned or store-ignoring boss reports its declared
- * outcome with nothing to author.
- */
-export function BossDoorRewardPoolRow({
-  idPrefix,
-  interactions,
-  noteFor,
-  store,
-}: {
-  readonly idPrefix: string;
-  readonly interactions: WorkspaceInteractionCatalog;
-  readonly noteFor: DoorNoteFor;
-  readonly store: WorkspaceBossDoorRewardStoreControl;
-}) {
-  switch (store.kind) {
-    case 'editor':
-      return (
-        <RewardPoolLine
-          label={store.label}
-          picker={
-            <BossDoorRewardStoreEditor
-              idPrefix={idPrefix}
-              interactions={interactions}
-              store={store}
-            />
-          }
-        />
-      );
-    case 'fixed':
-      return (
-        <RewardPoolLine fixedLabel={store.label} label="Reward Pool" poolNote={noteFor('pool')} />
-      );
-    case 'ignored':
-      return (
-        <RewardPoolLine
-          effective={store.effective}
-          effectiveNote={noteFor('effective')}
-          fixedLabel={store.label}
-          label="Reward Pool"
-        />
-      );
-  }
 }
 
 export function DirectRoomWorkbench({

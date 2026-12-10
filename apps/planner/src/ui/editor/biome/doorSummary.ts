@@ -5,6 +5,7 @@ import {
   type WorkspaceRewardWheelDescriptor,
   type WorkspaceMixedBatchNode,
   type WorkspaceOrdinaryBatchNode,
+  type WorkspaceDoorContract,
   type WorkspaceDoorReward,
   type WorkspaceDoorStep,
   type WorkspaceHubDoor,
@@ -128,9 +129,8 @@ export function singleExitDoorChip(door: {
 }
 
 /**
- * The chip of a fixed continuation's door: a fixed room by its icon, with its
- * door's rewards and preview, or the next biome by that biome's icon. None for
- * the run's end.
+ * The chip of the door out of the biome: the next biome by that biome's icon.
+ * None for the run's end.
  */
 export function fixedDestinationChip(
   destination: Extract<
@@ -149,22 +149,20 @@ export function fixedDestinationChip(
         exitType: destination.exitType,
         preview: destination.preview,
       });
-    case 'room':
-      if (destination.roomIcon === undefined) return undefined;
-      return singleExitDoorChip({
-        key: 'fixed',
-        label: destination.label,
-        roomIcon: destination.roomIcon,
-        roomNumber: destination.roomNumber,
-        ...(destination.door === undefined
-          ? {}
-          : {
-              exitType: destination.door.exitType,
-              preview: destination.door.preview,
-              ...doorChipRewards({ door: destination.door }, 'first'),
-            }),
-      });
   }
+}
+
+/** A linked door's chip, as a batch door's: its room, its rewards and its preview. */
+export function linkedDoorChip(door: WorkspaceDoorContract): DoorChip {
+  return singleExitDoorChip({
+    key: 'linked',
+    label: door.room.label,
+    roomIcon: door.room.roomIcon,
+    roomNumber: door.room.roomNumber,
+    exitType: door.exitType,
+    preview: door.preview,
+    ...doorChipRewards({ door }, 'first'),
+  });
 }
 
 /** The way into or back to a Hub through a room's Door 1, by the Hub's room icon. */

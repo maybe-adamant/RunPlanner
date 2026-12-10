@@ -8,12 +8,12 @@ import {
   type WorkspaceLockedDoors,
   type WorkspaceMarker,
   type WorkspaceMissingPhysicalTarget,
+  type WorkspaceOccurrenceStageOutgoing,
   type WorkspacePhysicalTarget,
   type WorkspaceRoomChoice,
   type WorkspaceTakeoverBatchNode,
   type WorkspaceOrdinaryBatchNode,
   type WorkspaceMixedBatchNode,
-  type WorkspaceRoomIcon,
   type WorkspaceRoomMap,
   type WorkspaceRoomPlanEnd,
   type WorkspaceTopologyRemovalInteraction,
@@ -73,6 +73,10 @@ import { lockIcon, lockOpenIcon } from '@planner/ui/controls/lockIcon';
 import { candidateWaitingHint } from '@planner/ui/feedback/candidatePresentation';
 
 type BatchNode = WorkspaceOrdinaryBatchNode | WorkspaceMixedBatchNode | WorkspaceTakeoverBatchNode;
+type LinkedDoorOutgoing = Extract<
+  WorkspaceOccurrenceStageOutgoing,
+  { readonly kind: 'linkedDoor' }
+>;
 
 function targetAddress(marker: WorkspaceMarker): TargetAddress {
   if (marker.address.kind !== 'target') {
@@ -252,32 +256,6 @@ export function DoorRow({
         )}
       </span>
     </article>
-  );
-}
-
-/** A lone exit the declaration fixes: Door 1 and its room as a plain value, with no selection. */
-export function FixedExitRow({
-  available = true,
-  gameName,
-  hostId,
-  label,
-  roomIcon,
-}: {
-  /** False while the exit cannot be taken yet. */
-  readonly available?: boolean;
-  readonly gameName?: string | undefined;
-  readonly hostId: string;
-  readonly label: string;
-  readonly roomIcon?: WorkspaceRoomIcon | undefined;
-}) {
-  return (
-    <DoorRow
-      ariaLabel={`${label} room offer`}
-      identity={<DoorNumber index={1} />}
-      {...(gameName === undefined ? {} : { map: { gameName, hostId, title: label } })}
-      room={<FixedRoomChip label={label} room={roomIcon} />}
-      state={{ available }}
-    />
   );
 }
 
@@ -791,6 +769,51 @@ export function RewardPoolLine({
   );
 }
 
+/** What a batch's pool line reads: its pool, and its picker where the pool is authored here. */
+type RewardPoolSource = Pick<BatchNode, 'rewardPool' | 'rewardStore' | 'rewardStoreLabel'>;
+
+/** The doors' pool line, where they carry a pool: an ordinary batch's or a linked door's. */
+function BatchRewardPool({
+  id,
+  interactions,
+  noteFor,
+  pool,
+}: {
+  readonly id: string;
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly noteFor: DoorNoteFor;
+  readonly pool: RewardPoolSource;
+}) {
+  const executeIntent = useCommandIntent();
+  const store =
+    pool.rewardStore === undefined
+      ? undefined
+      : requireWorkspaceInteraction(
+          interactions.batchRewardStores,
+          workspaceInteractionKey(pool.rewardStore.address),
+        );
+  return pool.rewardPool === undefined ? null : (
+    <RewardPoolLine
+      effective={pool.rewardPool.effective}
+      effectiveNote={noteFor('effective')}
+      fixedLabel={pool.rewardPool.inherited?.label}
+      poolNote={noteFor('pool')}
+      label={pool.rewardStoreLabel ?? 'Reward Pool'}
+      picker={
+        store === undefined ? undefined : (
+          <CandidatePicker
+            id={id}
+            interaction={store}
+            label={pool.rewardStoreLabel ?? 'Reward Pool'}
+            onReplace={(storeKey) => executeIntent(store.intentFor(storeKey))}
+            placeholder="Select pool"
+          />
+        )
+      }
+    />
+  );
+}
+
 function BatchSettings({
   interactions,
   noteFor,
@@ -801,13 +824,6 @@ function BatchSettings({
   readonly node: BatchNode;
 }) {
   const executeIntent = useCommandIntent();
-  const store =
-    node.rewardStore === undefined
-      ? undefined
-      : requireWorkspaceInteraction(
-          interactions.batchRewardStores,
-          workspaceInteractionKey(node.rewardStore.address),
-        );
   const fields =
     node.fieldsCageOutcome === undefined
       ? undefined
@@ -817,26 +833,12 @@ function BatchSettings({
         );
   return (
     <>
-      {node.rewardPool === undefined ? null : (
-        <RewardPoolLine
-          effective={node.rewardPool.effective}
-          effectiveNote={noteFor('effective')}
-          fixedLabel={node.rewardPool.inherited?.label}
-          poolNote={noteFor('pool')}
-          label={node.rewardStoreLabel ?? 'Reward Pool'}
-          picker={
-            store === undefined ? undefined : (
-              <CandidatePicker
-                id={`${node.key}-reward-store`}
-                interaction={store}
-                label={node.rewardStoreLabel ?? 'Reward Pool'}
-                onReplace={(storeKey) => executeIntent(store.intentFor(storeKey))}
-                placeholder="Select pool"
-              />
-            )
-          }
-        />
-      )}
+      <BatchRewardPool
+        id={`${node.key}-reward-store`}
+        interactions={interactions}
+        noteFor={noteFor}
+        pool={node}
+      />
       {fields === undefined && node.fields === undefined ? null : (
         <div className="fields-batch-editor">
           {fields === undefined ? null : (
@@ -1193,6 +1195,76 @@ export function BatchDoorsDetail({
               />
             ),
           )}
+        </DoorRows>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A linked door as the Doors open row's detail, read as a one-door batch: its
+ * pool line where it carries a pool, then its door into the linked room.
+ */
+export function LinkedDoorDetail({
+  interactions,
+  noteFor,
+  outgoing,
+}: {
+  readonly interactions: WorkspaceInteractionCatalog;
+  readonly noteFor: DoorNoteFor;
+  readonly outgoing: LinkedDoorOutgoing;
+}) {
+  const findingAnchor = useFindingAnchor();
+  const locked = useAuthoringLocked(outgoing.owner);
+  const { door } = outgoing;
+  return (
+    <section
+      aria-label="Door details"
+      className="biome-batch-workbench door-workbench timeline-doors-detail"
+      {...findingAnchor(outgoing.owner)}
+      tabIndex={-1}
+    >
+      <div className="door-body" data-authoring-locked={locked || undefined} inert={locked}>
+        {outgoing.rewardPool === undefined ? null : (
+          <div className="door-batch">
+            <BatchRewardPool
+              id={`${outgoing.marker.focusKey}-reward-store`}
+              interactions={interactions}
+              noteFor={noteFor}
+              pool={outgoing}
+            />
+          </div>
+        )}
+        <DoorRows ariaLabel="Door rows" role="group">
+          <DoorRowsHeader />
+          <DoorRow
+            ariaLabel={`${door.room.label} room offer`}
+            identity={<DoorNumber index={1} />}
+            map={{
+              gameName: door.room.gameName,
+              hostId: outgoing.marker.focusKey,
+              points: door.room.map,
+              title: door.room.label,
+            }}
+            mapLink={{ kind: 'door', doorIndex: 1 }}
+            reward={
+              <DoorRewardEditor
+                door={door}
+                idPrefix={`door-${outgoing.marker.focusKey}`}
+                interactions={interactions}
+                layout="row"
+              />
+            }
+            room={
+              <FixedRoomChip
+                label={door.room.label}
+                number={door.room.roomNumber}
+                room={door.room.roomIcon}
+              />
+            }
+            secondary={<DoorRewardHiddenTag door={door} />}
+            state={{ available: true, picked: true }}
+          />
         </DoorRows>
       </div>
     </section>

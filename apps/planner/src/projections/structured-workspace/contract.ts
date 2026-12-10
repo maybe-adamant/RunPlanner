@@ -130,7 +130,6 @@ export type {
 } from './contracts/timeline';
 import {
   semanticAddressKey,
-  type BatchRewardStoreAddress,
   type ExitDecisionAddress,
   type FigurineArcanaAddress,
   type JudgmentArcanaAddress,
@@ -144,11 +143,7 @@ import {
   type SemanticAddress,
   type TargetAddress,
 } from '@run-planner/engine/authored-project';
-import type {
-  WorkspaceDoorNote,
-  WorkspaceEffectiveRewardPool,
-  WorkspaceRoomIcon,
-} from './contracts/structure';
+import type { WorkspaceRoomIcon } from './contracts/structure';
 import type { RoomDeclaration, TraitRarity } from '@run-planner/engine/catalog-schema';
 import type {
   CandidateOptionProjection,
@@ -637,42 +632,6 @@ export type WorkspaceRoomWorkbenchPresentation =
       readonly shop: Extract<WorkspaceRoomLocal, { readonly kind: 'shop' }>;
     };
 
-/**
- * This room's boss-door pool, selected by the target boss's own declaration —
- * no biome or room-name test participates. A boss that resolves its entered
- * store from the chosen offer needs one authored, so it gets the editor; a
- * pinned boss reports its fixed pool; a boss excluded from the store count
- * reports that the pool is ignored. Absent entirely on a room with no boss door.
- *
- * The editor is addressed by an ordinary `BatchRewardStoreAddress` and bound
- * into the ordinary batch reward-store interaction catalog, so its presentation
- * is the batch selector unchanged. The read-only variants carry no address,
- * interaction or marker: they raise no findings and nothing navigates to them.
- */
-export type WorkspaceBossDoorRewardStoreControl =
-  | {
-      readonly kind: 'editor';
-      readonly address: BatchRewardStoreAddress;
-      readonly label: string;
-      readonly marker: WorkspaceMarker;
-      readonly selected?: string;
-      readonly storeChoices: readonly WorkspaceInteractionChoice<string>[];
-    }
-  /** The boss pins its entered store: the pool is fixed, for the reason told. */
-  | {
-      readonly kind: 'fixed';
-      readonly label: string;
-      readonly notes: readonly WorkspaceDoorNote[];
-    }
-  /** The boss records no entered store: whatever the door carries counts as none. */
-  | {
-      readonly kind: 'ignored';
-      /** The pool the door carries, where one is authored. */
-      readonly label?: string;
-      readonly effective: WorkspaceEffectiveRewardPool;
-      readonly notes: readonly WorkspaceDoorNote[];
-    };
-
 export interface WorkspaceRoomSummary {
   readonly address: OccurrenceAddress;
   /** The room's challenge switch anchors and the objects on them. */
@@ -681,7 +640,6 @@ export interface WorkspaceRoomSummary {
   readonly layout?: import('./contracts/features').WorkspaceRoomLayout;
   /** The room's map points, where the catalog declares them. */
   readonly map?: import('./contracts/features').WorkspaceRoomMap;
-  readonly bossDoorRewardStore?: WorkspaceBossDoorRewardStoreControl;
   /** Present exactly where the room declares a hidden door back to the Hub. */
   readonly phantomExit?: WorkspacePhantomExitControl;
   /** Authored detail activation is deliberately separate from evaluated entry. */
