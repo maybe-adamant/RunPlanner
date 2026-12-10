@@ -191,7 +191,7 @@ export function dreamMixedPrefixProject(): ProjectDocument {
   // 0 meta, so the selection value is 0.15 + 10 * (0.15 - 0) = 1.65 and
   // MetaProgress is the only supported key.
   project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: createBatchRewardStoreAddress(qBiome, {
       kind: 'occurrence',
       occurrenceId: createOccurrenceId('dream-q-preboss'),
@@ -693,7 +693,7 @@ export function dreamOSkippedShipProject(): ProjectDocument {
     targetOccurrenceIds: { exit1: preboss },
   });
   apply({
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: createBatchRewardStoreAddress(oBiome, source(preboss)),
     storeKey: 'RunProgress',
   });

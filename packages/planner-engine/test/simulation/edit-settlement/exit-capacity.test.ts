@@ -99,7 +99,7 @@ function customizeChain(project: ProjectDocument, prebossId: string): ProjectDoc
     keepsakeKey: 'HadesAndPersephoneKeepsake',
   });
   return applyProjectCommand(withKeepsake, catalog, {
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: createBatchRewardStoreAddress(gBiome, {
       kind: 'occurrence',
       occurrenceId: createOccurrenceId(prebossId),

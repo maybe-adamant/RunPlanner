@@ -1720,8 +1720,7 @@ export class DraftWalk {
           decision,
           edit: { kind: 'rewardStore', storeKey },
         }) ||
-        this.apply({ kind: 'ReplaceBatchRewardStore', rewardStore: store, storeKey }) ||
-        this.apply({ kind: 'ReplaceBossDoorRewardStore', rewardStore: store, storeKey })
+        this.apply({ kind: 'ReplaceBatchRewardStore', rewardStore: store, storeKey })
       )
         return true;
     return false;

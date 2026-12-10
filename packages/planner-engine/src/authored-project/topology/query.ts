@@ -121,57 +121,96 @@ export function bossDoorRewardStoreKeysForLayout(layout: BiomeLayout): readonly 
 }
 
 /**
- * The declaration half of `bossDoorRewardStoreLinkForSource`, exposed so the
- * decoder can apply the same target test before a topology exists to query.
+ * Whether the door into this Boss takes an authored store: a Boss that resolves
+ * its entered store from the chosen offer does, while a pinned Boss declares
+ * `fixed` and a storeless one `none`. The decoder applies it before a topology
+ * exists; `doorRewardStoreForSource` applies it to the linked door.
  */
 export function bossDeclarationTakesAuthoredRewardStore(bossRoom: RoomDeclaration): boolean {
   return bossRoom.enteredRewardStoreHistory.kind === 'resolvedOffer';
 }
 
-/** One qualifying Preboss -> Boss door and the boss declaration that qualifies it. */
+/**
+ * The authored store one door batch rolls: an ordinary batch's, or a linked
+ * door's into a Boss that takes one (the door into a Postboss never rolls). Its
+ * selection is absent while unresolved. The command, completeness, the reward
+ * walk and candidates read this one product, so they agree on which doors take
+ * a store and which keys each may name; the write lands on the batch or on the
+ * fixed link.
+ */
+export type DoorRewardStore = {
+  readonly selected?: string;
+  readonly storeKeys: readonly string[];
+} & (
+  | { readonly kind: 'batch'; readonly decision: ExitDecision }
+  | { readonly kind: 'linkedDoor'; readonly door: LinkedDoor; readonly bossRoom: RoomDeclaration }
+);
+
+export function doorRewardStoreForSource(
+  catalog: Catalog,
+  layout: BiomeLayout,
+  topology: Pick<BiomeTopology, 'decisions' | 'fixedRoomLinks' | 'occurrences'>,
+  source: ExitDecisionSource,
+): DoorRewardStore | undefined {
+  if (source.kind === 'occurrence') {
+    const linked = bossDoorLinkForSource(catalog, topology, source.occurrenceId);
+    if (linked !== undefined) {
+      if (!bossDeclarationTakesAuthoredRewardStore(linked.bossRoom)) return undefined;
+      return Object.freeze({
+        kind: 'linkedDoor' as const,
+        door: linked.link,
+        bossRoom: linked.bossRoom,
+        ...(linked.link.rewardStoreKey === undefined
+          ? {}
+          : { selected: linked.link.rewardStoreKey }),
+        storeKeys: bossDoorRewardStoreKeysForLayout(layout),
+      });
+    }
+  }
+  const decision = exitDecisionForSource(topology, source);
+  if (decision?.normal.kind !== 'batch' || decision.normal.rewardStore.kind !== 'authoredBaseStore')
+    return undefined;
+  const progression = normalDecisionProgressionForLayout(layout);
+  const sourceOccurrence =
+    source.kind === 'occurrence'
+      ? topology.occurrences.find((occurrence) => occurrence.occurrenceId === source.occurrenceId)
+      : undefined;
+  const sourceRoom =
+    sourceOccurrence === undefined ? undefined : catalog.rooms.byKey[sourceOccurrence.gameName];
+  const sourceRoomTemplateKey =
+    sourceRoom?.mode.kind === 'authored' ? sourceRoom.mode.templateKey : undefined;
+  const policy =
+    progression !== undefined && sourceRoomTemplateKey !== undefined
+      ? (progression.rewardStoreOverrides.find(
+          (override) => override.sourceRoomTemplateKey === sourceRoomTemplateKey,
+        )?.policy ?? progression.rewardStorePolicy)
+      : undefined;
+  const selected = decision.normal.rewardStore.baseRewardStoreKey;
+  return Object.freeze({
+    kind: 'batch' as const,
+    decision,
+    ...(selected === null ? {} : { selected }),
+    storeKeys: policy?.kind === 'authoredBaseStore' ? policy.storeKeys : Object.freeze([]),
+  });
+}
+
+/** One Preboss -> Boss linked door and the Boss declaration behind it. */
 export interface BossDoorRewardStoreLink {
   readonly bossRoom: RoomDeclaration;
-  readonly link: FixedRoomLink;
+  readonly link: LinkedDoor;
 }
 
 /**
- * The single predicate for "this fixed door takes an authored reward store".
- * The boss door is an ordinary door in native, and the target boss declaration
- * alone decides: a boss that resolves its entered store from the chosen offer
- * needs one authored, while a pinned boss declares `fixed` and a storeless boss
- * declares `none`. No biome, room-name or occurrence-kind test participates.
- *
- * The completeness pass, the workspace owner binding and the authoring command
- * all read this one function so the finding, the control and the write can
- * never disagree about which doors are in scope.
- */
-export function bossDoorRewardStoreLinkForSource(
-  catalog: Catalog,
-  topology: Pick<BiomeTopology, 'fixedRoomLinks' | 'occurrences'>,
-  sourceOccurrenceId: OccurrenceId,
-): BossDoorRewardStoreLink | undefined {
-  const door = bossDoorLinkForSource(catalog, topology, sourceOccurrenceId);
-  return door !== undefined && bossDeclarationTakesAuthoredRewardStore(door.bossRoom)
-    ? door
-    : undefined;
-}
-
-/**
- * This room's fixed boss door and the boss declaration behind it, whatever that
- * declaration says about stores. Fixed room links also carry Boss -> PostBoss,
- * so the target must declare itself a Boss room.
- * `bossDoorRewardStoreLinkForSource` is this lookup narrowed to the doors that
- * take an authored store, so a caller that must also describe a pinned or
- * store-ignoring boss reads the same one door rather than re-deriving it.
+ * This room's linked door into a Boss and the Boss declaration behind it,
+ * whatever that declaration says about stores. Fixed room links also carry
+ * Boss -> PostBoss, so the target must declare itself a Boss room.
  */
 export function bossDoorLinkForSource(
   catalog: Catalog,
   topology: Pick<BiomeTopology, 'fixedRoomLinks' | 'occurrences'>,
   sourceOccurrenceId: OccurrenceId,
 ): BossDoorRewardStoreLink | undefined {
-  const link = topology.fixedRoomLinks.find(
-    (candidate) => candidate.sourceOccurrenceId === sourceOccurrenceId,
-  );
+  const link = linkedDoorForSource(topology, sourceOccurrenceId);
   if (link === undefined) return undefined;
   const boss = topology.occurrences.find(
     (occurrence) => occurrence.occurrenceId === link.targetOccurrenceId,

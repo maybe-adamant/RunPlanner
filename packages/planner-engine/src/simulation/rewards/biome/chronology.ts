@@ -16,7 +16,7 @@ import { EMPTY_RESOURCE_PLACEMENTS } from '../../../authored-project/defaults';
 import { parseSeaStarDuplicateSiteKey } from '../../../authored-project/acquisition/sea-star';
 import type { CanonicalDecision } from '../../materialization/model';
 import { ownerRegion, type HistoryFindingChronology } from '../../finding-regions';
-import { bossDoorRewardStoreMissingFinding } from '../../completeness';
+import { batchRewardStoreMissingFinding } from '../../completeness';
 import type { RewardBranch } from '../model';
 import { createRunStateDerivationCache } from '../run-state';
 import { BiomeRewardSimulationContractError } from './biome-contract';
@@ -337,7 +337,7 @@ function finalizeWalk(
           rule: 'add',
           entries: [
             {
-              finding: bossDoorRewardStoreMissingFinding(door.origin, link.target.gameName),
+              finding: batchRewardStoreMissingFinding(door.origin, link.target.gameName),
               atomicRegion: ownerRegion(door.origin),
               chronology: { kind: 'history', sequence: view.sequence, boundary: 'at' },
             },

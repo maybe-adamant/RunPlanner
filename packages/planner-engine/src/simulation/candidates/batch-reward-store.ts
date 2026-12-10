@@ -7,8 +7,7 @@ import {
 } from '../../authored-project/addresses';
 import type { ProjectDocument } from '../../authored-project/model';
 import {
-  bossDoorRewardStoreLinkForSource,
-  bossDoorRewardStorePolicyForLayout,
+  doorRewardStoreForSource,
   exitDecisionForSource,
 } from '../../authored-project/topology/query';
 import { rewardStoreCandidateSupport, type RewardStoreCandidateSupport } from '../rewards';
@@ -137,13 +136,13 @@ function prefixBatchRewardStoreSupport(
 }
 
 /**
- * A boss door is addressed by its Preboss occurrence, not by an exit decision,
+ * A linked door is addressed by its Preboss occurrence, not by an exit decision,
  * so the ordinary frontier match above never resolves it. Its support is the
  * same controller read at the Preboss's own pre-outgoing boundary, bounded by
  * the boss-door policy — the selector must show real support, including the
  * saturated case, exactly like an ordinary batch.
  */
-function bossDoorRewardStoreSupport(
+function linkedDoorRewardStoreSupport(
   catalog: Catalog,
   project: ProjectDocument,
   evaluation: ProjectEvaluation,
@@ -153,11 +152,10 @@ function bossDoorRewardStoreSupport(
   if (source.kind !== 'occurrence') return undefined;
   const plan = planFor(project, query.rewardStore.routeKey, query.rewardStore.biomeKey);
   if (plan.topology === null) return undefined;
-  const door = bossDoorRewardStoreLinkForSource(catalog, plan.topology, source.occurrenceId);
-  if (door === undefined) return undefined;
   const layout = catalog.biomeLayouts.byKey[plan.biomeKey];
   if (layout === undefined) return undefined;
-  if (bossDoorRewardStorePolicyForLayout(layout)?.kind !== 'authoredBaseStore') return undefined;
+  const store = doorRewardStoreForSource(catalog, layout, plan.topology, source);
+  if (store?.kind !== 'linkedDoor' || store.storeKeys.length === 0) return undefined;
   // A complete biome blocked at this very door is a prefix too: its boss is not
   // assessed, so the door's support is read from the retained source room alone.
   const biome = candidatePrefix(
@@ -204,9 +202,9 @@ export function evaluateBatchRewardStoreCandidate(
   evaluation: ProjectEvaluation,
   query: BatchRewardStoreCandidateQuery,
 ): BatchRewardStoreCandidateEvaluation {
-  const bossDoor = bossDoorRewardStoreSupport(catalog, project, evaluation, query);
-  if (bossDoor !== undefined) {
-    return Object.freeze({ kind: 'batchRewardStore', result: bossDoor });
+  const linkedDoor = linkedDoorRewardStoreSupport(catalog, project, evaluation, query);
+  if (linkedDoor !== undefined) {
+    return Object.freeze({ kind: 'batchRewardStore', result: linkedDoor });
   }
   const biome = candidateBiome(evaluation, query.rewardStore.routeKey, query.rewardStore.biomeKey);
   if (biome === undefined) {

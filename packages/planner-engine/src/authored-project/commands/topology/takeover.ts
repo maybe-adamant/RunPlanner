@@ -17,7 +17,6 @@ import {
   additionalExitsForDecision,
   batchTakesOverNormalDoors,
   bossDeclarationTakesAuthoredRewardStore,
-  bossDoorRewardStoreKeysForLayout,
   exitDecisionForSource,
   normalDecisionProgressionForLayout,
   selectedExitKey,
@@ -192,56 +191,6 @@ function completionChainForSelection(
     ]),
     fixedRoomLinks: Object.freeze([...withoutOldChain.fixedRoomLinks, ...fixedRoomLinks]),
   });
-}
-
-/**
- * Writes the authored store on the Preboss -> Boss door. The boss door is an
- * ordinary door in native, so this mirrors `replaceBatchRewardStore`: it is
- * addressed by the same `BatchRewardStoreAddress` the completeness finding
- * raises, and it refuses any key the door's policy does not offer. The bound
- * comes from `bossDoorRewardStoreKeysForLayout`, the single authority the
- * decoder shares, so the UI and a hand-edited document agree.
- */
-export function replaceBossDoorRewardStore(
-  document: ProjectDocument,
-  catalog: Catalog,
-  located: LocatedBiome,
-  command: Extract<TopologyCommand, { readonly kind: 'ReplaceBossDoorRewardStore' }>,
-): ProjectDocument {
-  const topology = requireTopology(located.plan, command);
-  const source = command.rewardStore.source;
-  if (source.kind !== 'occurrence') {
-    failCommand(command, 'boss-door reward store is addressed by its Preboss occurrence');
-  }
-  const link = topology.fixedRoomLinks.find(
-    (candidate) => candidate.sourceOccurrenceId === source.occurrenceId,
-  );
-  if (link === undefined) failCommand(command, 'no fixed boss link for this Preboss');
-  const boss = topology.occurrences.find(
-    (occurrence) => occurrence.occurrenceId === link.targetOccurrenceId,
-  );
-  const bossRoom = boss === undefined ? undefined : catalog.rooms.byKey[boss.gameName];
-  if (bossRoom === undefined || !bossDeclarationTakesAuthoredRewardStore(bossRoom)) {
-    failCommand(command, 'this boss door does not take an authored reward store');
-  }
-  if (!bossDoorRewardStoreKeysForLayout(located.layout).includes(command.storeKey)) {
-    failCommand(command, `${command.storeKey} is not available from this boss-door policy`);
-  }
-  if (link.rewardStoreKey === command.storeKey) return document;
-  return updateTopology(
-    document,
-    located,
-    Object.freeze({
-      ...topology,
-      fixedRoomLinks: Object.freeze(
-        topology.fixedRoomLinks.map((candidate) =>
-          candidate === link
-            ? fixedRoomLink(link.sourceOccurrenceId, link.targetOccurrenceId, command.storeKey)
-            : candidate,
-        ),
-      ),
-    }),
-  );
 }
 
 function removeCompletionChainForSelection(

@@ -112,7 +112,7 @@ describe('boss-door reward store workspace binding', () => {
     expect(control.address).toEqual(origin);
   });
 
-  it('repairs through ReplaceBossDoorRewardStore and clears the finding', () => {
+  it('repairs through ReplaceBatchRewardStore and clears the finding', () => {
     const before = project(unresolvedBossDoorProject());
     const origin = bossDoorFinding(before);
     const key = semanticAddressKey(origin);
@@ -122,7 +122,7 @@ describe('boss-door reward store workspace binding', () => {
     if (storeKey === undefined) throw new Error('boss-door policy offered no store');
 
     const intent = interaction.intentFor(storeKey);
-    expect(intent.command.kind).toBe('ReplaceBossDoorRewardStore');
+    expect(intent.command.kind).toBe('ReplaceBatchRewardStore');
 
     const repaired = applyProjectCommand(unresolvedBossDoorProject(), catalog, intent.command);
     const after = project(repaired);
@@ -188,7 +188,7 @@ describe('boss-door reward store workspace binding', () => {
       occurrenceId: createOccurrenceId('surface-p-preboss-shop'),
     });
     const forbidden = applyProjectCommand(loadSurfaceNOPQProject(), catalog, {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: owner,
       storeKey: 'RunProgress',
     });
@@ -237,7 +237,7 @@ describe('boss-door reward store workspace binding', () => {
     if (origin.kind !== 'batchRewardStore') throw new Error('unreachable');
     expect(() =>
       applyProjectCommand(document, catalog, {
-        kind: 'ReplaceBossDoorRewardStore',
+        kind: 'ReplaceBatchRewardStore',
         rewardStore: createBatchRewardStoreAddress(
           createBiomeAddress(origin.routeKey, origin.biomeKey),
           origin.source,

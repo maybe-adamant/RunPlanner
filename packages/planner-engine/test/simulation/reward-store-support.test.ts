@@ -230,7 +230,7 @@ describe('run-wide entered-store ledger', () => {
       const authored = routeLedger(project).filter((entry) => entry.startsWith(bossGameName));
       expect(authored).toEqual([`${bossGameName}=${authoredKey}`]);
       const reauthored = applyProjectCommand(project, catalog, {
-        kind: 'ReplaceBossDoorRewardStore',
+        kind: 'ReplaceBatchRewardStore',
         rewardStore: createBatchRewardStoreAddress(biome, {
           kind: 'occurrence',
           occurrenceId: preboss,

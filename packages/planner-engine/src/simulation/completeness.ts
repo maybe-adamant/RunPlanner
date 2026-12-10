@@ -29,7 +29,7 @@ import { createInitialExitDecision } from '../authored-project/batchState';
 import {
   physicalExitKey,
   additionalExitsForDecision,
-  bossDoorRewardStoreLinkForSource,
+  doorRewardStoreForSource,
   declaredPhysicalExitsForSourceRoom,
   exitDecisionForSource,
   linkedDoorForSource,
@@ -183,46 +183,50 @@ function firstMissingTarget(
 }
 
 /**
- * The Preboss -> Boss door is an ordinary door in native: it takes a store by
- * the same rule every other door uses, and where the biome genuinely rolls at
- * it the author owns the outcome. A boss that resolves its entered store from
- * the offer therefore requires an authored store on its fixed link, exactly as
- * an ordinary batch decision requires one — so it reuses that finding and its
- * address, and presents through the same surface. A pinned boss declares
- * `fixed` and a boss with no store declares `none`; neither reaches here. The
- * predicate is the target boss's declaration alone: no biome or room-name test,
- * and it is `bossDoorRewardStoreLinkForSource`, shared verbatim with the
- * workspace owner binding and the authoring command so the three cannot drift.
- *
- * The Preboss owns no exit decision of its own — the selected spine terminates
- * there and the boss door is a fixed link — so addressing this decision by the
- * Preboss occurrence cannot collide with an ordinary batch store address.
+ * A door batch whose authored store is unset blocks door creation, so it is the
+ * next edit. An ordinary batch names its source room and a linked door the Boss
+ * it opens into; both raise this one finding at the store's address.
  */
-function findBossDoorRewardStore(
-  catalog: Catalog,
+function batchRewardStoreMissing(
   biome: BiomeAddress,
-  topology: BiomeTopology,
-  prebossOccurrenceId: OccurrenceId,
-): { readonly finding: SemanticFinding; readonly requiredInput: SemanticAddress } | undefined {
-  const door = bossDoorRewardStoreLinkForSource(catalog, topology, prebossOccurrenceId);
-  if (door === undefined || door.link.rewardStoreKey !== undefined) return undefined;
-  const { bossRoom } = door;
-  const requiredInput = createBatchRewardStoreAddress(
-    biome,
-    Object.freeze({ kind: 'occurrence', occurrenceId: prebossOccurrenceId }),
-  );
+  source: ExitDecisionSource,
+  parentGameName: string | undefined,
+): { readonly finding: SemanticFinding; readonly requiredInput: SemanticAddress } {
+  const requiredInput = createBatchRewardStoreAddress(biome, sourceAddress(source));
   return Object.freeze({
-    finding: bossDoorRewardStoreMissingFinding(requiredInput, bossRoom.gameName),
+    finding: batchRewardStoreMissingFinding(requiredInput, parentGameName),
     requiredInput,
   });
 }
 
-/** The reward chronology raises this same input at the door's own boundary. */
-export function bossDoorRewardStoreMissingFinding(
+/** The reward walk raises this same input at a linked door's own boundary. */
+export function batchRewardStoreMissingFinding(
   origin: SemanticAddress,
-  parentGameName: string,
+  parentGameName: string | undefined,
 ): SemanticFinding {
-  return finding('batchRewardStoreMissing', origin, { parentGameName });
+  return finding(
+    'batchRewardStoreMissing',
+    origin,
+    parentGameName === undefined ? {} : { parentGameName },
+  );
+}
+
+/** The selected Preboss's linked door, while its authored store is unset. */
+function linkedDoorRewardStoreMissing(
+  catalog: Catalog,
+  biome: BiomeAddress,
+  layout: BiomeLayout,
+  topology: BiomeTopology,
+  prebossOccurrenceId: OccurrenceId,
+): { readonly finding: SemanticFinding; readonly requiredInput: SemanticAddress } | undefined {
+  const source: ExitDecisionSource = Object.freeze({
+    kind: 'occurrence',
+    occurrenceId: prebossOccurrenceId,
+  });
+  const store = doorRewardStoreForSource(catalog, layout, topology, source);
+  return store?.kind === 'linkedDoor' && store.selected === undefined
+    ? batchRewardStoreMissing(biome, source, store.bossRoom.gameName)
+    : undefined;
 }
 
 function evaluateHubDecisionCompleteness(
@@ -464,7 +468,13 @@ export function evaluateBiomeCompleteness(
         throw new CompletenessContractError(`trusted Hub exit lost ${selected.occurrenceId}`);
       }
       if (ended !== undefined && endsInChain(preboss.occurrenceId)) return ended;
-      const hubBossDoor = findBossDoorRewardStore(catalog, biome, topology, preboss.occurrenceId);
+      const hubBossDoor = linkedDoorRewardStoreMissing(
+        catalog,
+        biome,
+        layout,
+        topology,
+        preboss.occurrenceId,
+      );
       if (hubBossDoor !== undefined) {
         return incomplete([hubBossDoor.finding], hubBossDoor.requiredInput);
       }
@@ -559,9 +569,10 @@ export function evaluateBiomeCompleteness(
     }
     if (selectedRoom.kind === 'Preboss') {
       if (ended !== undefined && endsInChain(selectedOccurrence.occurrenceId)) return ended;
-      const bossDoor = findBossDoorRewardStore(
+      const bossDoor = linkedDoorRewardStoreMissing(
         catalog,
         biome,
+        layout,
         topology,
         selectedOccurrence.occurrenceId,
       );
@@ -603,8 +614,8 @@ function evaluateBatchCompleteness(
       decision.normal.rewardStore.kind === 'authoredBaseStore' &&
       decision.normal.rewardStore.baseRewardStoreKey === null
     ) {
-      const origin = createBatchRewardStoreAddress(biome, source);
-      return result(finding('batchRewardStoreMissing', origin, parent), origin);
+      const missing = batchRewardStoreMissing(biome, decision.source, room?.gameName);
+      return result(missing.finding, missing.requiredInput);
     }
     if (
       normalDecisionProgressionForLayout(layout)?.batchPolicy.kind === 'fields' &&

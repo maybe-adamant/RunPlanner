@@ -181,7 +181,7 @@ describe('fixed-chain assessment order', () => {
     // RunProgress is out of support there and the door is never taken.
     const owner = bossDoorStore('Surface', 'P', 'surface-p-preboss-shop');
     const forbidden = applyProjectCommand(loadSurfaceNOPQProject(), catalog, {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: owner,
       storeKey: 'RunProgress',
     });
@@ -209,7 +209,7 @@ describe('fixed-chain assessment order', () => {
 
     // The one command that owns the store returns the whole suffix.
     const repaired = applyProjectCommand(forbidden, catalog, {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: owner,
       storeKey: 'MetaProgress',
     });

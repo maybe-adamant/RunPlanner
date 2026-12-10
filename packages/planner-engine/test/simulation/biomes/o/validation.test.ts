@@ -952,7 +952,7 @@ describe('selected O validation', () => {
     // The removed terminal decision took its completion chain with it, so the
     // rebuilt Preboss owns a fresh boss-door store decision.
     project = applyProjectCommand(project, catalog, {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: createBatchRewardStoreAddress(oBiome, {
         kind: 'occurrence',
         occurrenceId: oOccurrenceIds.preboss,

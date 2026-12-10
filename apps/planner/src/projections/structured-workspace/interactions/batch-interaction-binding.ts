@@ -85,7 +85,7 @@ export function bindBatchInteractions(
           intentFor: (storeKey: string) =>
             Object.freeze({
               command: Object.freeze({
-                kind: 'ReplaceBossDoorRewardStore' as const,
+                kind: 'ReplaceBatchRewardStore' as const,
                 rewardStore: rewardStore.owner,
                 storeKey,
               }),

@@ -20,6 +20,7 @@ import type {
 import {
   additionalExitsForDecision,
   batchTakesOverNormalDoors,
+  doorRewardStoreForSource,
   exitDecisionForSource,
   hubTerminalTakeoverForSource,
   isHostRouteDetourRoom,
@@ -30,6 +31,7 @@ import {
   selectedExitKey,
 } from '../../topology/query';
 import { fieldsDefaultActiveCageCount } from '../../fields';
+import { fixedRoomLink } from '../../fixed-room-links';
 import { createBiomeAddress } from '../../addresses';
 import { carryRerolledRecords } from '../../rerolls';
 import { sameExitDecisionSource } from '../../topology/source-identity';
@@ -764,6 +766,10 @@ export function setExitSelection(
   );
 }
 
+/**
+ * Writes the authored store of one door batch: an ordinary batch's, or the
+ * linked door's on its fixed link, as `doorRewardStoreForSource` publishes it.
+ */
 export function replaceBatchRewardStore(
   document: ProjectDocument,
   catalog: Catalog,
@@ -771,27 +777,37 @@ export function replaceBatchRewardStore(
   command: Extract<TopologyCommand, { readonly kind: 'ReplaceBatchRewardStore' }>,
 ): ProjectDocument {
   const topology = requireTopology(located.plan, command);
-  const decision = exitDecisionForSource(topology, command.rewardStore.source);
-  if (
-    decision?.normal.kind !== 'batch' ||
-    decision.normal.rewardStore.kind !== 'authoredBaseStore'
-  ) {
-    failCommand(command, 'normal-door batch does not expose an authored base reward store');
+  const store = doorRewardStoreForSource(
+    catalog,
+    located.layout,
+    topology,
+    command.rewardStore.source,
+  );
+  if (store === undefined) {
+    failCommand(command, 'this door batch does not take an authored base reward store');
   }
-  const source = sourceRoom(catalog, located, command.rewardStore.source, command);
-  const progression = normalDecisionProgressionForLayout(located.layout);
-  const sourceRoomTemplateKey =
-    source?.mode.kind === 'authored' ? source.mode.templateKey : undefined;
-  const policy =
-    progression !== undefined && sourceRoomTemplateKey !== undefined
-      ? (progression.rewardStoreOverrides.find(
-          (override) => override.sourceRoomTemplateKey === sourceRoomTemplateKey,
-        )?.policy ?? progression.rewardStorePolicy)
-      : undefined;
-  if (policy?.kind !== 'authoredBaseStore' || !policy.storeKeys.includes(command.storeKey)) {
-    failCommand(command, `${command.storeKey} is not available from this batch policy`);
+  if (!store.storeKeys.includes(command.storeKey)) {
+    failCommand(command, `${command.storeKey} is not available from this door's store policy`);
   }
-  if (decision.normal.rewardStore.baseRewardStoreKey === command.storeKey) return document;
+  if (store.selected === command.storeKey) return document;
+  if (store.kind === 'linkedDoor') {
+    const { door } = store;
+    return updateTopology(
+      document,
+      located,
+      Object.freeze({
+        ...topology,
+        fixedRoomLinks: Object.freeze(
+          topology.fixedRoomLinks.map((link) =>
+            link.sourceOccurrenceId === door.sourceOccurrenceId
+              ? fixedRoomLink(link.sourceOccurrenceId, link.targetOccurrenceId, command.storeKey)
+              : link,
+          ),
+        ),
+      }),
+    );
+  }
+  const { decision } = store;
   return updateTopology(
     document,
     located,

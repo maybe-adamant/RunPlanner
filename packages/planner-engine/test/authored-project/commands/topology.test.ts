@@ -35,6 +35,7 @@ import {
 import { loadSurfaceNOPQCheckpoint } from '@run-planner/test-fixtures/checkpoints/surface';
 import { loadUnderworldFGHICheckpoint } from '@run-planner/test-fixtures/checkpoints/underworld';
 import { loadSurfaceNProject } from '@run-planner/test-fixtures/surface';
+import { createCompleteFGProject } from '@run-planner/test-fixtures/underworld';
 import {
   composeBiomeHistoryPrefix,
   materializeBiomePrefix,
@@ -2134,5 +2135,50 @@ describe('authored-project commands and topology', () => {
         gameName: 'I_Boss01',
       }),
     );
+  });
+});
+
+describe('a linked door reward store', () => {
+  const project = createCompleteFGProject();
+  const gBiome = createBiomeAddress(project.route.routeKey, 'G');
+  const store = (occurrenceId: string) =>
+    createBatchRewardStoreAddress(gBiome, {
+      kind: 'occurrence',
+      occurrenceId: createOccurrenceId(occurrenceId),
+    });
+  const gLinks = (document: typeof project) =>
+    document.route.biomes.find((biome) => biome.biomeKey === 'G')!.topology!.fixedRoomLinks;
+
+  it('writes the store of the door into the Boss on its fixed link', () => {
+    const replaced = applyProjectCommand(project, catalog, {
+      kind: 'ReplaceBatchRewardStore',
+      rewardStore: store('golden-g-preboss-shop'),
+      storeKey: 'MetaProgress',
+    });
+    expect(gLinks(replaced)).toEqual([
+      {
+        sourceOccurrenceId: 'golden-g-preboss-shop',
+        targetOccurrenceId: 'golden-g-preboss-shop:boss',
+        rewardStoreKey: 'MetaProgress',
+      },
+      {
+        sourceOccurrenceId: 'golden-g-preboss-shop:boss',
+        targetOccurrenceId: 'golden-g-preboss-shop:postboss',
+      },
+    ]);
+  });
+
+  it('refuses the door into the Postboss, which never rolls', () => {
+    expect(() =>
+      applyProjectCommand(project, catalog, {
+        kind: 'ReplaceBatchRewardStore',
+        rewardStore: store('golden-g-preboss-shop:boss'),
+        storeKey: 'RunProgress',
+      }),
+    ).toThrow(ProjectCommandContractError);
+    expect(gLinks(project)[1]).toEqual({
+      sourceOccurrenceId: 'golden-g-preboss-shop:boss',
+      targetOccurrenceId: 'golden-g-preboss-shop:postboss',
+    });
   });
 });

@@ -100,7 +100,7 @@ describe('G generation and takeover', () => {
     // Selecting exit2 moves the Preboss, so its boss door is a new authored
     // decision the route owns — the run-wide ledger supports RunProgress there.
     project = settleTestEdit(project, {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: createBatchRewardStoreAddress(goldenGBiome, {
         kind: 'occurrence',
         occurrenceId: createOccurrenceId('golden-g-preboss-free-2'),

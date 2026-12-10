@@ -172,7 +172,7 @@ const goldenGPrefix: readonly RewardStoreRepairStep[] = Object.freeze([
   // 9. The G boss door is now an authored decision. The Preboss inherits no
   //    store, and the run-wide ledger supports RunProgress.
   {
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: batchStore('G', 'golden-g-preboss-shop'),
     storeKey: 'RunProgress',
   },
@@ -238,7 +238,7 @@ const goldenHSuffix: readonly RewardStoreRepairStep[] = Object.freeze([
 ]);
 
 const surfaceOBossDoor = (occurrenceId: string): RewardStoreRepairStep => ({
-  kind: 'ReplaceBossDoorRewardStore',
+  kind: 'ReplaceBatchRewardStore',
   rewardStore: batchStore('O', occurrenceId, 'Surface'),
   storeKey: 'RunProgress',
 });
@@ -274,7 +274,7 @@ function surfacePSuffix(
             // selection value is 0.20 + 10 * (0.20 - 2/17) = 1.0235 >= 1 and
             // MetaProgress is the only supported key. Boss doors never deplete
             // a bag and the reward is forced, so nothing behind the door moves.
-            kind: 'ReplaceBossDoorRewardStore' as const,
+            kind: 'ReplaceBatchRewardStore' as const,
             rewardStore: batchStore('P', prebossSource, 'Surface'),
             storeKey: 'MetaProgress',
           },
@@ -344,7 +344,7 @@ const plans: Readonly<
     // Q's bound comes from `completion.bossRewardStorePolicy` (RoomDataQ.lua:44,
     // target 0.15); the run-wide ledger leans RunProgress there.
     {
-      kind: 'ReplaceBossDoorRewardStore',
+      kind: 'ReplaceBatchRewardStore',
       rewardStore: batchStore('Q', 'surface-q-preboss', 'Surface'),
       storeKey: 'RunProgress',
     },

@@ -131,8 +131,8 @@ door chips on the Boss and Postboss would).
 
 | #   | Slice                            | Status  | Commit        | Lanes                                                                                                                                  |
 | --- | -------------------------------- | ------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Engine: linked door product      | done    | (this commit) | test:engine 5059 pass; equivalence 135 pass (= baseline); engine-corpus 536 pass, precedence counts = baseline; fixtures:check 51 pass |
-| 2   | Engine: one door reward store    | pending |               |                                                                                                                                        |
+| 1   | Engine: linked door product      | done    | 0b2c3cac2     | test:engine 5059 pass; equivalence 135 pass (= baseline); engine-corpus 536 pass, precedence counts = baseline; fixtures:check 51 pass |
+| 2   | Engine: one door reward store    | done    | (this commit) | test:engine 5061 pass; equivalence 135 pass (= baseline); test:run-import 413 pass; test:draft 221 pass; test:planner 3032 pass        |
 | 3   | Execution assembly               | pending |               |                                                                                                                                        |
 | 4   | Planner: linked door as a door   | pending |               |                                                                                                                                        |
 | 5   | Planner: rail styles             | pending |               |                                                                                                                                        |

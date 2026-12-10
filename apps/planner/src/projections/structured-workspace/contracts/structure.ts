@@ -1169,8 +1169,7 @@ export interface WorkspaceBatchRewardStoreInteraction extends WorkspacePickerCan
     Extract<
       ProjectCommand,
       {
-        readonly kind:
-          'ReplaceBatchRewardStore' | 'ReplaceBossDoorRewardStore' | 'InitializeExitDecision';
+        readonly kind: 'ReplaceBatchRewardStore' | 'InitializeExitDecision';
       }
     >
   >;

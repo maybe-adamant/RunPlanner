@@ -636,7 +636,7 @@ export function createCompleteFGIxionChaosProject(): ProjectDocument {
   });
   // The rebuilt Preboss owns the authored boss-door store decision.
   project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: createBatchRewardStoreAddress(goldenGBiome, {
       kind: 'occurrence',
       occurrenceId: createOccurrenceId('ixion-chaos-g-preboss-shop'),
@@ -866,7 +866,7 @@ export function underworldZagreusContractProject(): ProjectDocument {
     value: { kind: 'normal', exitKey: 'exit1' },
   });
   project = applyProjectCommand(project, catalog, {
-    kind: 'ReplaceBossDoorRewardStore',
+    kind: 'ReplaceBatchRewardStore',
     rewardStore: createBatchRewardStoreAddress(goldenGBiome, {
       kind: 'occurrence',
       occurrenceId: prebossShop,

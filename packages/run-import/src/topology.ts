@@ -842,8 +842,6 @@ function batchRewardStore(context: RunImportContext, store: Origin<'batchRewardS
       kind: 'InitializeExitDecision',
       decision,
       edit: { kind: 'rewardStore', storeKey },
-    }) ||
-    context.apply({ kind: 'ReplaceBatchRewardStore', rewardStore: store, storeKey }) ||
-    context.apply({ kind: 'ReplaceBossDoorRewardStore', rewardStore: store, storeKey })
+    }) || context.apply({ kind: 'ReplaceBatchRewardStore', rewardStore: store, storeKey })
   );
 }

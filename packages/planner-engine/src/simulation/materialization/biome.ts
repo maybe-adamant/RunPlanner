@@ -31,7 +31,7 @@ import type { ResolvedRoutePosition } from '../../authored-project/route-context
 import { isRouteCompletionRoom } from '../../authored-project/completion-boss';
 import {
   additionalExitsForDecision,
-  bossDoorRewardStoreLinkForSource,
+  doorRewardStoreForSource,
   exitDecisionForSource,
   linkedDoorForSource,
   hubDecisionHandoffReadiness,
@@ -268,12 +268,17 @@ function fixedRoomSuccessor(
   });
   // The store this door rolls is decided as the source room is left, resolved
   // or not, and is addressed by that room, as the completeness pass addresses it.
-  const bossDoor = bossDoorRewardStoreLinkForSource(catalog, topology, source.occurrenceId);
+  const store = doorRewardStoreForSource(
+    catalog,
+    layout,
+    topology,
+    Object.freeze({ kind: 'occurrence', occurrenceId: source.occurrenceId }),
+  );
   return Object.freeze({
     kind: 'fixedRoomLink',
     source,
     target,
-    ...(bossDoor === undefined
+    ...(store?.kind !== 'linkedDoor'
       ? {}
       : {
           bossDoorRewardStore: Object.freeze({
