@@ -137,8 +137,8 @@ inactive.
 
 Every configured biome renders through one `BiomeWorkspace` composition over a
 `WorkspaceBiome` projection. Its exhaustive workspace-node union retains
-ordinary decisions, takeover and mixed Preboss batches, completion,
-occurrence-local workbenches, and the Hub decision without React inspecting
+ordinary decisions, takeover and mixed Preboss batches, occurrence-local
+workbenches, and the Hub decision without React inspecting
 authored topology. N's exact terminal decision carries a projected generic
 Door 1 room picker whose sole candidate is Hub rather than another node family.
 The projected rail
@@ -816,12 +816,14 @@ after the fountain), shows neither its doors on **Doors opened** nor its Leave
 row, while a stop at the doors opening itself keeps both to repair them there. The engine-placed **Doors opened** marker holds the doors'
 compact state on its line: one chip per door, each its door, its room's icon
 and its rewards' icons as first drawn, the picked door outlined and a door still
-waiting on its room or on a reward it shows dashed; a fixed exit (a boss door, the next biome) is one chip of its
-destination, and an Ephyra room's hidden return door is a chip of its own.
+waiting on its room or on a reward it shows dashed; the linked door a Preboss or
+Boss opens is a door like any other, the way into the next biome is one chip of
+that biome, and an Ephyra room's hidden return door is a chip of its own.
 The marker's name and its chips are one control, **Edit doors**, that opens
 the whole moment's editor in one popover: the batch rules (pool line, Fields
-roll and cage facts, a boss door's pool), then the shared door table without
-selection controls. Hovering or focusing any part of the line selects the whole
+roll and cage facts), then the shared door table without selection controls; a
+linked door reads as a one-door batch, with its pool line where the Boss rolls
+one. Hovering or focusing any part of the line selects the whole
 moment, never one chip. The popover opens only when asked: a click, or
 navigation to a door owner or one of their findings. A finding on any owner it
 repairs marks the line but never opens it. An explicit open or close is
@@ -833,7 +835,8 @@ The room's last Timeline row says how it is left. **Leave room** is one picker
 whose closed face is the chosen way out: the door's chip with its room and
 final reward icons, the plan's end, or `?` while none is chosen. Its options are each door
 (and the Chaos gate or Infernal Contract where offered) with the same face, then
-ending the plan, last; a lone door or a fixed exit is its one way out, and a
+ending the plan, last; a lone door, a linked door or the way into the next
+biome is its one way out, and a
 partly filled batch says how many doors are set beside it. Highlighting an
 option previews its door on the map. The picker is the exit selection's
 finding anchor and waits on an earlier choice while the selection is unreached.
@@ -843,7 +846,7 @@ are planned offers its **Doors**, `?`, which continue the plan into them. The
 end room's doors, their rerolls and its other doors stay editable, since the
 plan ends only as the room is left. A room with no way out to pick (nothing is
 planned past it) keeps a Leave room picker that only ends the plan there, with
-any boss-door pool still in its doors; the whole picker waits on an earlier
+any door pool still in its doors; the whole picker waits on an earlier
 choice in a room the plan does not reach. A room past the plan's end shows no
 doors, and that picker is the one live control of its read-only Timeline, so
 the end can move to it. The Pre-Hub leaves into the **Hub**, with a link to the
@@ -1121,7 +1124,13 @@ For F/G/H/I/O/P/Q, the center region presents a concise decision-point rail:
 - the active continuation frontier;
 - retained downstream structure after an invalid upstream edit;
 - a layout-owned Preboss stage where it is distinct from an ordinary decision;
-- realized fixed Boss/Postboss occurrences in their declared order.
+- the realized Boss and Postboss as ordinary room stops, in linked order.
+
+A styled stop takes its heading, its look and the control a click opens from a
+planner table keyed on the catalog's room kind; the Boss and Postboss are its
+entries, and a click opens the room's first choice (its Judgment, figurine or
+keepsake selection, else the room). Selection, finding navigation and focus use
+the ordinary rail keys; the catalog and engine carry no presentation for it.
 
 The rail is not a freeform graph. Its visual position is derived from semantic
 topology and never persisted.
@@ -1217,8 +1226,8 @@ them. Explained text is keyboard-reachable where it is not already a control,
 and carries its note as its accessible description. Row state stays on its row
 and findings stay on their controls.
 
-A boss door uses the same pool line and notes. A boss that resolves its entered
-store from the chosen offer authors the pool there; one that pins its store
+A Preboss's linked door uses the same pool line and notes. A Boss that resolves
+its entered store from the chosen offer authors the pool there; one that pins its store
 shows that store as a fixed value with the reason as its note; one that records
 no entered store shows the carried pool, if any, with an arrow to none and the
 reason as its note. The projection supplies these values and notes.

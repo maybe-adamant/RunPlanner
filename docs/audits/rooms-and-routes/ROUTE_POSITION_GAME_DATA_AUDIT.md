@@ -58,6 +58,22 @@ creates the prologue explicitly (`RunLogic.lua`, `DeathLoopData.lua`).
 entry preparation precedes departure of the active Postboss. Native completion
 retains Dream Points use and the fourth-biome ending.
 
+The completion chain is the game's linked rooms. Every Preboss names its Boss
+as `LinkedRoom` or, where a Rivals map exists, `LinkedRooms`, and every Boss
+with a Postboss names it the same way; `RunLogic.lua` takes the next room from
+that link before any room set, choosing among `LinkedRooms` by eligibility, and
+a `RequiresLinked` room is eligible only through a link naming it. These rooms
+still run the ordinary door machinery: `UnlockRoomExits` stops early only with
+no offered doors and no `UnlockWithoutDoors` (`RoomLogic.lua`). Door rerolls
+skip a `NoReroll` target, which every Boss and Postboss is. `I_Boss01` links to
+`I_PostBoss01` (`RoomDataI.lua`), which the route's null I Postboss does not
+model. A Postboss leaves through `NextRoomSet`, except `H_PostBoss01`, whose
+`LinkedRoom` is `I_Intro` (`RoomDataH.lua`). In Dream, a Boss whose Dream
+drop is used leaves through `CheckDreamBiomeCompletion` before any door is
+offered, and the Dream Postbosses declare `UnlockWithoutDoors` with a scripted
+exit (`RoomDataDream.lua`, `DreamRunLogic.lua`); neither doors step is verified
+in game.
+
 `ShrineLogic.lua:IsBossDifficultyShrineUpgradeActive` uses ordinal for Rivals.
 Dream additionally requires prior enhanced-boss progression, treated as met
 by the planner's fully progressed baseline. Physical room facts, such as a

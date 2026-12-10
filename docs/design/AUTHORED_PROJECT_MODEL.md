@@ -101,7 +101,14 @@ Room Action reference.
 There is one biome plan and one topology language. Room occurrences, sourced
 decisions, their selected exits, and the narrow `fixedRoomLinks` relation carry
 the complete topology. Fixed Boss and Postboss transitions use
-`fixedRoomLinks`; authored exits remain owned by their source decision.
+`fixedRoomLinks`, mirroring the game's `LinkedRoom`; authored exits remain
+owned by their source decision. A link may carry the reward store its door
+rolls (absent while unresolved or where the door never rolls one). The saved
+link is the write target only: the engine publishes it as the one linked door
+its source room opens, and every reader that asks which room follows a Preboss
+or Boss, or which store its door rolls, follows that door beside the room's
+exit decisions. A linked door's store is authored through the same batch store
+command as any batch's, addressed by its source room.
 
 ```ts
 interface AuthoredBiomePlan {
@@ -120,6 +127,7 @@ interface BiomeTopology {
 interface FixedRoomLink {
   sourceOccurrenceId: OccurrenceId;
   targetOccurrenceId: OccurrenceId;
+  rewardStoreKey?: string;
 }
 
 type NextRoomDecision = ExitDecision | HubDecision | LocalVisitDecision;
@@ -601,7 +609,7 @@ A source replacement, Anomaly revert, or older file can leave a takeover batch
 wider or narrower than its source's declared doors;
 [exit-capacity settlement](#exit-capacity) matches the whole batch to them.
 The match is minimal: surviving targets keep their occurrence, Shop
-purchases, completion chain, and boss-door store. A missing declared door
+purchases, completion chain, and linked door store. A missing declared door
 gains a default Preboss offer whose occurrence ID the engine derives as
 `<source occurrence ID>:<exit key>`, so a door removed and added again keeps
 its identity. An unselected undeclared door is removed with its downstream
@@ -1260,7 +1268,7 @@ canonical projection for maps and markers, not another identity source.
 | normal target                     | `TargetAddress` with source and exit key                                    |
 | additional continuation           | `AdditionalExitAddress` with occurrence ID and declared additional-exit key |
 | decision selection                | `ExitSelectionAddress` with source                                          |
-| batch reward store                | `BatchRewardStoreAddress` with source                                       |
+| batch or linked door reward store | `BatchRewardStoreAddress` with source                                       |
 | Hub board                         | `HubDecisionAddress`                                                        |
 | Hub slot and visit                | `HubSlotAddress` and `HubVisitAddress`                                      |
 | Hub fountain use and Phial target | `HubFountainAddress` and its `FountainRarityOutcomeAddress`                 |

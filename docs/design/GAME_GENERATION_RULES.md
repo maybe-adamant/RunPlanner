@@ -158,9 +158,11 @@ owns the Hub commands and board.
 Selecting any Preboss stops editable traversal and realizes its fixed Boss and
 route-position Postboss occurrences, when a Postboss exists. Those rooms are
 ordinary catalog declarations and authored topology occurrences connected by
-`fixedRoomLinks`; they are not an alternate topology owner or a normal exit
-decision. A biome may omit a Postboss room when the route-position declaration
-is `null`.
+`fixedRoomLinks`, the game's linked rooms; they are not an alternate topology
+owner or a normal exit decision. Readers follow each link as the linked door
+the engine publishes for its source room
+([authored model](AUTHORED_PROJECT_MODEL.md#document-contents)). A biome may
+omit a Postboss room when the route-position declaration is `null`.
 
 ### Completeness and validation
 

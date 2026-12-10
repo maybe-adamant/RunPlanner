@@ -189,6 +189,12 @@ A consumer asks the engine what is possible; it never decides it.
 - Which entered hosts each resource family can take, and the previous-run
   tool flags that would admit a refused one, is a query over the walk;
   Draft's essence placement reads it.
+- Which room a Preboss or Boss leads to is the linked door the engine
+  publishes for its source room, a query over authored structure; the run
+  import binds the record's Boss and Postboss through it, and the planner
+  reads it as a one-door batch. Its reward store is written through the same
+  batch store command as any batch's, so Draft and the import author it like
+  an ordinary door's.
 - Which reward each door of a Clockwork exit decision derives, the forced Goal
   or a reward counted toward it, is a query over authored structure; Draft's
   Goal steering reads it.

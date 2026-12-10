@@ -209,7 +209,7 @@ settled, the engine evaluates the edited plan from the assembly it last
 evaluated: each biome walked from the same predecessor, loadout and route
 inputs continues from its latest room start whose upstream the edit left
 unchanged, and otherwise walks fresh. The upstream of a room start is every
-room entered before it, the decisions those rooms own and the fixed links
+room entered before it, the decisions those rooms own and the linked doors
 leaving them, every door the walk created before it (in full where the plan
 does not take it; where it does, what the door's creation drew for the room
 it leads to, such as its reward and Fields cages), and the biome's own state
@@ -252,8 +252,12 @@ child must not erase its already-generated siblings.
 
 Occurrence identity is independent of game name. Repeated room declarations
 create distinct offered occurrences; only selected entry contributes appearance
-and room-local effects. Boss/Postboss are ordinary fixed-linked occurrences,
-not an evaluation unit merged with Preboss.
+and room-local effects. Boss and Postboss are ordinary occurrences, not an
+evaluation unit merged with Preboss. Materialization publishes the one linked
+door a fixed link opens from its source room, with its target and the store it
+rolls; outgoing status, completeness, plan end, Clockwork doors, execution
+assembly and consumers follow it as they follow an exit decision, while
+history reads the saved links canonically.
 
 ### Canonical and retained products
 
@@ -337,7 +341,7 @@ biome as terminal (the biome's terminal completion room: the ordinary biome
 end, every later biome dormant), cut (any other selected room) or unreached
 (off the selected spine). A cut ends the plan at the end room's Leave point:
 it evaluates the authored plan without the end room's exit selection and the
-fixed link it opens, and in a Hub without the actions after the end's visit
+linked door it opens, and in a Hub without the actions after the end's visit
 and the side rooms after it. Everything up to leaving stays evaluated: the end
 room settles its whole Timeline, opens its authored doors as a batch with no
 selection (their rewards drawn by the batch's store rules, its hidden door
@@ -594,7 +598,7 @@ reads it. One derivation rule owns the chain:
   `HeroExit` for the door, or left through a door spawned at runtime (a Chaos
   gate or the Contract door). An
   ordinary exit is its door in the game's door order, a Hub slot or side room
-  its map door, and a fixed link or biome transition the left room's only
+  its map door, and a linked door or biome transition the left room's only
   door.
 - The room's flip is unflipped at run start; decided by the door where the
   room has a Left or Right entrance and the exit is known (flipped exactly

@@ -348,6 +348,15 @@ entry direction and entry start are fixed. In the
 `N_Combat10` coordinates, 649 units from the door, so a `HeroExit` does not
 locate that door.
 
+A side room's way back revisits its parent rather than creating a room: the
+return door's `ReturnToPreviousRoom` copies the previous room and counts one
+more visit (`RoomLogic.lua`). The planner therefore keeps it as the room's
+hidden return door, never an exit decision, which would close a cycle the
+topology forbids and offer a choice the game does not. Which return obstacle
+the side-room maps place, the catalog's `EphyraExitDoorReturn` or
+`N_SubRoomDoorReturn` (`ObstacleDataN.lua`, also `ReturnToPreviousRoom`), is
+not verified in game.
+
 A side slot retains its complete authored offer when its generation state is
 `notGenerated` or its parent target is unvisited; it becomes an active reward
 leaf only when the parent detail is active and the slot is generated. Slots
