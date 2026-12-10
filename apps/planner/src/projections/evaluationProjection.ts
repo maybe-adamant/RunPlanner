@@ -2002,18 +2002,7 @@ export function findingLocation(
       }
     }
   }
-  // The Boss and Postboss are their rooms.
-  const subject = destination?.inspectorSubject;
-  const completion =
-    subject?.kind === 'node'
-      ? workspaceBiome?.completionOutline.find((node) => node.key === subject.nodeKey)
-      : undefined;
-  return completion === undefined
-    ? Object.freeze({ kind: 'biome', biomeKey, biomeLabel })
-    : roomAt(biomeKey, biomeLabel, completion.room.runDepth, {
-        icon: completion.room.roomIcon,
-        label: completion.room.label,
-      });
+  return Object.freeze({ kind: 'biome', biomeKey, biomeLabel });
 }
 
 /** A finding's place in words, as the finding pill names it. */

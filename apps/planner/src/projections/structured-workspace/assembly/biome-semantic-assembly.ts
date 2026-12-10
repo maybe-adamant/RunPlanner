@@ -109,7 +109,6 @@ export interface WorkspaceBiomeSemanticAssembly {
   readonly biome: BiomeAddress;
   readonly biomeKey: string;
   readonly batchInteractionRequirements: ReadonlyMap<string, WorkspaceBatchInteractionRequirement>;
-  readonly completionOutline: readonly WorkspaceOccurrenceWorkbenchNode[];
   readonly entry?: WorkspaceOccurrenceWorkbenchNode;
   readonly echoKeepsakeReplay?: {
     readonly address: KeepsakeEquipResultAddress & {
@@ -897,15 +896,23 @@ export function assembleWorkspaceBiomeSemantics(
     if (status?.kind === 'linkedDoor')
       linkedDoorSources.set(status.door.targetOccurrenceId, occurrence);
   }
-  const fixedCompletionOccurrenceIds = [
-    ...new Set((plan.topology?.fixedRoomLinks ?? []).map((link) => link.targetOccurrenceId)),
-  ];
-  const completionOutline = Object.freeze(
-    fixedCompletionOccurrenceIds.flatMap((occurrenceId) => {
-      const occurrence = plan.topology?.occurrences.find(
-        (candidate) => candidate.occurrenceId === occurrenceId,
-      );
-      if (occurrence === undefined) return [];
+  // The linked rooms in walk order: each chain from its first source, door by door.
+  const linkedRoomIds: OccurrenceId[] = [];
+  for (const head of linkedDoorSources.values()) {
+    if (linkedDoorSources.has(head.occurrenceId)) continue;
+    for (
+      let status = outgoingStatuses.get(head.occurrenceId);
+      status?.kind === 'linkedDoor' && !linkedRoomIds.includes(status.door.targetOccurrenceId);
+      status = outgoingStatuses.get(status.door.targetOccurrenceId)
+    )
+      linkedRoomIds.push(status.door.targetOccurrenceId);
+  }
+  // A linked room is an ordinary room stop, entered through its linked door.
+  const linkedRooms = Object.freeze(
+    linkedRoomIds.flatMap((occurrenceId) => {
+      const occurrence = source.occurrence(occurrenceId);
+      const linkedFrom = linkedDoorSources.get(occurrenceId);
+      if (occurrence === undefined || linkedFrom === undefined) return [];
       const projected = assembleOccurrence(Object.freeze({ occurrence }));
       appendUniqueOccurrenceInteractionRequirements(
         occurrenceInteractionRequirements,
@@ -914,22 +921,15 @@ export function assembleWorkspaceBiomeSemantics(
       appendUniqueRoomControls(roomControls, projected.roomControls);
       appendUniqueRewardControls(rewardControls, projected.rewardControls);
       // The linked door into the room, as a batch door: its rewards and preview.
-      const linkedFrom = linkedDoorSources.get(occurrenceId);
-      const exit =
-        linkedFrom === undefined ? undefined : singleExit(linkedFrom, occurrence.gameName);
+      const exit = singleExit(linkedFrom, occurrence.gameName);
       const node = Object.freeze({
         ...projected.node,
-        ...(linkedFrom === undefined
-          ? {}
-          : {
-              incomingDoor: projectWorkspaceDoorContract(
-                projected.node.room,
-                exit?.exitType,
-                'visible',
-                exit?.preview,
-              ),
-            }),
-        railVisibility: 'inspectorOnly' as const,
+        incomingDoor: projectWorkspaceDoorContract(
+          projected.node.room,
+          exit?.exitType,
+          'visible',
+          exit?.preview,
+        ),
       });
       appendUniqueWorkspaceNodes(nodes, [node]);
       return [node];
@@ -1151,7 +1151,7 @@ export function assembleWorkspaceBiomeSemantics(
         );
         break;
       case 'linkedDoor': {
-        const door = completionOutline.find(
+        const door = linkedRooms.find(
           (node) => node.room.occurrenceId === status.door.targetOccurrenceId,
         )?.incomingDoor;
         if (door === undefined) {
@@ -1267,7 +1267,6 @@ export function assembleWorkspaceBiomeSemantics(
     biome,
     biomeKey: plan.biomeKey,
     batchInteractionRequirements,
-    completionOutline,
     ...(entry === undefined ? {} : { entry }),
     ...(echoKeepsakeReplay === undefined ? {} : { echoKeepsakeReplay }),
     fields,

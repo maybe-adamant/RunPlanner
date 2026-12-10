@@ -19,7 +19,7 @@ describe('Timeline gallery cases', () => {
         (candidate) => candidate.biomeKey === entry.target.biomeKey,
       );
       expect(biome).toBeDefined();
-      const nodes = [...biome!.nodes, ...biome!.completionOutline];
+      const nodes = biome!.nodes;
       const target = entry.target;
       const opened =
         target.kind === 'hub'

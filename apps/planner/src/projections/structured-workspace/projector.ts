@@ -1026,7 +1026,7 @@ function roomsByOwner(
 ): (owner: SemanticAddress) => import('./contract').WorkspaceRoomSummary | undefined {
   const rooms = new Map<string, import('./contract').WorkspaceRoomSummary>();
   for (const biome of route.biomes)
-    for (const node of [...biome.nodes, ...biome.completionOutline])
+    for (const node of biome.nodes)
       if (node.kind === 'occurrenceWorkbench')
         rooms.set(`${biome.biomeKey}\u0000${node.room.occurrenceId}`, node.room);
   return (owner) =>

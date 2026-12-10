@@ -50,6 +50,7 @@ import {
   pOccurrenceId,
 } from '@run-planner/test-fixtures/surface';
 import { assembleWorkspaceBiomeSemantics } from '@planner/projections/structured-workspace/assembly/biome-semantic-assembly';
+import type { WorkspaceOccurrenceWorkbenchNode } from '@planner/projections/structured-workspace';
 import {
   createWorkspaceProjectSourceIndex,
   type WorkspaceBiomeSource,
@@ -144,6 +145,17 @@ function emptyNProject(): ProjectDocument {
     configuredBiomeCount: 1,
     projectId: 'empty-n-semantic-assembly',
   });
+}
+
+/** The room a linked door leads into, by its catalog kind. */
+function linkedRoom(
+  assembly: ReturnType<typeof assembleWorkspaceBiomeSemantics>,
+  kind: 'Boss' | 'PostBoss',
+) {
+  return assembly.nodes.find(
+    (node): node is WorkspaceOccurrenceWorkbenchNode =>
+      node.kind === 'occurrenceWorkbench' && node.room.kind === kind,
+  );
 }
 
 function indexOfNode(
@@ -259,7 +271,7 @@ describe('structured workspace biome semantic assembly', () => {
       inactiveArcanaKeys: ['CastCount'],
       requiredCount: 5,
     }));
-    const boss = assembly.completionOutline.find((node) => node.room.kind === 'Boss');
+    const boss = linkedRoom(assembly, 'Boss');
     if (boss === undefined) throw new Error('N Boss completion is missing');
     expect(boss.room.roomActions?.steadyGrowth).toMatchObject([
       expect.objectContaining({
@@ -275,10 +287,8 @@ describe('structured workspace biome semantic assembly', () => {
     const source = biomeSource(loadSurfaceNOPQProject());
     const configuredTail = assembleWorkspaceBiomeSemantics(catalog, source);
     const reached = assembleWorkspaceBiomeSemantics(catalog, source, () => true);
-    const configuredTailPostboss = configuredTail.completionOutline.find(
-      (node) => node.room.kind === 'PostBoss',
-    );
-    const reachedPostboss = reached.completionOutline.find((node) => node.room.kind === 'PostBoss');
+    const configuredTailPostboss = linkedRoom(configuredTail, 'PostBoss');
+    const reachedPostboss = linkedRoom(reached, 'PostBoss');
 
     expect(configuredTailPostboss?.room.keepsakeSelection).toBeDefined();
     expect(configuredTailPostboss?.room.keepsakeSelection?.selectedKeepsakeKey).toBeUndefined();
@@ -588,7 +598,7 @@ describe('structured workspace biome semantic assembly', () => {
     expect(assembly.topologyRemovalInteractionRequirements.size).toBe(1);
 
     const hubNode = assembly.nodes.find((node) => node.kind === 'hubDecision');
-    const completion = assembly.completionOutline[0];
+    const completion = linkedRoom(assembly, 'Boss');
     if (hubNode === undefined || completion === undefined) {
       throw new Error('N Hub or completion node is missing');
     }
@@ -998,10 +1008,10 @@ describe('linked and fixed door previews', () => {
       biomeSource(createCompleteFGProject(), 'Underworld', 'F'),
     );
     expect(
-      semantics.completionOutline.map((node) => ({
-        gameName: node.room.gameName,
-        exitType: node.incomingDoor?.exitType,
-        preview: node.incomingDoor?.preview,
+      [linkedRoom(semantics, 'Boss'), linkedRoom(semantics, 'PostBoss')].map((node) => ({
+        gameName: node?.room.gameName,
+        exitType: node?.incomingDoor?.exitType,
+        preview: node?.incomingDoor?.preview,
       })),
     ).toEqual([
       {

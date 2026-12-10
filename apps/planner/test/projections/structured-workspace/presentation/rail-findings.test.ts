@@ -15,6 +15,7 @@ import { goldenFBiome, loadUnderworldFGProject } from '@run-planner/test-fixture
 import { authorLegalTraitOffers } from '@run-planner/test-fixtures/shared';
 import { createOpenTestApplication } from '@planner-test/fixtures/renderPlanner';
 import { authoredProjectReplaced } from '@planner/state/projectWorkspaceSlice';
+import { findingLocation } from '@planner/projections/evaluationProjection';
 
 describe('rail room findings', () => {
   it("marks the Boss stop with its unchosen Judgment's finding", () => {
@@ -28,13 +29,50 @@ describe('rail room findings', () => {
     const biome = application
       .selectStructuredWorkspace(application.store.getState())
       ?.route.biomes.find((candidate) => candidate.biomeKey === 'N');
-    const boss = biome?.completionOutline.find((node) => node.room.kind === 'Boss');
-    if (boss?.room.judgment === undefined) throw new Error('N Boss Judgment is missing');
+    const stop = biome?.rail.find((entry) => entry.kind === 'node' && entry.railStyle === 'boss');
+    const boss = stop?.kind === 'node' ? stop.node : undefined;
+    if (stop?.kind !== 'node' || boss?.kind !== 'occurrenceWorkbench')
+      throw new Error('N Boss stop is missing');
+    if (boss.room.judgment === undefined) throw new Error('N Boss Judgment is missing');
     // The finding belongs to the Judgment, a room-local owner, not to the room itself.
     expect(boss.room.judgment.marker.findingCount).toBe(1);
     expect(boss.marker.findingCount).toBe(0);
-    expect(boss.railMarker?.findingCount).toBe(1);
-    expect(boss.railMarker?.focusKey).toBe(boss.marker.focusKey);
+    expect(stop.label).toBe('Boss');
+    expect(stop.marker.findingCount).toBe(1);
+    expect(stop.marker.focusKey).toBe(boss.marker.focusKey);
+    // A click opens the Judgment, the Boss's first choice.
+    expect(stop.focusMarker.focusKey).toBe(boss.room.judgment.marker.focusKey);
+  });
+
+  it("navigates the Boss's Judgment finding to the Boss stop and names the Boss room", () => {
+    const project = applyProjectCommand(loadSurfaceNOPQProject(), catalog, {
+      kind: 'ReplaceManualArcanaSelection',
+      route: createRouteAddress('Surface'),
+      arcanaKeys: ['CastCount'],
+    });
+    const application = createOpenTestApplication();
+    application.store.dispatch(authoredProjectReplaced(project));
+    const workspace = application.selectStructuredWorkspace(application.store.getState());
+    const biome = workspace?.route.biomes.find((candidate) => candidate.biomeKey === 'N');
+    const stop = biome?.rail.find((entry) => entry.kind === 'node' && entry.railStyle === 'boss');
+    const boss = stop?.kind === 'node' ? stop.node : undefined;
+    if (workspace === undefined || stop === undefined || boss?.kind !== 'occurrenceWorkbench')
+      throw new Error('N Boss stop is missing');
+    const judgment = boss.room.judgment;
+    if (judgment === undefined) throw new Error('N Boss Judgment is missing');
+    const destination = workspace.focusByOwner.get(judgment.marker.focusKey);
+
+    expect(destination?.inspectorSubject).toEqual({ kind: 'node', nodeKey: boss.key });
+    expect(destination?.selectedRailKey).toBe(stop.marker.focusKey);
+    expect(findingLocation(catalog, judgment.marker.address, destination, workspace.route)).toEqual(
+      {
+        kind: 'room',
+        biomeKey: 'N',
+        biomeLabel: 'Ephyra',
+        depth: boss.room.runDepth,
+        room: { icon: boss.room.roomIcon, label: boss.room.label },
+      },
+    );
   });
 
   it("marks the Postboss stop with its keepsake's unchosen equip result", () => {
@@ -56,14 +94,21 @@ describe('rail room findings', () => {
     const biome = application
       .selectStructuredWorkspace(application.store.getState())
       ?.route.biomes.find((candidate) => candidate.biomeKey === 'F');
-    const node = biome?.completionOutline.find((candidate) => candidate.room.kind === 'PostBoss');
-    const selection = node?.room.keepsakeSelection;
-    if (node === undefined || selection === undefined)
+    const stop = biome?.rail.find(
+      (entry) => entry.kind === 'node' && entry.railStyle === 'postboss',
+    );
+    const node = stop?.kind === 'node' ? stop.node : undefined;
+    const selection =
+      node?.kind === 'occurrenceWorkbench' ? node.room.keepsakeSelection : undefined;
+    if (stop?.kind !== 'node' || node === undefined || selection === undefined)
       throw new Error('F Postboss rack is missing');
     // The finding belongs to the swap's equip result, a room-local owner of the rack.
     expect(selection.equipResult?.marker.findingCount).toBe(1);
     expect(node.marker.findingCount).toBe(0);
-    expect(node.railMarker?.findingCount).toBe(1);
+    expect(stop.label).toBe('Postboss');
+    expect(stop.marker.findingCount).toBe(1);
+    // A click opens the keepsake rack, the Postboss's first choice.
+    expect(stop.focusMarker.focusKey).toBe(selection.marker.focusKey);
   });
 
   it("marks the Chaos room a decision takes with its reward's unchosen trait offer", () => {

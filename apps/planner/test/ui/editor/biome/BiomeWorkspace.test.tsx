@@ -1236,7 +1236,6 @@ describe('BiomeWorkspace', () => {
       expect(screen.queryByText(projected.source)).toBeNull();
       expect(railMarkerKeys(view.container)).toEqual([
         ...projected.rail.map((entry) => entry.marker.focusKey),
-        ...projected.completionOutline.map((node) => node.marker.focusKey),
       ]);
       const inspector = screen.getByRole('complementary', { name: 'Details' });
       expect(doorWorkbench(inspector)).toBeNull();
@@ -1527,7 +1526,6 @@ describe('BiomeWorkspace', () => {
       semanticAddressKey(createOccurrenceAddress(nBiome, openingId)),
       emptyWorkspace.frontier.marker.focusKey,
     ]);
-    expect(emptyView.container.querySelector('[data-kind="completion"]')).toBeNull();
   });
 
   it('replaces the terminal PreHub decision with Hub and restores it through undo and redo', async () => {
@@ -1689,11 +1687,16 @@ describe('BiomeWorkspace', () => {
         node.kind === 'occurrenceWorkbench' && node.room.kind === 'PostBoss',
     );
     if (first === undefined) throw new Error('complete F completion node is missing');
+    // The Postboss stays an ordinary rail stop, selected by its rail key.
     const firstNodeDefault: WorkspaceBiome = {
       ...withoutWorkspaceEntry(fBiome),
-      defaultInspectorDestination: { kind: 'node', nodeKey: first.key },
+      defaultInspectorDestination: {
+        kind: 'node',
+        nodeKey: first.key,
+        selectedRailKey: first.marker.focusKey,
+      },
       nodes: [first],
-      rail: [],
+      rail: fBiome.rail.filter((stop) => stop.kind === 'node' && stop.node.key === first.key),
     };
     const firstNodeView = renderProjectedBiome(fApplication, firstNodeDefault);
     const firstNodeInspector = screen.getByRole('complementary', { name: 'Details' });

@@ -255,6 +255,8 @@ describe('structured workspace biome presentation', () => {
       'ordinaryBatch',
       'hub',
       'room:N_PreBoss01',
+      'room:N_Boss01',
+      'room:N_PostBoss01',
     ]);
     expect(
       biome.rail.some(
@@ -913,6 +915,7 @@ describe('structured workspace biome presentation', () => {
       F: {
         decisions: 10,
         entry: 'Entrance',
+        linked: ['Boss', 'Postboss'],
         preboss: true,
         project: underworld,
         route: 'Underworld',
@@ -920,6 +923,7 @@ describe('structured workspace biome presentation', () => {
       G: {
         decisions: 7,
         entry: 'Entrance',
+        linked: ['Boss', 'Postboss'],
         preboss: true,
         project: underworld,
         route: 'Underworld',
@@ -927,6 +931,7 @@ describe('structured workspace biome presentation', () => {
       H: {
         decisions: 4,
         entry: 'Entrance',
+        linked: ['Boss', 'Postboss'],
         preboss: true,
         project: underworld,
         route: 'Underworld',
@@ -934,13 +939,35 @@ describe('structured workspace biome presentation', () => {
       I: {
         decisions: 6,
         entry: 'Entrance',
+        linked: ['Boss'],
         preboss: false,
         project: underworld,
         route: 'Underworld',
       },
-      O: { decisions: 6, entry: 'Entrance', preboss: true, project: surface, route: 'Surface' },
-      P: { decisions: 8, entry: 'Entrance', preboss: true, project: surface, route: 'Surface' },
-      Q: { decisions: 6, entry: 'Entrance', preboss: true, project: surface, route: 'Surface' },
+      O: {
+        decisions: 6,
+        entry: 'Entrance',
+        linked: ['Boss', 'Postboss'],
+        preboss: true,
+        project: surface,
+        route: 'Surface',
+      },
+      P: {
+        decisions: 8,
+        entry: 'Entrance',
+        linked: ['Boss', 'Postboss'],
+        preboss: true,
+        project: surface,
+        route: 'Surface',
+      },
+      Q: {
+        decisions: 6,
+        entry: 'Entrance',
+        linked: ['Boss'],
+        preboss: true,
+        project: surface,
+        route: 'Surface',
+      },
     } as const;
 
     for (const [biomeKey, contract] of Object.entries(expected)) {
@@ -953,13 +980,16 @@ describe('structured workspace biome presentation', () => {
         contract.entry,
         ...Array.from({ length: contract.decisions }, (_, index) => `Decision ${index + 1}`),
         ...(contract.preboss ? ['Preboss'] : []),
+        ...contract.linked,
       ]);
+      // The linked rooms are the only room stops past the entry, each in its rail style.
       expect(
-        entries.some(
-          (entry) =>
-            entry.node.kind === 'occurrenceWorkbench' && entry.node.key !== biome.entry?.key,
+        entries.flatMap((entry) =>
+          entry.node.kind === 'occurrenceWorkbench' && entry.node.key !== biome.entry?.key
+            ? [entry.railStyle]
+            : [],
         ),
-      ).toBe(false);
+      ).toEqual(contract.linked.map((label) => (label === 'Boss' ? 'boss' : 'postboss')));
       if (biomeKey === 'F') expect(entries[0]?.roomLabel).toBe('Opening 01');
       if (biomeKey === 'G') expect(entries[0]?.roomLabel).toBe('Intro');
     }
@@ -992,7 +1022,6 @@ describe('structured workspace biome presentation', () => {
     const biome = present(empty, 'Underworld', 'F').presentation.biome;
 
     expect(railShape(biome)).toEqual(['frontier:start']);
-    expect(biome.completionOutline).toEqual([]);
   });
 
   it('presents a Hub story visit with its NPC like a decision story room', () => {
@@ -1221,7 +1250,16 @@ describe("rooms past the walk's stop", () => {
       (node) => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === 'golden-f-b1-e1',
     );
     expect(stopped?.kind === 'occurrenceWorkbench' && stopped.room.notReached).toBeFalsy();
-    expect(f.completionOutline.every((node) => node.room.notReached === true)).toBe(true);
+    expect(
+      f.rail.flatMap((stop) =>
+        stop.kind === 'node' && stop.railStyle !== undefined
+          ? [[stop.railStyle, stop.notReached]]
+          : [],
+      ),
+    ).toEqual([
+      ['boss', true],
+      ['postboss', true],
+    ]);
     // A later biome is never started: every room in it waits.
     const g = present(project, 'Underworld', 'G').presentation.biome;
     expect(g.notReached).toBe(true);

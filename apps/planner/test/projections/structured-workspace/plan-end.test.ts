@@ -97,10 +97,8 @@ describe('plan end in the structured workspace', () => {
       ['Decision 9', 'pastEnd'],
       ['Decision 10', 'pastEnd'],
       ['Preboss', 'pastEnd'],
-    ]);
-    expect(erebus.completionOutline.map((node) => node.planEnd?.relation)).toEqual([
-      'pastEnd',
-      'pastEnd',
+      ['Boss', 'pastEnd'],
+      ['Postboss', 'pastEnd'],
     ]);
     for (const biomeKey of ['G', 'H', 'I']) {
       expect(requireWorkspaceBiome(workspace, biomeKey).planEnd).toBe('pastEnd');

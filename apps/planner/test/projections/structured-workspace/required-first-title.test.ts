@@ -36,7 +36,7 @@ function movedFirst(project: ProjectDocument, occurrenceId: string, kind: string
 function roomActions(project: ProjectDocument, occurrenceId: string) {
   const { evaluation, workspace } = projectStructuredWorkspaceFixture(project);
   const biome = requireWorkspaceBiome(workspace, 'F');
-  const room = [...biome.nodes, ...biome.completionOutline].find(
+  const room = biome.nodes.find(
     (node) => node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === occurrenceId,
   );
   if (room?.kind !== 'occurrenceWorkbench' || room.room.roomActions === undefined)

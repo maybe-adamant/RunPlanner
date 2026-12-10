@@ -14,6 +14,7 @@ import {
 import { defaultInspectorDestination } from '../navigation/inspector-defaults';
 import { candidateRoomIcon } from './room-icon';
 import { workspaceOccurrenceOwnedMarkers } from '../navigation/marker-ownership';
+import { railStopStyleForRoom } from './rail-stop-styles';
 import {
   workspaceDecisionOwnedMarkers,
   type WorkspaceDecisionBatchNode,
@@ -160,11 +161,6 @@ function roomFindingCount(room: WorkspaceRoomSummary): number {
 /** Findings on a room's owners other than the room itself. */
 function roomLocalFindingCount(room: WorkspaceRoomSummary): number {
   return roomFindingCount(room) - room.marker.findingCount;
-}
-
-/** A room stop's marker carrying its room-local findings too. */
-function withRoomFindings(marker: WorkspaceMarker, room: WorkspaceRoomSummary): WorkspaceMarker {
-  return withRailFindingCount(marker, marker.findingCount + roomLocalFindingCount(room));
 }
 
 function nodeRailPresentation(
@@ -560,7 +556,11 @@ export function presentWorkspaceBiome(
       // including N's normalized PreHub target. Fixed entry and Hub-handoff
       // stages remain standalone rail context.
       if (decisionContinuationOccurrenceIds.has(node.room.occurrenceId)) return false;
-      return semantic.progressionKind === 'hub' || node.key === entry?.key;
+      return (
+        semantic.progressionKind === 'hub' ||
+        node.key === entry?.key ||
+        railStopStyleForRoom(node.room) !== undefined
+      );
     })
     .filter(
       (node) =>
@@ -652,7 +652,12 @@ export function presentWorkspaceBiome(
         ...railNotReached(railRoomSummary(node)),
       });
     }
-    const presentation = nodeRailPresentation(node, undefined, node.key === entry?.key);
+    const styled =
+      node.kind === 'occurrenceWorkbench' ? railStopStyleForRoom(node.room) : undefined;
+    const presentation =
+      styled === undefined
+        ? nodeRailPresentation(node, undefined, node.key === entry?.key)
+        : { label: styled.heading };
     const marker = railMarker(node);
     const mainReward =
       node.kind !== 'occurrenceWorkbench'
@@ -679,9 +684,13 @@ export function presentWorkspaceBiome(
           : undefined;
     return Object.freeze({
       kind: 'node' as const,
-      focusMarker: railFocusMarkerForNode(node, marker),
+      focusMarker:
+        styled === undefined || node.kind !== 'occurrenceWorkbench'
+          ? railFocusMarkerForNode(node, marker)
+          : styled.primaryControl(node.room),
       key: node.key,
       label: presentation.label,
+      ...(styled === undefined ? {} : { railStyle: styled.style }),
       ...(mainReward === undefined ? {} : { mainReward }),
       ...railRunDepth(railRoomSummary(node)),
       ...railNotReached(railRoomSummary(node)),
@@ -689,7 +698,10 @@ export function presentWorkspaceBiome(
         ? {}
         : {
             roomIcon: node.room.roomIcon,
-            ...railRoomLabel(node.room, presentation.label),
+            // A styled stop's heading names its kind, so its line names its room.
+            ...(styled === undefined
+              ? railRoomLabel(node.room, presentation.label)
+              : { roomLabel: node.room.label }),
             ...withRoomNumber(node.room),
           }),
       marker,
@@ -886,14 +898,6 @@ export function presentWorkspaceBiome(
       : Object.freeze({ ...defaultSubject, selectedRailKey: defaultRailKey });
   const biome = Object.freeze({
     biomeKey: semantic.biomeKey,
-    completionOutline: Object.freeze(
-      semantic.completionOutline.map((node) =>
-        Object.freeze({
-          ...node,
-          railMarker: withRoomFindings(railMarkerForNode(node), node.room),
-        }),
-      ),
-    ),
     defaultInspectorDestination: defaultInspector,
     ...(entry === undefined ? {} : { entry }),
     ...(semantic.echoKeepsakeReplay === undefined

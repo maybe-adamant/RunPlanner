@@ -283,7 +283,8 @@ describe('workspace inspector defaults', () => {
     );
     if (postboss === undefined) throw new Error('complete N fixed-linked Postboss is missing');
     expectNode(complete.defaultInspectorDestination, postboss.key);
-    expect(complete.defaultInspectorDestination?.selectedRailKey).toBeUndefined();
+    // The Postboss is an ordinary rail stop, selected like any room.
+    expect(complete.defaultInspectorDestination?.selectedRailKey).toBe(postboss.marker.focusKey);
   });
 
   it('selects the stop opening the room whose doors a default decision shows', () => {
@@ -362,7 +363,9 @@ describe('workspace inspector defaults', () => {
       entry.key,
     );
 
-    const completion = complete.completionOutline[0];
+    const completion = complete.nodes.find(
+      (node) => node.kind === 'occurrenceWorkbench' && node.room.kind === 'Boss',
+    );
     if (completion === undefined) throw new Error('complete F fixed-linked occurrence is missing');
     expectNode(
       defaultInspectorDestination({ frontier: null, nodes: [completion] }),

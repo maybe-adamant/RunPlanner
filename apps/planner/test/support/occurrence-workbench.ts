@@ -58,7 +58,11 @@ export function occurrenceById(
 export function completionOccurrenceById(
   occurrenceId: string,
 ): (biome: WorkspaceBiome) => WorkspaceOccurrenceWorkbenchNode | undefined {
-  return (biome) => biome.completionOutline.find((node) => node.room.occurrenceId === occurrenceId);
+  return (biome) =>
+    biome.nodes.find(
+      (node): node is WorkspaceOccurrenceWorkbenchNode =>
+        node.kind === 'occurrenceWorkbench' && node.room.occurrenceId === occurrenceId,
+    );
 }
 
 export function decisionContainingOccurrence(occurrenceId: OccurrenceId) {

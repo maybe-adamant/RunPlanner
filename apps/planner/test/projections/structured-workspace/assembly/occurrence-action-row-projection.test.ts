@@ -633,7 +633,7 @@ describe('structured workspace actions assembly', () => {
     const steadyGrowth = projectStructuredWorkspaceFixture(
       surfaceCheckpointArtifacts['surface-scheduled-lifecycle'].load(),
     ).workspace.route!.biomes.flatMap((biome) =>
-      [...biome.nodes, ...biome.completionOutline].flatMap((node) =>
+      biome.nodes.flatMap((node) =>
         node.kind === 'occurrenceWorkbench' ? (node.room.roomActions?.steadyGrowth ?? []) : [],
       ),
     );

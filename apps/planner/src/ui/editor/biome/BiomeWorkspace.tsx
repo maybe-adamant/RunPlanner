@@ -456,6 +456,7 @@ function RailNode({
       className="biome-rail-stop"
       data-kind={node.kind}
       data-plan-end={entry.planEnd}
+      data-rail-style={entry.railStyle}
       data-step={entry.runDepth}
       {...(undecided ? { 'data-pending': 'room' } : {})}
     >
@@ -652,50 +653,6 @@ function RailEntry({
     case 'frontier':
       return <RailFrontier entry={entry} selectedRailKey={selectedRailKey} />;
   }
-}
-
-/** The Boss and Postboss after the rail's rooms, as rail stops of their own. */
-function RailCompletionNode({
-  node,
-  selected,
-}: {
-  readonly node: WorkspaceBiome['completionOutline'][number];
-  readonly selected: boolean;
-}) {
-  const roleLabel = node.room.kind === 'PostBoss' ? 'Postboss' : 'Boss';
-  const focusMarker =
-    node.room.judgment?.marker ??
-    node.room.figurine?.marker ??
-    node.room.keepsakeSelection?.marker ??
-    node.marker;
-  const planEnd = node.planEnd?.relation;
-  const railMarker = node.railMarker ?? node.marker;
-  return (
-    <div
-      className="biome-rail-stop"
-      data-kind="completion"
-      data-plan-end={planEnd}
-      data-step={node.room.runDepth}
-    >
-      <FocusButton
-        focusMarker={focusMarker}
-        marker={node.marker}
-        notReached={node.room.notReached}
-        presentationMarker={railMarker}
-        selected={selected}
-      >
-        <RailHeading
-          label={roleLabel}
-          marker={railMarker}
-          notReached={node.room.notReached}
-          planEnd={planEnd}
-        />
-        <RailRoom icon={node.room.roomIcon} label={node.room.label} />
-        <RailIcons room={node.room.roomIcon} />
-      </FocusButton>
-      <RailPlanEnd planEnd={planEnd} />
-    </div>
-  );
 }
 
 /**
@@ -895,13 +852,6 @@ export function BiomeWorkspace({
           <div className="biome-rail">
             {biome.rail.map((entry) => (
               <RailEntry entry={entry} key={entry.key} selectedRailKey={selectedRailKey} />
-            ))}
-            {biome.completionOutline.map((node) => (
-              <RailCompletionNode
-                key={node.key}
-                node={node}
-                selected={selectedNodeKey === node.key}
-              />
             ))}
           </div>
         </div>

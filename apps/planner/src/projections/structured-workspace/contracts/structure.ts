@@ -894,6 +894,7 @@ export interface WorkspaceDecisionRailEntry {
   readonly label: string;
   /** Only direct room stages and Hub visits expose primary-reward context. */
   readonly mainReward?: never;
+  readonly railStyle?: never;
   readonly roomIcon?: never;
   readonly roomLabel?: never;
   readonly roomNumber?: never;
@@ -908,6 +909,9 @@ export interface WorkspaceDecisionRailEntry {
   readonly runDepth?: number;
 }
 
+/** The look of a rail stop whose room kind reads apart from the rooms before it. */
+export type WorkspaceRailStopStyle = 'boss' | 'postboss';
+
 export interface WorkspaceStageRailEntry {
   readonly kind: 'node';
   /** Exact occurrence or stage owner opened by this presentation stop. */
@@ -916,6 +920,8 @@ export interface WorkspaceStageRailEntry {
   readonly label: string;
   /** Optional primary reward context for a directly rendered room stage. */
   readonly mainReward?: WorkspaceRailReward;
+  /** The look of a stop whose room kind reads apart, such as a Boss. */
+  readonly railStyle?: WorkspaceRailStopStyle;
   /** A room stage's own icon, shown before its main reward or its name. */
   readonly roomIcon?: WorkspaceRoomIcon;
   /** The room's name on the stage's line, absent where the title already gives it. */
@@ -952,8 +958,6 @@ export type WorkspaceRailEntry =
 
 export interface WorkspaceBiome {
   readonly biomeKey: string;
-  /** Fixed-linked Boss/Postboss occurrence workbenches in outline order. */
-  readonly completionOutline: readonly WorkspaceOccurrenceWorkbenchNode[];
   /** Explicitly null only when this workspace has no renderable subject. */
   readonly defaultInspectorDestination: WorkspaceDefaultInspectorDestination | null;
   readonly entry?: WorkspaceOccurrenceWorkbenchNode;
