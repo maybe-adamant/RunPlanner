@@ -1,7 +1,6 @@
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import type {
   CanonicalAuthoredRoom,
-  CanonicalFixedRoomLink,
   CanonicalBatch,
   CanonicalHubDecision,
 } from '../../simulation/materialization';
@@ -136,13 +135,25 @@ export function executionBatchesByRoom(
   return result;
 }
 
-export function executionFixedLinksByRoom(
+/** The one door a fixed link opens out of its source room, as published. */
+export interface ExecutionLinkedDoor {
+  readonly target: CanonicalAuthoredRoom;
+  /** The authored store a rolling boss door draws; absent where the door never rolls. */
+  readonly storeKey?: string;
+}
+
+/** Each published room's linked door, keyed by its source room. */
+export function executionLinkedDoorsByRoom(
   biomes: readonly PublishedBiomeEvaluation[],
-): ReadonlyMap<string, CanonicalFixedRoomLink> {
-  const result = new Map<string, CanonicalFixedRoomLink>();
+): ReadonlyMap<string, ExecutionLinkedDoor> {
+  const result = new Map<string, ExecutionLinkedDoor>();
   for (const evaluation of biomes) {
     for (const link of evaluation.snapshot.fixedRoomLinks) {
-      result.set(executionRoomOwnerKey(link.source), link);
+      const storeKey = link.bossDoorRewardStore?.storeKey;
+      result.set(
+        executionRoomOwnerKey(link.source),
+        Object.freeze({ target: link.target, ...(storeKey === undefined ? {} : { storeKey }) }),
+      );
     }
   }
   return result;

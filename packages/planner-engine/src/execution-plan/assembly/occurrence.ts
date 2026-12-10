@@ -1,13 +1,10 @@
 import { roomOpensRewardWheels } from '../../simulation/encounters/model';
-import type {
-  CanonicalAuthoredRoom,
-  CanonicalBatch,
-  CanonicalFixedRoomLink,
-} from '../../simulation/materialization';
+import type { CanonicalAuthoredRoom, CanonicalBatch } from '../../simulation/materialization';
 import type { Catalog } from '../../catalog-schema';
 import type { PublishedBiomeEvaluation } from '../../simulation/evaluation/evaluation-products';
 import type { RunStateSnapshot } from '../../simulation/rewards/run-state';
 import { executionRoomOwnerKey } from './support';
+import type { ExecutionLinkedDoor } from './route';
 import { assembleExecutionOverview, executionReward } from './overview';
 import { executionTimelineTransactions } from './timeline-transactions';
 import { assembleTimelineRelations } from './timeline-relations';
@@ -30,7 +27,7 @@ export function executionOccurrence(
   room: CanonicalAuthoredRoom,
   snapshots: ReadonlyMap<string, RunStateSnapshot>,
   batches: ReadonlyMap<string, CanonicalBatch>,
-  fixedLinks: ReadonlyMap<string, CanonicalFixedRoomLink>,
+  linkedDoors: ReadonlyMap<string, ExecutionLinkedDoor>,
   crossBiomeTarget: CanonicalAuthoredRoom | undefined,
   crossBiomeSourceId: string | undefined,
   biome: PublishedBiomeEvaluation,
@@ -96,7 +93,7 @@ export function executionOccurrence(
     doors: assembleExecutionDoors({
       room,
       batches,
-      fixedLinks,
+      linkedDoors,
       crossBiomeTarget,
       crossBiomeSourceId,
       rewardForRoom: (target) => executionReward(target, 'generated'),

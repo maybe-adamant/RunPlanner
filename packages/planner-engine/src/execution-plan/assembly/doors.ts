@@ -3,16 +3,16 @@ import {
   forGeneration,
   type CanonicalAuthoredRoom,
   type CanonicalBatch,
-  type CanonicalFixedRoomLink,
 } from '../../simulation/materialization';
 import type { ExecutionDoorTarget, ExecutionDoors, ExecutionReward } from '../model';
 import { ExecutionCompilerError as CompilerError } from '../assembler-errors';
 import { executionRewardFromOffer, zagreusContractPresent } from './overview';
+import type { ExecutionLinkedDoor } from './route';
 
 interface ExecutionDoorsInput {
   readonly room: CanonicalAuthoredRoom;
   readonly batches: ReadonlyMap<string, CanonicalBatch>;
-  readonly fixedLinks: ReadonlyMap<string, CanonicalFixedRoomLink>;
+  readonly linkedDoors: ReadonlyMap<string, ExecutionLinkedDoor>;
   readonly crossBiomeTarget: CanonicalAuthoredRoom | undefined;
   readonly crossBiomeSourceId: string | undefined;
   readonly rewardForRoom: (room: CanonicalAuthoredRoom) => ExecutionReward | undefined;
@@ -37,7 +37,7 @@ function executionCageRewards(room: CanonicalAuthoredRoom): readonly ExecutionRe
 export function assembleExecutionDoors({
   room,
   batches,
-  fixedLinks,
+  linkedDoors,
   crossBiomeTarget,
   crossBiomeSourceId,
   rewardForRoom,
@@ -104,10 +104,10 @@ export function assembleExecutionDoors({
         : { resolvedSharedRewardStoreKey: batch.resolvedSharedRewardStoreKey }),
     });
   }
-  const link = fixedLinks.get(owner);
-  const fixed = link?.target ?? (owner === crossBiomeSourceId ? crossBiomeTarget : undefined);
+  const linked = linkedDoors.get(owner);
+  const fixed = linked?.target ?? (owner === crossBiomeSourceId ? crossBiomeTarget : undefined);
   // A rolling boss door draws the store its source room started with (RoomLogic.lua:1179, 3880).
-  const storeKey = link?.bossDoorRewardStore?.storeKey;
+  const storeKey = linked?.storeKey;
   if (fixed !== undefined)
     return Object.freeze({
       owner,

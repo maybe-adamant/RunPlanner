@@ -20,7 +20,7 @@ import { executionKeepsakeEquipResults } from './assembly/overview';
 import {
   completeExecutionBiomes,
   executionBatchesByRoom,
-  executionFixedLinksByRoom,
+  executionLinkedDoorsByRoom,
   executionGeneratedPhases,
   executionRoomSnapshots,
   orderedExecutionRooms,
@@ -145,15 +145,14 @@ export function assembleExecutionProduct({
       hub.visits.map((visit) => [visit.target.room.occurrenceId, visit] as const),
     ),
   );
-  const fixedLinks = executionFixedLinksByRoom(biomes);
+  const linkedDoors = executionLinkedDoorsByRoom(biomes);
   const nativeExclusions = nativeRollExclusions(executionGeneratedPhases(biomes));
   const resolvedPostbossIdsByBiome = new Map(
-    biomes.flatMap((biome) => {
-      const postboss = biome.snapshot.fixedRoomLinks.find(
-        (link) => link.target.roomKind === 'PostBoss',
-      )?.target;
-      return postboss === undefined ? [] : [[biome.biomeKey, postboss.occurrenceId] as const];
-    }),
+    [...linkedDoors.values()].flatMap(({ target }) =>
+      target.roomKind === 'PostBoss'
+        ? [[target.origin.biomeKey, target.occurrenceId] as const]
+        : [],
+    ),
   );
   const snapshots = new Map<string, RunStateSnapshot>();
   for (const biome of biomes) {
@@ -228,7 +227,7 @@ export function assembleExecutionProduct({
       room,
       snapshots,
       batches,
-      fixedLinks,
+      linkedDoors,
       crossBiomeTarget,
       crossBiomeSourceId,
       biome,

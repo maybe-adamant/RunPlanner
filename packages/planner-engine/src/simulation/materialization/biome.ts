@@ -33,10 +33,10 @@ import {
   additionalExitsForDecision,
   doorRewardStoreForSource,
   exitDecisionForSource,
-  linkedDoorForSource,
   hubDecisionHandoffReadiness,
   hubTerminalTakeoverForSource,
   isExactTerminalTakeoverEnvelope,
+  linkedDoorForSource,
   selectedExitContinuation,
   selectedExitKey,
 } from '../../authored-project/topology/query';
