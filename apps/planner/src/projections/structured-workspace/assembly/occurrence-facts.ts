@@ -3,6 +3,7 @@ import {
   createOccurrenceAddress,
   createShopOfferAddress,
   hubVisitSlotKeys,
+  linkedDoorForSource,
   semanticAddressKey,
   type AuthoredBiomePlan,
   selectedExitContinuation,
@@ -73,7 +74,10 @@ function authoredDetailsActiveOccurrenceIds(plan: AuthoredBiomePlan): ReadonlySe
     if (continuation?.kind === 'normal') active.add(continuation.target.occurrenceId);
     if (continuation?.kind === 'additional') active.add(continuation.exit.occurrenceId);
   }
-  for (const link of topology.fixedRoomLinks) active.add(link.targetOccurrenceId);
+  for (const occurrence of topology.occurrences) {
+    const door = linkedDoorForSource(topology, occurrence.occurrenceId);
+    if (door !== undefined) active.add(door.targetOccurrenceId);
+  }
   return active;
 }
 

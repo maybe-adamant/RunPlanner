@@ -437,6 +437,8 @@ export {
   type OrdinaryTargetAuthoringEligibility,
   type SelectedExitContinuation,
   exitDecisionForSource,
+  linkedDoorForSource,
+  type LinkedDoor,
 } from './topology/query';
 export {
   applyTopologyRemovalImpact,

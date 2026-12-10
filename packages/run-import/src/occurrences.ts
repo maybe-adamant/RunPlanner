@@ -4,6 +4,7 @@ import {
   createOccurrenceId,
   effectiveRewardAt,
   FIELDS_CAGE_GROUP_KEY,
+  linkedDoorForSource,
   type AuthoredRewardState,
   type BiomeAddress,
   type BiomeTopology,
@@ -73,7 +74,8 @@ export class RecordOccurrences {
 
   /**
    * Adopts the identities the plan gives the rooms it creates itself: each
-   * later biome's start, a Hub's rooms and the fixed Boss and PostBoss links.
+   * later biome's start, a Hub's rooms and the Boss and PostBoss that linked
+   * doors open.
    */
   bindEngineOccurrences(project: ProjectDocument): void {
     for (const biome of project.route.biomes) {
@@ -92,13 +94,15 @@ export class RecordOccurrences {
               this.bind(index + 1, exit.occurrenceId);
           }
         }
-      for (const link of topology.fixedRoomLinks) {
+      for (const source of topology.occurrences) {
+        const door = linkedDoorForSource(topology, source.occurrenceId);
+        if (door === undefined) continue;
         const target = topology.occurrences.find(
-          (occurrence) => occurrence.occurrenceId === link.targetOccurrenceId,
+          (occurrence) => occurrence.occurrenceId === door.targetOccurrenceId,
         );
-        for (const index of this.visitsOf(link.sourceOccurrenceId)) {
+        for (const index of this.visitsOf(door.sourceOccurrenceId)) {
           if (this.record.rooms[index + 1]?.name === target?.gameName)
-            this.bind(index + 1, link.targetOccurrenceId);
+            this.bind(index + 1, door.targetOccurrenceId);
         }
       }
     }
