@@ -566,8 +566,8 @@ pickup follows its rush, since the item spawns as the rush closes the Shrine. A 
 a generated pickup's placement share one rule: the command places its action
 by default, then moves it to the chosen index, judged by that index's prefix.
 An engine authoring query publishes each such command's authorable indices by
-the same rule, with its default unless its action would stand there past its
-own deadline.
+the same rule, with its default, except in a room left as its doors open
+where its action would stand there past its own deadline.
 
 Defaults are anchored differently. A required action's canonical restore is
 its deterministic default, anchored to the front: before the first retained
@@ -1002,7 +1002,8 @@ encounter's script waits for the room to be ready (`WaitForNextEncounterReady`),
 otherwise as the doors open. An optional item is due when the room is left,
 except a wheel's reroll, which its wheel's choice ends. A room whose one exit
 continues on its own (an Anomaly or the Contract boss, through
-`AnomalyAutoExitDoor`) is left as its doors open, so there every optional item
+`AnomalyAutoExitDoor`) is effectively left as its doors open (the door uses
+itself as it unlocks, waiting only for dialogue still playing), so there every optional item
 is due at Doors open, nothing usable only once they are open is ever live, and
 an optional pickup not taken by then is left behind. A Ship phase's
 Encounter ended waits until its wheel reward and required contacts are taken,

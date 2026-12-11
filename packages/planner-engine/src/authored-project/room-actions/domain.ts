@@ -221,10 +221,10 @@ function bounds(
 const AFTER_DOORS = bounds(ROOM_ENTERED, LEAVE, DOORS_OPENED);
 
 /**
- * A room left as its doors open uses its door as they unlock
- * (`AttemptUseAutoExitDoor`, RoomLogic.lua:742), so what may wait for the room
- * to be left is due as they open, and nothing usable only once they are open
- * ever is.
+ * A room left as its doors open uses its door as they unlock, waiting only for
+ * dialogue still playing (`AttemptUseAutoExitDoor`, RoomLogic.lua:742), so what
+ * may wait for the room to be left is due as they open, and nothing usable only
+ * once they are open ever is.
  */
 function untilLeft(graph: RoomEventGraph, rowBounds: RoomActionBounds): RoomActionBounds {
   return graph.leftAsDoorsOpen === true && rowBounds.deadline.kind === 'leave'

@@ -110,9 +110,9 @@ export function placeRoomActionsAtChosenIndex(
 }
 
 /**
- * Whether the placed actions stand past their own deadline where the command
- * placed them by default, as anything after the doors does in a room left as
- * they open.
+ * Whether, in a room left as its doors open, the placed actions stand past
+ * their own deadline where the command placed them by default, as anything
+ * after the doors does there.
  */
 function defaultPastOwnDeadline(
   catalog: Catalog,
@@ -125,7 +125,7 @@ function defaultPastOwnDeadline(
     createBiomeAddress(placed.occurrence.routeKey, placed.occurrence.biomeKey),
     placed.occurrence.occurrenceId,
   );
-  if (host === undefined) return false;
+  if (host?.domain.eventGraph.leftAsDoorsOpen !== true) return false;
   const keys = new Set(placed.keys);
   const lastIndex = Math.max(
     ...order.flatMap((reference, index) => (keys.has(roomActionKey(reference)) ? [index] : [])),
@@ -141,8 +141,9 @@ function defaultPastOwnDeadline(
 
 /**
  * Every index of the remaining order at which the placed actions may stand,
- * ascending. The command's default is one unless the actions would stand past
- * their own deadline there; the command still takes it.
+ * ascending. The command's default is one, except in a room left as its doors
+ * open where the actions would stand past their own deadline there; the
+ * command still takes it.
  */
 export function chosenRoomActionIndexes(
   catalog: Catalog,
