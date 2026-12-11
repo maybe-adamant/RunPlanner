@@ -52,26 +52,39 @@ describe('door preview declarations', () => {
       ),
     ).toEqual({
       ErebusExitDoor: shown,
+      ErebusExitDoor_FBoss: shown,
+      PostBossDoor: shown,
       OceanusExitDoor: shown,
       OlympusOutdoorExitDoor: shown,
       OlympusIndoorExitDoor: shown,
       TyphonExitDoor: { hiddenInGame: false, defaultArrow: 'up' },
       FortressMainDoor: hidden,
       FieldsExitDoor: shown,
+      FieldsBossExitDoor: shown,
+      H_PostBossDoor: hidden,
       ShipsExitDoor: { hiddenInGame: false, defaultArrow: 'ahead' },
-      TartarusExitDoor: shown,
+      ShipsPostBossDoor: shown,
+      CWTartarusExitDoor: shown,
+      ChronosBossDoor: hidden,
+      ChronosBossExitDoor: hidden,
       N_OpeningDoor: shown,
       EphyraExitDoor: shown,
       EphyraExitDoorReturn: hidden,
+      EphyraExitDoorReturnNE: hidden,
       EphyraExitBossDoor: shown,
       N_SubRoomDoor: hidden,
+      N_SubRoomDoorReturn: hidden,
       AnomalyAutoExitDoor: hidden,
       // ObstacleData.lua:3468.
       ZagContract: hidden,
       // Its spawned SecretDoor (ObstacleData.lua:3502).
       ChaosExitDoor: hidden,
-      ChaosReturnExitDoor: shown,
+      SecretExitDoor: shown,
     });
+    // A placed door's preview is its own obstacle's.
+    for (const [key, preview] of Object.entries(gameDoorPreviews))
+      if (catalog.exitTypes.byKey[key] !== undefined)
+        expect(catalog.exitTypes.byKey[key]!.preview).toEqual(preview);
   });
 
   it('gives each room exit the preview of the door obstacle its map places', () => {

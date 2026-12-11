@@ -14,7 +14,7 @@ export const nCompletionRooms = [
     kind: 'Shop',
     mode: { kind: 'authored', templateKey: 'Shop' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'EphyraExitDoorReturnNE' }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -38,7 +38,7 @@ export const nCompletionRooms = [
     mode: { kind: 'authored', templateKey: 'Preboss' },
     structuralTags: [],
     // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
+    exits: [{ index: 1, type: 'N_OpeningDoor' }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -83,7 +83,7 @@ export const nCompletionRooms = [
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
     // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
+    exits: [{ index: 1, type: 'N_OpeningDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -111,7 +111,7 @@ export const nCompletionRooms = [
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
     // The map's door is N_OpeningDoor, which draws its preview (ObstacleDataN.lua:3).
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn', previewHiddenInGame: false }],
+    exits: [{ index: 1, type: 'N_OpeningDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -137,7 +137,7 @@ export const nCompletionRooms = [
     mode: { kind: 'authored', templateKey: 'PostBoss' },
     structuralTags: [],
     // The map's door is N_OpeningDoor, which draws no default arrow (ObstacleDataN.lua:3).
-    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
+    exits: [{ index: 1, type: 'N_OpeningDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',

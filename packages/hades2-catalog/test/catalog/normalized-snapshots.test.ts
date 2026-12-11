@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '@run-planner/hades2-catalog';
 
 const normalizedBiomeSnapshotHashes = [
-  ['F', '41f0b24bc5701cff'],
+  ['F', 'b1087f2b08a649f1'],
   ['G', '78a699f66e4b95b6'],
-  ['H', '36aaa9e86117042e'],
-  ['I', 'e6be061a441bc01c'],
-  ['N', '38f2975c94431746'],
-  ['O', 'd3ab94f35816c9a4'],
+  ['H', 'e88fac99fcedc6df'],
+  ['I', '657663a3c8577282'],
+  ['N', '9e10026cf8151bab'],
+  ['O', '7d2c6ca80e4b29be'],
   ['P', '1271173b2e05000a'],
   ['Q', '21fc3e35c41317da'],
 ] as const;

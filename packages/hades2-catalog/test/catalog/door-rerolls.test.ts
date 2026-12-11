@@ -15,48 +15,144 @@ describe('door reroll declarations', () => {
       ),
     ).toEqual({
       ErebusExitDoor: true,
+      ErebusExitDoor_FBoss: true,
+      PostBossDoor: true,
       OceanusExitDoor: true,
       OlympusOutdoorExitDoor: true,
       OlympusIndoorExitDoor: true,
       TyphonExitDoor: false,
       FortressMainDoor: false,
       FieldsExitDoor: true,
+      FieldsBossExitDoor: true,
+      H_PostBossDoor: false,
       ShipsExitDoor: false,
-      TartarusExitDoor: true,
+      ShipsPostBossDoor: true,
+      CWTartarusExitDoor: true,
+      ChronosBossDoor: false,
+      ChronosBossExitDoor: false,
       N_OpeningDoor: true,
       EphyraExitDoor: true,
       EphyraExitDoorReturn: false,
+      EphyraExitDoorReturnNE: false,
       EphyraExitBossDoor: true,
       N_SubRoomDoor: false,
+      N_SubRoomDoorReturn: false,
       AnomalyAutoExitDoor: true,
       ZagContract: false,
       ChaosExitDoor: false,
-      ChaosReturnExitDoor: true,
+      SecretExitDoor: true,
     });
   });
 
-  it('denies a reroll only at the room doors that differ from their exit type', () => {
+  it('declares each room exit as the door obstacle its map places', () => {
+    const mismatches = catalog.rooms.values.flatMap((room) => {
+      if (room.mapPoints === undefined) return [];
+      const slotDoorIds = new Set(
+        room.localChildren.flatMap((child) =>
+          child.kind === 'fixedRoomSlots' ? child.slots.map((slot) => slot.physicalDoorId) : [],
+        ),
+      );
+      const placed = [
+        ...new Set(
+          room.mapPoints.exitDoors
+            .filter((door) => !slotDoorIds.has(door.id))
+            .map((door) => door.obstacleName),
+        ),
+      ].sort();
+      const declared = [...new Set(room.exits.map((exit) => exit.type))].sort();
+      return JSON.stringify(placed) === JSON.stringify(declared)
+        ? []
+        : [[room.gameName, declared, placed]];
+    });
+    // The Hub's doors are its board slots and its boss door, not room exits.
+    expect(mismatches).toEqual([['N_Hub', [], ['EphyraExitBossDoor', 'EphyraExitDoor']]]);
+  });
+
+  it('declares every door to a Boss, a Postboss or the next biome unrerollable', () => {
+    // Each chain door with the room it leads to; a door is rerollable only where
+    // it or its destination allows a reroll and the destination does not refuse
+    // one (`AssignRoomToExitDoor`, RoomLogic.lua:4119-4126).
+    const chainDoors = [
+      ['F_PreBoss01', 'F_Boss01'],
+      ['F_PreBoss01', 'F_Boss02'],
+      ['F_Boss01', 'F_PostBoss01'],
+      ['F_Boss02', 'F_PostBoss01'],
+      ['F_PostBoss01', 'G_Intro'],
+      ['G_PreBoss01', 'G_Boss01'],
+      ['G_PreBoss01', 'G_Boss02'],
+      ['G_Boss01', 'G_PostBoss01'],
+      ['G_Boss02', 'G_PostBoss01'],
+      ['G_PostBoss01', 'H_Intro'],
+      ['H_PreBoss01', 'H_Boss01'],
+      ['H_PreBoss01', 'H_Boss02'],
+      ['H_Boss01', 'H_PostBoss01'],
+      ['H_Boss02', 'H_PostBoss01'],
+      ['H_PostBoss01', 'I_Intro'],
+      ['I_PreBoss01', 'I_Boss01'],
+      ['I_PreBoss02', 'I_Boss01'],
+      ['N_PreBoss01', 'N_Boss01'],
+      ['N_PreBoss01', 'N_Boss02'],
+      ['N_Boss01', 'N_PostBoss01'],
+      ['N_Boss02', 'N_PostBoss01'],
+      ['N_PostBoss01', 'O_Intro'],
+      ['O_PreBoss01', 'O_Boss01'],
+      ['O_PreBoss01', 'O_Boss02'],
+      ['O_Boss01', 'O_PostBoss01'],
+      ['O_Boss02', 'O_PostBoss01'],
+      ['O_PostBoss01', 'P_Intro'],
+      ['P_PreBoss01', 'P_Boss01'],
+      ['P_Boss01', 'P_PostBoss01'],
+      ['P_PostBoss01', 'Q_Intro'],
+      ['Q_PreBoss01', 'Q_Boss01'],
+      ['Q_PreBoss01', 'Q_Boss02'],
+      ['F_Boss01', 'Dream_PostBoss01'],
+      ['I_Boss01', 'Dream_PostBoss03'],
+    ] as const;
+    const verdicts = chainDoors.map(([source, target]) => {
+      const exit = catalog.rooms.byKey[source]!.exits[0]!;
+      const destination = catalog.rooms.byKey[target]!;
+      const allowed = exit.allowReroll || destination.forceDoorAllowReroll;
+      return [source, target, allowed && !destination.noReroll ? 'rerollable' : 'not rerollable'];
+    });
+    expect(verdicts).toEqual(
+      chainDoors.map(([source, target]) => [source, target, 'not rerollable']),
+    );
+    // I_Boss01 itself allows rerolls; only its Preboss doors' own denial keeps them shut.
+    expect(catalog.rooms.byKey.I_Boss01?.noReroll).toBe(false);
+    expect(catalog.rooms.byKey.I_PreBoss01?.exits.map((exit) => exit.allowReroll)).toEqual([false]);
     expect(
-      catalog.rooms.values.flatMap((room) =>
-        room.exits
-          .filter((exit) => exit.allowReroll !== catalog.exitTypes.byKey[exit.type]?.allowReroll)
-          .map((exit) => [room.gameName, exit.index, exit.type, exit.allowReroll]),
+      Object.fromEntries(
+        chainDoors.map(([source]) => [source, catalog.rooms.byKey[source]!.exits[0]!.type]),
       ),
-    ).toEqual([
-      ['H_PostBoss01', 1, 'FieldsExitDoor', false],
-      ['I_PreBoss01', 1, 'TartarusExitDoor', false],
-      ['I_PreBoss02', 1, 'TartarusExitDoor', false],
-    ]);
-    const deny = (gameName: string, allowReroll: unknown) => {
-      const input = cloneCatalogInput();
-      const room = requireRoom(input, gameName);
-      Object.assign(room, {
-        exits: room.exits.map((exit) => ({ ...exit, allowReroll })),
-      });
-      return () => createCatalog(input);
-    };
-    expect(deny('F_Combat01', true)).toThrow('may only deny a reroll its exit type allows');
-    expect(deny('O_Combat01', false)).toThrow("repeats ShipsExitDoor's denial");
+    ).toEqual({
+      F_PreBoss01: 'ErebusExitDoor',
+      F_Boss01: 'ErebusExitDoor_FBoss',
+      F_Boss02: 'ErebusExitDoor_FBoss',
+      F_PostBoss01: 'PostBossDoor',
+      G_PreBoss01: 'OceanusExitDoor',
+      G_Boss01: 'OceanusExitDoor',
+      G_Boss02: 'OceanusExitDoor',
+      G_PostBoss01: 'OceanusExitDoor',
+      H_PreBoss01: 'FieldsExitDoor',
+      H_Boss01: 'FieldsBossExitDoor',
+      H_Boss02: 'FieldsBossExitDoor',
+      H_PostBoss01: 'H_PostBossDoor',
+      I_PreBoss01: 'ChronosBossDoor',
+      I_PreBoss02: 'ChronosBossDoor',
+      I_Boss01: 'ChronosBossExitDoor',
+      N_PreBoss01: 'N_OpeningDoor',
+      N_Boss01: 'N_OpeningDoor',
+      N_Boss02: 'N_OpeningDoor',
+      N_PostBoss01: 'N_OpeningDoor',
+      O_PreBoss01: 'ShipsExitDoor',
+      O_Boss01: 'ShipsPostBossDoor',
+      O_Boss02: 'ShipsPostBossDoor',
+      O_PostBoss01: 'N_OpeningDoor',
+      P_PreBoss01: 'OlympusIndoorExitDoor',
+      P_Boss01: 'OlympusIndoorExitDoor',
+      P_PostBoss01: 'OlympusOutdoorExitDoor',
+      Q_PreBoss01: 'FortressMainDoor',
+    });
   });
 
   it('declares the destination rooms native NoReroll and ForceDoorAllowReroll flags', () => {

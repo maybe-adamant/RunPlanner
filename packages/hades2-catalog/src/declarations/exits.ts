@@ -19,11 +19,16 @@ export const exitCompatibilityPolicies = [
   },
 ] as const satisfies readonly ExitCompatibilityPolicy[];
 
-// allowReroll is the obstacle's AllowReroll, inherited from ExitDoor (true) unless overridden.
-// Each key names its door obstacle, except where a comment names it; preview
-// is the obstacle's HideRewardPreview and DefaultRewardPreviewOverride.
+// Each key is the door obstacle a room's map places, or a spawned door's
+// obstacle; allowReroll is its AllowReroll, inherited from ExitDoor (true)
+// unless overridden; preview is its HideRewardPreview and
+// DefaultRewardPreviewOverride. The comment names the obstacle's ObstacleData
+// entry where it sets or inherits a fact other than ExitDoor's.
 export const exitTypes = [
   { key: 'ErebusExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  // Inherits ErebusExitDoor (ObstacleData.lua:282).
+  { key: 'ErebusExitDoor_FBoss', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  { key: 'PostBossDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
   { key: 'OceanusExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
   { key: 'OlympusOutdoorExitDoor', compatibilityPolicyKey: 'TargetOutdoor', allowReroll: true },
   {
@@ -46,6 +51,14 @@ export const exitTypes = [
     preview: { hiddenInGame: true },
   },
   { key: 'FieldsExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  { key: 'FieldsBossExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  {
+    key: 'H_PostBossDoor',
+    compatibilityPolicyKey: 'Unconstrained',
+    allowReroll: false,
+    // ObstacleDataH.lua:345.
+    preview: { hiddenInGame: true },
+  },
   {
     key: 'ShipsExitDoor',
     compatibilityPolicyKey: 'Unconstrained',
@@ -53,16 +66,37 @@ export const exitTypes = [
     // ObstacleDataO.lua:136.
     preview: { defaultArrow: 'ahead' },
   },
-  // CWTartarusExitDoor.
-  { key: 'TartarusExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  // Inherits PostBossDoor (ObstacleDataO.lua:3).
+  { key: 'ShipsPostBossDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  { key: 'CWTartarusExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
+  {
+    key: 'ChronosBossDoor',
+    compatibilityPolicyKey: 'Unconstrained',
+    allowReroll: false,
+    // ObstacleDataI.lua:19.
+    preview: { hiddenInGame: true },
+  },
+  {
+    key: 'ChronosBossExitDoor',
+    compatibilityPolicyKey: 'Unconstrained',
+    allowReroll: false,
+    // ObstacleDataI.lua:63.
+    preview: { hiddenInGame: true },
+  },
   { key: 'N_OpeningDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
   { key: 'EphyraExitDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
   {
-    // Also EphyraExitDoorReturnNE, which inherits it (ObstacleDataN.lua:106-110).
     key: 'EphyraExitDoorReturn',
     compatibilityPolicyKey: 'Unconstrained',
     allowReroll: false,
-    // ObstacleDataN.lua:99.
+    // ObstacleDataN.lua:90.
+    preview: { hiddenInGame: true },
+  },
+  {
+    // Inherits EphyraExitDoorReturn (ObstacleDataN.lua:106).
+    key: 'EphyraExitDoorReturnNE',
+    compatibilityPolicyKey: 'Unconstrained',
+    allowReroll: false,
     preview: { hiddenInGame: true },
   },
   { key: 'EphyraExitBossDoor', compatibilityPolicyKey: 'Unconstrained', allowReroll: true },
@@ -71,6 +105,13 @@ export const exitTypes = [
     compatibilityPolicyKey: 'Unconstrained',
     allowReroll: false,
     // ObstacleDataN.lua:393.
+    preview: { hiddenInGame: true },
+  },
+  {
+    // Returns to the main room the side room was entered from (ObstacleDataN.lua:429).
+    key: 'N_SubRoomDoorReturn',
+    compatibilityPolicyKey: 'Unconstrained',
+    allowReroll: false,
     preview: { hiddenInGame: true },
   },
   {
@@ -101,8 +142,8 @@ export const exitTypes = [
     preview: { hiddenInGame: true },
   },
   {
-    // SecretExitDoor, which shows its preview again (ObstacleData.lua:3563).
-    key: 'ChaosReturnExitDoor',
+    // A Chaos room's return door: SecretDoor with its preview and reroll back (ObstacleData.lua:3560).
+    key: 'SecretExitDoor',
     compatibilityPolicyKey: 'Unconstrained',
     behavior: { kind: 'playerSelected', rewardPreview: 'visible' },
     allowReroll: true,

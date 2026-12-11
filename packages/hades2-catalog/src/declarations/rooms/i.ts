@@ -46,7 +46,7 @@ export const iRooms = [
     kind: 'Intro',
     mode: { kind: 'authored', templateKey: 'FixedIntro' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'resolvedOffer' },
     encounterEnvelopeKey: 'EmptyEncounter',
@@ -75,7 +75,7 @@ export const iRooms = [
     kind: 'Story',
     mode: { kind: 'authored', templateKey: 'Story' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: { kind: 'fixed', rewardType: 'Story', producerLifecycleKey: 'RoomReward' },
     enteredRewardStoreHistory: { kind: 'fixed', storeKey: 'TartarusRewards' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -114,8 +114,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -144,7 +144,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -172,8 +172,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -203,8 +203,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -233,7 +233,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -265,7 +265,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -297,7 +297,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -324,7 +324,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -352,8 +352,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -388,8 +388,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -424,8 +424,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -460,8 +460,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -495,7 +495,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -527,7 +527,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -555,8 +555,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -585,7 +585,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -617,7 +617,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -645,8 +645,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -680,7 +680,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -707,7 +707,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -735,8 +735,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -766,8 +766,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -801,7 +801,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -832,7 +832,7 @@ export const iRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'ClockworkCombat' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'TartarusExitDoor' }],
+    exits: [{ index: 1, type: 'CWTartarusExitDoor' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['TartarusRewards'],
@@ -872,8 +872,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Fountain' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -917,8 +917,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Miniboss' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -973,8 +973,8 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Miniboss' },
     structuralTags: [],
     exits: [
-      { index: 1, type: 'TartarusExitDoor' },
-      { index: 2, type: 'TartarusExitDoor' },
+      { index: 1, type: 'CWTartarusExitDoor' },
+      { index: 2, type: 'CWTartarusExitDoor' },
     ],
     incomingReward: {
       kind: 'countedChoice',
@@ -1026,7 +1026,7 @@ export const iRooms = [
     structuralTags: [],
     // ChronosBossDoor (AllowReroll = false) leads to the boss.
     // It also hides its reward preview (ObstacleDataI.lua:22).
-    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false, previewHiddenInGame: true }],
+    exits: [{ index: 1, type: 'ChronosBossDoor' }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -1069,7 +1069,7 @@ export const iRooms = [
     structuralTags: [],
     // ChronosBossDoor (AllowReroll = false) leads to the boss.
     // It also hides its reward preview (ObstacleDataI.lua:22).
-    exits: [{ index: 1, type: 'TartarusExitDoor', allowReroll: false, previewHiddenInGame: true }],
+    exits: [{ index: 1, type: 'ChronosBossDoor' }],
     incomingReward: {
       kind: 'shop',
       rewardType: 'Shop',
@@ -1118,7 +1118,7 @@ export const iRooms = [
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
     // The map's door is ChronosBossExitDoor (ObstacleDataI.lua:66).
-    exits: [{ index: 1, type: 'TartarusExitDoor', previewHiddenInGame: true }],
+    exits: [{ index: 1, type: 'ChronosBossExitDoor' }],
     incomingReward: { kind: 'none' },
     // Native TartarusRewards store: ForcedRewardStore on BaseI
     // (RoomDataI.lua:305). Pinned, so this door never rolls — the forced store

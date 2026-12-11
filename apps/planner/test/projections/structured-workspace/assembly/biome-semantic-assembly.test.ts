@@ -1021,7 +1021,7 @@ describe('linked and fixed door previews', () => {
       },
       {
         gameName: 'F_PostBoss01',
-        exitType: 'ErebusExitDoor',
+        exitType: 'ErebusExitDoor_FBoss',
         preview: { kind: 'arrow', direction: 'down', hiddenInGame: false },
       },
     ]);

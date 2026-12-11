@@ -65,7 +65,7 @@ const biomeExitDoors: Readonly<Record<string, string>> = Object.freeze({
   F: 'ErebusExitDoor',
   G: 'OceanusExitDoor',
   H: 'FieldsExitDoor',
-  I: 'TartarusExitDoor',
+  I: 'CWTartarusExitDoor',
   N: 'EphyraExitDoor',
   O: 'ShipsExitDoor',
   P: 'OlympusIndoorExitDoor',

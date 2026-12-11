@@ -248,7 +248,10 @@ owns the evidence.
 ### Exits and detours
 
 Physical exit types select explicit source/target constraints. An unconstrained
-type still has a normalized policy; a missing policy is not permissive.
+type still has a normalized policy; a missing policy is not permissive. Each
+exit type is one door obstacle with its own reroll and preview facts, and a
+room's exits name exactly the door obstacles its map places, so no room
+overrides its door's facts.
 Room-set identity is not route placement or ordinary candidate eligibility.
 
 A room's exits are listed in native processing order: by door obstacle name,

@@ -127,7 +127,7 @@ describe('a door chip draws its door by its catalog type', () => {
     );
     if (batch === undefined) throw new Error("no Chaos room's doors");
     const [chip] = batchDoorChips(batch);
-    expect(chip!.exitType).toBe('ChaosReturnExitDoor');
+    expect(chip!.exitType).toBe('SecretExitDoor');
     expect(face(chip!)).toMatchObject({
       kind: 'chaos',
       number: undefined,

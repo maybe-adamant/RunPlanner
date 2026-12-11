@@ -68,12 +68,6 @@ export type RawLocalChildDescriptor =
 export interface RawRoomExitDeclaration {
   readonly index: number;
   readonly type: string;
-  /** This room's physical door denies the reroll its exit type allows. */
-  readonly allowReroll?: false;
-  /** This room's door obstacle hides or shows its preview unlike its exit type's. */
-  readonly previewHiddenInGame?: boolean;
-  /** This room's door obstacle draws no default arrow although its exit type's does. */
-  readonly previewDefaultArrow?: null;
   /** This exit's map door and the `HeroStart` it is one place with for planning. */
   readonly standsAtHeroStart?: { readonly doorId: number; readonly heroStartId: number };
 }

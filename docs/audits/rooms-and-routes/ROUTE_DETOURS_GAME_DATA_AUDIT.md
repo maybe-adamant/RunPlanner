@@ -728,7 +728,7 @@ that the game bypasses `Secrets`.
 
 ### Planner return-count disposition
 
-The catalog retains the semantic `ChaosReturnExitDoor` type while declaring
+The catalog declares the Chaos maps' `SecretExitDoor` return doors with
 the concrete per-map counts above. An authored Chaos occurrence therefore owns
 the same one-, two-, or three-offer ordinary batch the game generates. This
 does not change the separate rule that the host room has at most one Chaos

@@ -324,7 +324,8 @@ count and the first visit has no minimum; otherwise each door generates on a
 topology or a graph-canvas edge set.
 
 Every `N_Combat*`, `N_MiniBoss*` and `N_Sub*` room also has a hidden return
-door (`EphyraExitDoorReturn`). Its first doors unlock creates a placeholder
+door (`EphyraExitDoorReturn` or `EphyraExitDoorReturnNE` in a main room,
+`N_SubRoomDoorReturn` in a side room). Its first doors unlock creates a placeholder
 room behind it and draws one reward for it before any side door, so later
 side-door and RunProgress draws and HubRewards refill timing depend on it;
 revisits do not draw. The placeholder and reward are authored on the visit,
@@ -352,10 +353,11 @@ A side room's way back revisits its parent rather than creating a room: the
 return door's `ReturnToPreviousRoom` copies the previous room and counts one
 more visit (`RoomLogic.lua`). The planner therefore keeps it as the room's
 hidden return door, never an exit decision, which would close a cycle the
-topology forbids and offer a choice the game does not. Which return obstacle
-the side-room maps place, the catalog's `EphyraExitDoorReturn` or
-`N_SubRoomDoorReturn` (`ObstacleDataN.lua`, also `ReturnToPreviousRoom`), is
-not verified in game.
+topology forbids and offer a choice the game does not. Every side-room map places
+`N_SubRoomDoorReturn` (`ObstacleDataN.lua:429`: `ReturnToPreviousRoom`, a hidden
+preview, no reroll), and every main room `EphyraExitDoorReturn` or
+`EphyraExitDoorReturnNE`, which return to `N_Hub`; recorded runs log the same
+obstacles.
 
 A side slot retains its complete authored offer when its generation state is
 `notGenerated` or its parent target is unvisited; it becomes an active reward

@@ -196,41 +196,13 @@ export function normalizeRoomExitFacts(
     const type = requireNonEmpty(exit.type, `${exitPath}.type`);
     const exitType = exitTypes.byKey[type];
     if (exitType === undefined) fail(`${exitPath}.type`, `unknown physical exit type ${type}`);
-    if (exit.allowReroll !== undefined && (exit.allowReroll as unknown) !== false)
-      fail(`${exitPath}.allowReroll`, 'may only deny a reroll its exit type allows');
-    if (exit.allowReroll === false && !exitType.allowReroll)
-      fail(`${exitPath}.allowReroll`, `repeats ${type}'s denial`);
-    if (
-      exit.previewHiddenInGame !== undefined &&
-      exit.previewHiddenInGame === exitType.preview.hiddenInGame
-    )
-      fail(`${exitPath}.previewHiddenInGame`, `repeats ${type}'s preview`);
-    if (exit.previewHiddenInGame === false && exitType.behavior.rewardPreview === 'hidden')
-      fail(`${exitPath}.previewHiddenInGame`, `${type}'s reward preview is hidden`);
-    if (
-      exit.previewDefaultArrow !== undefined &&
-      ((exit.previewDefaultArrow as unknown) !== null ||
-        exitType.preview.defaultArrow === undefined)
-    )
-      fail(`${exitPath}.previewDefaultArrow`, `may only clear ${type}'s default arrow`);
-    const { defaultArrow: _typeArrow, ...typePreview } = exitType.preview;
-    void _typeArrow;
-    const preview =
-      exit.previewHiddenInGame === undefined && exit.previewDefaultArrow === undefined
-        ? exitType.preview
-        : Object.freeze({
-            ...(exit.previewDefaultArrow === null ? typePreview : exitType.preview),
-            ...(exit.previewHiddenInGame === undefined
-              ? {}
-              : { hiddenInGame: exit.previewHiddenInGame }),
-          });
     return Object.freeze({
       index: exit.index,
       type,
       compatibilityPolicyKey: exitType.compatibilityPolicyKey,
       behavior: exitType.behavior,
-      allowReroll: exit.allowReroll ?? exitType.allowReroll,
-      preview,
+      allowReroll: exitType.allowReroll,
+      preview: exitType.preview,
     });
   });
   const automaticExits = exits.filter((exit) => exit.behavior.kind === 'automaticHostContinuation');
@@ -285,15 +257,12 @@ export function normalizeRoomExitFacts(
       exits.some(
         (exit, index) =>
           exit.index !== index + 1 ||
-          exit.type !== 'ChaosReturnExitDoor' ||
+          exit.type !== 'SecretExitDoor' ||
           exit.behavior.kind !== 'playerSelected' ||
           exit.behavior.rewardPreview !== 'visible',
       )
     ) {
-      fail(
-        `${path}.exits`,
-        'Chaos rooms require ordered visible player-selected ChaosReturnExitDoors',
-      );
+      fail(`${path}.exits`, 'Chaos rooms require ordered visible player-selected SecretExitDoors');
     }
     const binding = encounter.encounterSlotBindings[0];
     if (

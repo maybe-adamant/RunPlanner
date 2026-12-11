@@ -42,7 +42,7 @@ export const nFixedRouteRooms = [
     kind: 'PreHub',
     mode: { kind: 'authored', templateKey: 'FixedPreHub' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'EphyraExitDoorReturnNE' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['RunProgress'],

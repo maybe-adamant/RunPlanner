@@ -509,7 +509,7 @@ describe('route detour catalog declarations', () => {
         mode: { kind: 'authored', templateKey: 'Chaos' },
         exits: Array.from({ length: exitCount }, (_, index) => ({
           index: index + 1,
-          type: 'ChaosReturnExitDoor',
+          type: 'SecretExitDoor',
           behavior: { kind: 'playerSelected', rewardPreview: 'visible' },
         })),
         incomingReward: { kind: 'fixed', rewardType: 'TrialUpgrade' },

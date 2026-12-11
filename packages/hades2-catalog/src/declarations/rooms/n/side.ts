@@ -19,7 +19,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -51,7 +51,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -83,7 +83,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -115,7 +115,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -147,7 +147,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -179,7 +179,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -211,7 +211,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -243,7 +243,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -275,7 +275,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewardsHard'],
@@ -311,7 +311,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewardsHard'],
@@ -347,7 +347,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewardsHard'],
@@ -383,7 +383,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -415,7 +415,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],
@@ -447,7 +447,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewardsHard'],
@@ -483,7 +483,7 @@ export const nSideRooms = [
     kind: 'Combat',
     mode: { kind: 'authored', templateKey: 'EphyraSideRoom' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'EphyraExitDoorReturn' }],
+    exits: [{ index: 1, type: 'N_SubRoomDoorReturn' }],
     incomingReward: {
       kind: 'countedChoice',
       storeKeys: ['SubRoomRewards'],

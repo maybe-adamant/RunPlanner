@@ -28,7 +28,7 @@ export const chaosRooms = chaosMaps.map(
       structuralTags: [],
       exits: Array.from({ length: exitCount }, (_, exitIndex) => ({
         index: exitIndex + 1,
-        type: 'ChaosReturnExitDoor' as const,
+        type: 'SecretExitDoor' as const,
       })),
       incomingReward: {
         kind: 'fixed',

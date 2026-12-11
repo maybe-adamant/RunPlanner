@@ -991,6 +991,7 @@ export interface ExitDoorSetup {
 }
 
 export interface ExitTypeDeclaration {
+  /** The door obstacle a room's map places; a spawned door's type names its obstacle below. */
   readonly key: string;
   readonly compatibilityPolicyKey: string;
   readonly behavior: ExitBehavior;
@@ -1043,9 +1044,9 @@ export interface RoomExit {
   readonly type: string;
   readonly compatibilityPolicyKey: string;
   readonly behavior: ExitBehavior;
-  /** The physical door's native `AllowReroll`: its type's, unless the room's door differs. */
+  /** The physical door's native `AllowReroll`, its exit type's. */
   readonly allowReroll: boolean;
-  /** The physical door's preview facts: its type's, unless the room's door differs. */
+  /** The physical door's preview facts, its exit type's. */
   readonly preview: ExitDoorPreview;
 }
 

@@ -764,7 +764,7 @@ export const oRooms = [
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
     // The map's door is ShipsPostBossDoor, which draws no default arrow (ObstacleDataO.lua:3).
-    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
+    exits: [{ index: 1, type: 'ShipsPostBossDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'resolvedOffer' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -793,7 +793,7 @@ export const oRooms = [
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
     // The map's door is ShipsPostBossDoor, which draws no default arrow (ObstacleDataO.lua:3).
-    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
+    exits: [{ index: 1, type: 'ShipsPostBossDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'resolvedOffer' },
     encounterEnvelopeKey: 'SingleEncounter',
@@ -819,7 +819,7 @@ export const oRooms = [
     mode: { kind: 'authored', templateKey: 'PostBoss' },
     structuralTags: [],
     // The map's door is N_OpeningDoor, which draws no default arrow (ObstacleDataN.lua:3).
-    exits: [{ index: 1, type: 'ShipsExitDoor', previewDefaultArrow: null }],
+    exits: [{ index: 1, type: 'N_OpeningDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',

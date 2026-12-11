@@ -38,7 +38,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560754, heroStartId: 50065 },
       },
     ],
@@ -71,7 +71,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
       },
     ],
@@ -235,7 +235,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560755, heroStartId: 50065 },
       },
     ],
@@ -299,7 +299,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560756, heroStartId: 558195 },
       },
     ],
@@ -389,7 +389,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560756, heroStartId: 558195 },
       },
     ],
@@ -486,7 +486,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
       },
     ],
@@ -543,7 +543,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
       },
     ],
@@ -690,7 +690,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560755, heroStartId: 558115 },
       },
     ],
@@ -1195,7 +1195,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 646537, heroStartId: 50065 },
       },
     ],
@@ -1232,7 +1232,7 @@ export const nHubMainRooms = [
     exits: [
       {
         index: 1,
-        type: 'EphyraExitDoorReturn',
+        type: 'EphyraExitDoorReturnNE',
         standsAtHeroStart: { doorId: 560757, heroStartId: 560650 },
       },
     ],

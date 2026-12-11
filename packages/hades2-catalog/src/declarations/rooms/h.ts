@@ -1087,7 +1087,7 @@ export const hRooms = [
     requiredReward: { dropKey: 'MixerHBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'FieldsExitDoor' }],
+    exits: [{ index: 1, type: 'FieldsBossExitDoor' }],
     incomingReward: { kind: 'none' },
     individualRewardStoreKey: 'RunProgress',
     // Pinned, so this door never rolls: BaseH.IndividualRewardStore =
@@ -1115,7 +1115,7 @@ export const hRooms = [
     requiredReward: { dropKey: 'MixerHBossDrop', canSpawnDreamReward: true },
     mode: { kind: 'authored', templateKey: 'Boss' },
     structuralTags: [],
-    exits: [{ index: 1, type: 'FieldsExitDoor' }],
+    exits: [{ index: 1, type: 'FieldsBossExitDoor' }],
     incomingReward: { kind: 'none' },
     individualRewardStoreKey: 'RunProgress',
     enteredRewardStoreHistory: { kind: 'fixed', storeKey: 'RunProgress' },
@@ -1156,7 +1156,7 @@ export const hRooms = [
     structuralTags: [],
     // H_PostBossDoor (AllowReroll = false) leaves the Fields.
     // The map's door is H_PostBossDoor (ObstacleDataH.lua:348).
-    exits: [{ index: 1, type: 'FieldsExitDoor', allowReroll: false, previewHiddenInGame: true }],
+    exits: [{ index: 1, type: 'H_PostBossDoor' }],
     incomingReward: { kind: 'none' },
     enteredRewardStoreHistory: { kind: 'none' },
     encounterEnvelopeKey: 'SingleEncounter',
