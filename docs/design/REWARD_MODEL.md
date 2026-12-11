@@ -1252,7 +1252,7 @@ closed carry table; "yes" leaves the decision to the new pickup's declaration.
 
 | Transformation                                  | Object | Sea Star               | Artificer | Time Piece | Paid     | Participation              |
 | ----------------------------------------------- | ------ | ---------------------- | --------- | ---------- | -------- | -------------------------- |
-| Sea Star, boon or Pom                           | fresh  | no                     | no        | yes        | no       | required before Doors open |
+| Sea Star, Pom                                   | fresh  | no                     | no        | yes        | no       | required before Doors open |
 | Sea Star, consumable                            | same   | no                     | parent's  | parent's   | parent's | parent's                   |
 | Artificer                                       | fresh  | if the parent could be | no        | yes        | no       | required before Doors open |
 | Store spawn (Contract pedestal, Gold Gold Gold) | fresh  | no                     | yes       | yes        | no       | its site's                 |
