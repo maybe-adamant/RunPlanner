@@ -509,7 +509,9 @@ no second order authority.
 An insertion or a move is judged by its prefix, the way the walk reaches it.
 An action placed at position k is legal when the rows before it, with it at k,
 are valid as the walk reaches k: no row up to k stands past its own deadline,
-which a row before it passes by opening at or after it, every explicit dependency of those rows is among the rows before them,
+which a row before it passes by opening at or after it, and the doors opening
+passes for a row due as they open once it stands after the last required
+action they wait on, every explicit dependency of those rows is among the rows before them,
 and every checkpoint they wait on is met there. The doors-open checkpoint
 counts every placed required action, those after k included, as the walk
 does, so a doors-open action needs each of them before it. A left switch
@@ -541,7 +543,8 @@ that prefix, each naming its affected action: a row standing before its spawn
 or enabler can happen (naming the required action ordered after it that must
 come first, the unplaced gate row it waits behind, or that the point never
 happens in the room), or past its
-deadline (naming the nearest earlier action whose opening passes it). The
+deadline (naming the nearest earlier action whose opening passes it, or, for
+the doors opening, the last required action they wait on, if any). The
 Postboss keepsake rack is not a required room object: it stands wherever it
 is placed, and no bound of its own or of another row is judged against it.
 The application labels this evidence for placement explanations; it neither
@@ -563,7 +566,8 @@ pickup follows its rush, since the item spawns as the rush closes the Shrine. A 
 a generated pickup's placement share one rule: the command places its action
 by default, then moves it to the chosen index, judged by that index's prefix.
 An engine authoring query publishes each such command's authorable indices by
-the same rule.
+the same rule, with its default unless its action would stand there past its
+own deadline.
 
 Defaults are anchored differently. A required action's canonical restore is
 its deterministic default, anchored to the front: before the first retained
@@ -996,7 +1000,11 @@ at the same deadline are independent and may be taken in either order. What a
 fight spawns as it is over is due before its encounter ends when the
 encounter's script waits for the room to be ready (`WaitForNextEncounterReady`),
 otherwise as the doors open. An optional item is due when the room is left,
-except a wheel's reroll, which its wheel's choice ends. A Ship phase's
+except a wheel's reroll, which its wheel's choice ends. A room whose one exit
+continues on its own (an Anomaly or the Contract boss, through
+`AnomalyAutoExitDoor`) is left as its doors open, so there every optional item
+is due at Doors open, nothing usable only once they are open is ever live, and
+an optional pickup not taken by then is left behind. A Ship phase's
 Encounter ended waits until its wheel reward and required contacts are taken,
 so an unplaced one is due there, after the phase's other post-combat rows.
 

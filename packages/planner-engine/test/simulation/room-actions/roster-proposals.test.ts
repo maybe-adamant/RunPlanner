@@ -28,7 +28,9 @@ function blockerText(row: RoomActionRow, blocker: RoomActionPlacementBlocker): s
     case 'dependency':
       return `${prefix}afterAction ${compactActionKey(roomActionKey(blocker.dependency.action))}`;
     case 'pastDeadline':
-      return `${prefix}window after ${compactActionKey(roomActionKey(blocker.precedingAction))}`;
+      return blocker.precedingAction === undefined
+        ? `${prefix}window before doors`
+        : `${prefix}window after ${compactActionKey(roomActionKey(blocker.precedingAction))}`;
     case 'beforeSpawn':
     case 'beforeEnabler':
       return blocker.unplacedGate === true

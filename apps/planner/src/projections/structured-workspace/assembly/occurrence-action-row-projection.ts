@@ -332,7 +332,7 @@ function roomActionsForOccurrence(
         ? [
             blocker.kind,
             roomActionKey(blocker.reference),
-            roomActionKey(blocker.precedingAction),
+            blocker.precedingAction === undefined ? null : roomActionKey(blocker.precedingAction),
             pointIdentity(blocker.deadline),
           ]
         : blocker.kind === 'dependency'
@@ -363,7 +363,8 @@ function roomActionsForOccurrence(
     const concernsProposal = (blocker: RoomActionPlacementBlocker) =>
       roomActionKey(blocker.reference) === proposedKey ||
       (blocker.kind === 'pastDeadline'
-        ? roomActionKey(blocker.precedingAction) === proposedKey
+        ? blocker.precedingAction !== undefined &&
+          roomActionKey(blocker.precedingAction) === proposedKey
         : blocker.kind === 'dependency'
           ? roomActionKey(blocker.dependency.action) === proposedKey
           : blocker.requiredAction !== undefined &&
@@ -383,7 +384,8 @@ function roomActionsForOccurrence(
     const label = actionLabel(blocker.reference);
     if (blocker.kind === 'pastDeadline')
       // The moved action ordered first stands only after the point the other must precede.
-      return roomActionKey(blocker.precedingAction) === proposedKey
+      return blocker.precedingAction !== undefined &&
+        roomActionKey(blocker.precedingAction) === proposedKey
         ? `${actionLabel(blocker.precedingAction)} must come after ${pointName(blocker.deadline)}.`
         : `${label} must come before ${pointName(blocker.deadline)}.`;
     if (blocker.kind !== 'dependency') {

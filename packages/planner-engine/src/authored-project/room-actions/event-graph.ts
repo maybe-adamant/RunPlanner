@@ -206,6 +206,11 @@ export interface RoomEventGraph {
   /** The room's press fights, in press order, after its doors open. */
   readonly pressFights: readonly RoomPressFight[];
   readonly events: readonly RoomEvent[];
+  /**
+   * The room is left as its doors open: its one exit continues on its own
+   * (`AnomalyAutoExitDoor` runs `AttemptUseAutoExitDoor` as it unlocks).
+   */
+  readonly leftAsDoorsOpen?: true;
 }
 
 /**
@@ -641,6 +646,9 @@ export function assembleRoomEventGraph(options: {
     phases: frozen(ordered.flatMap((slot) => (slot.markerless === true ? [] : [slot.phase]))),
     pressFights: frozen(pressFights),
     events: frozen(events),
+    ...(options.declaration.exits.some((exit) => exit.behavior.kind === 'automaticHostContinuation')
+      ? { leftAsDoorsOpen: true as const }
+      : {}),
   });
 }
 
@@ -721,6 +729,7 @@ export function scopeRoomEventGraph(
     phases: frozen(phases),
     pressFights: graph.pressFights,
     events: frozen(events),
+    ...(graph.leftAsDoorsOpen === true ? { leftAsDoorsOpen: true as const } : {}),
   });
 }
 

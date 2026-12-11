@@ -203,7 +203,8 @@ export type RoomActionOrderEvidence =
   | {
       readonly reason: 'pastDeadline';
       readonly deadline: RoomEventPoint;
-      readonly precedingAction: string;
+      /** Absent for the doors opening where they wait on no action. */
+      readonly precedingAction?: string;
     }
   | {
       readonly reason: 'beforeSpawn' | 'beforeEnabler';

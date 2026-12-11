@@ -221,6 +221,18 @@ function bounds(
 const AFTER_DOORS = bounds(ROOM_ENTERED, LEAVE, DOORS_OPENED);
 
 /**
+ * A room left as its doors open uses its door as they unlock
+ * (`AttemptUseAutoExitDoor`, RoomLogic.lua:742), so what may wait for the room
+ * to be left is due as they open, and nothing usable only once they are open
+ * ever is.
+ */
+function untilLeft(graph: RoomEventGraph, rowBounds: RoomActionBounds): RoomActionBounds {
+  return graph.leftAsDoorsOpen === true && rowBounds.deadline.kind === 'leave'
+    ? frozen({ ...rowBounds, deadline: DOORS_OPENED })
+    : rowBounds;
+}
+
+/**
  * What a fight spawns as it is over (or a room without fights on entry) is
  * due as the doors open, or before its encounter ends when the encounter
  * waits for the room to be ready (`WaitForNextEncounterReady`).
@@ -306,9 +318,12 @@ function afterWheelPhase(graph: RoomEventGraph, wheelKey: string): RoomActionBou
  * elsewhere purchases follow outgoing generation.
  */
 export function shopPurchaseBounds(graph: RoomEventGraph): RoomActionBounds {
-  return graph.events.some((event) => event.kind === 'doorsOpened' && event.generatesOutgoing)
-    ? AFTER_DOORS
-    : afterCombat(graph);
+  return untilLeft(
+    graph,
+    graph.events.some((event) => event.kind === 'doorsOpened' && event.generatesOutgoing)
+      ? AFTER_DOORS
+      : afterCombat(graph),
+  );
 }
 
 /**
@@ -327,7 +342,7 @@ export function objectActionBounds(
     case 'rushHermesShrineOffer':
     case 'rerollStygianWell':
     case 'rerollPurgingPool':
-      return AFTER_DOORS;
+      return untilLeft(graph, AFTER_DOORS);
     case 'interactShopOffer':
     case 'interactInfernalContractPedestal':
       return shopPurchaseBounds(graph);
@@ -342,7 +357,7 @@ export function objectActionBounds(
               phaseKey: wheelPhaseKey(graph, reference.target.wheelKey),
             }),
           )
-        : AFTER_DOORS;
+        : untilLeft(graph, AFTER_DOORS);
     default:
       return undefined;
   }
@@ -1314,13 +1329,16 @@ export function assembleRoomActionDomain(options: {
   }
   // Nothing holds an optional row, so it may be taken until the room is left, except a
   // wheel's reroll: using the wheel ends its rerolls.
-  actions = actions.map((action) =>
-    action.participation === 'required' ||
-    action.bounds.deadline.kind === 'leave' ||
-    (action.reference.kind === 'reroll' && action.reference.target.kind === 'wheelOffer')
-      ? action
-      : frozen({ ...action, bounds: frozen({ ...action.bounds, deadline: LEAVE }) }),
-  );
+  actions = actions.map((action) => {
+    const optionalBounds =
+      action.participation === 'required' ||
+      action.bounds.deadline.kind === 'leave' ||
+      (action.reference.kind === 'reroll' && action.reference.target.kind === 'wheelOffer')
+        ? action.bounds
+        : frozen({ ...action.bounds, deadline: LEAVE });
+    const rowBounds = untilLeft(eventGraph, optionalBounds);
+    return rowBounds === action.bounds ? action : frozen({ ...action, bounds: rowBounds });
+  });
   // Each action names the content its item holds now, so a placed row is judged against it.
   const contentSource = roomActionContentSource(
     options.catalog,

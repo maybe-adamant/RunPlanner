@@ -109,7 +109,41 @@ export function placeRoomActionsAtChosenIndex(
     : frozen({ kind: 'refused', reason: refusal });
 }
 
-/** Every index of the remaining order at which the placed actions may stand, ascending. */
+/**
+ * Whether the placed actions stand past their own deadline where the command
+ * placed them by default, as anything after the doors does in a room left as
+ * they open.
+ */
+function defaultPastOwnDeadline(
+  catalog: Catalog,
+  placed: PlacedRoomActions,
+  order: readonly RoomActionReference[],
+): boolean {
+  const host = roomActionDomainForOccurrence(
+    placed.document,
+    catalog,
+    createBiomeAddress(placed.occurrence.routeKey, placed.occurrence.biomeKey),
+    placed.occurrence.occurrenceId,
+  );
+  if (host === undefined) return false;
+  const keys = new Set(placed.keys);
+  const lastIndex = Math.max(
+    ...order.flatMap((reference, index) => (keys.has(roomActionKey(reference)) ? [index] : [])),
+  );
+  return assessRoomActionPlacement(
+    order,
+    lastIndex,
+    roomActionOrderContextForOccurrence(host.domain, host.occurrence),
+  ).blockers.some(
+    (blocker) => blocker.kind === 'pastDeadline' && keys.has(roomActionKey(blocker.reference)),
+  );
+}
+
+/**
+ * Every index of the remaining order at which the placed actions may stand,
+ * ascending. The command's default is one unless the actions would stand past
+ * their own deadline there; the command still takes it.
+ */
 export function chosenRoomActionIndexes(
   catalog: Catalog,
   placed: PlacedRoomActions,
@@ -117,9 +151,16 @@ export function chosenRoomActionIndexes(
   const current = placedOrder(placed);
   if (current === undefined) return frozen([]);
   const indexes: number[] = [];
-  for (let index = 0; index <= current.remaining.length; index += 1)
-    if (placeRoomActionsAtChosenIndex(catalog, placed, index).kind === 'placed')
-      indexes.push(index);
+  for (let index = 0; index <= current.remaining.length; index += 1) {
+    const result = placeRoomActionsAtChosenIndex(catalog, placed, index);
+    if (result.kind !== 'placed') continue;
+    if (
+      result.document === placed.document &&
+      defaultPastOwnDeadline(catalog, placed, current.order)
+    )
+      continue;
+    indexes.push(index);
+  }
   return frozen(indexes);
 }
 

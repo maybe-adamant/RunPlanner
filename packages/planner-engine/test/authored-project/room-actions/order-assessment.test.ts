@@ -49,6 +49,12 @@ const optional: RoomActionReference = {
   siteKey: 'roomExit',
   entryKey: 'optional',
 };
+/** Optional, after combat, until the room is left, as nothing holds an optional row. */
+const untilLeft: RoomActionReference = {
+  kind: 'interactAcquisitionEntry',
+  siteKey: 'roomExit',
+  entryKey: 'untilLeft',
+};
 /** Optional, before combat. */
 const prep: RoomActionReference = { kind: 'interactEncounter', phaseKey: 'Prep' };
 /** Optional doors-open press after every required action. */
@@ -79,6 +85,13 @@ function context(terminalActionKey?: string) {
       action(reward, 'required', { kind: 'afterCombat' }),
       action(dependent, 'required', { kind: 'afterCombat' }, [{ action: reward }]),
       action(optional, 'optional', { kind: 'afterCombat' }),
+      {
+        ...action(untilLeft, 'optional', { kind: 'afterCombat' }),
+        bounds: {
+          ...boundsForPlacement({ kind: 'afterCombat' }, structure),
+          deadline: { kind: 'leave' as const },
+        },
+      },
       {
         ...action(press, 'optional', { kind: 'afterDoorsOpen' }),
         bounds: {
@@ -239,17 +252,17 @@ describe('room action insertion legality', () => {
 
   it('puts nothing after a terminal action, and does not move it before another', () => {
     const order = [before, reward, dependent];
-    expect(legalIndexes(order, optional)).toEqual([1, 2, 3]);
-    expect(legalIndexes(order, optional, roomActionKey(dependent))).toEqual([1, 2]);
+    expect(legalIndexes(order, untilLeft)).toEqual([1, 2, 3]);
+    expect(legalIndexes(order, untilLeft, roomActionKey(dependent))).toEqual([1, 2]);
     expect(
-      assessRoomActionInsertion(order, optional, 3, context(roomActionKey(dependent))),
+      assessRoomActionInsertion(order, untilLeft, 3, context(roomActionKey(dependent))),
     ).toMatchObject({ followsTerminal: true, blockers: [], structurallyAuthorable: false });
-    const terminal = context(roomActionKey(optional));
-    expect(assessRoomActionMove([before, reward, optional], 2, 1, terminal).followsTerminal).toBe(
+    const terminal = context(roomActionKey(untilLeft));
+    expect(assessRoomActionMove([before, reward, untilLeft], 2, 1, terminal).followsTerminal).toBe(
       true,
     );
     // A row already after the terminal one may leave the tail, not move within it.
-    const tail = [before, optional, reward, dependent];
+    const tail = [before, untilLeft, reward, dependent];
     expect(assessRoomActionMove(tail, 2, 1, terminal).structurallyAuthorable).toBe(true);
     expect(assessRoomActionMove(tail, 3, 2, terminal).followsTerminal).toBe(true);
   });
@@ -326,6 +339,20 @@ describe('room action insertion legality', () => {
 });
 
 describe('deadlines', () => {
+  it('passes a row due as the doors open once it follows the last required action they wait on', () => {
+    // A room left as its doors open holds an optional row to them.
+    expect(legalIndexes([before, reward, dependent], optional)).toEqual([1, 2]);
+    expect(assessRoomActionOrder([before, reward, dependent, optional], context())).toEqual([
+      {
+        kind: 'pastDeadline',
+        reference: optional,
+        detail: `must stand before doorsOpened, which ${roomActionKey(dependent)} opens`,
+        deadline: { kind: 'doorsOpened' },
+        precedingAction: dependent,
+      },
+    ]);
+  });
+
   /** Two fights in sequence: a delivery due at the first's end effects, the reward after both. */
   const twoFights: RoomEventGraph = {
     profileKey: 'PCombatRoom',

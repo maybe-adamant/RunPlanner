@@ -29,16 +29,19 @@ const structure: RoomEventGraph = {
   pressFights: [],
   events: gateFreeGraphEvents(['first'], false),
 };
+/** An optional row, which nothing holds: what would be due as the doors open waits until the room is left. */
 function action(
   reference: RoomActionReference,
   dependencies: readonly RoomActionDependency[] = [],
   placement = after,
 ): RoomActionContribution {
+  const bounds = boundsForPlacement(placement, structure);
   return {
     reference,
     owner,
     participation: 'optional',
-    bounds: boundsForPlacement(placement, structure),
+    bounds:
+      bounds.deadline.kind === 'doorsOpened' ? { ...bounds, deadline: { kind: 'leave' } } : bounds,
     dependencies,
   };
 }
@@ -174,6 +177,7 @@ describe('room action proposal blockers', () => {
     ): RoomActionContribution => ({
       ...action(reference, [], placement),
       participation: 'required',
+      bounds: boundsForPlacement(placement, structure),
     });
     const extra: RoomActionReference = { kind: 'interactEncounter', phaseKey: 'extra' };
     const roster = assembleRoomActionRoster({

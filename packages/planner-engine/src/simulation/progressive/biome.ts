@@ -162,7 +162,9 @@ function orderIssueEvidence(issue: RoomActionPlacementBlocker): RoomActionOrderE
       return {
         reason: 'pastDeadline',
         deadline: issue.deadline,
-        precedingAction: roomActionKey(issue.precedingAction),
+        ...(issue.precedingAction === undefined
+          ? {}
+          : { precedingAction: roomActionKey(issue.precedingAction) }),
       };
     case 'beforeSpawn':
     case 'beforeEnabler':
@@ -217,6 +219,7 @@ function lifecycleBlockFindings(
       (roomActionKey(issue.reference) === row.key ||
         (issue.kind === 'pastDeadline' &&
           !requiredFirst &&
+          issue.precedingAction !== undefined &&
           roomActionKey(issue.precedingAction) === row.key))
         ? [
             Object.freeze({

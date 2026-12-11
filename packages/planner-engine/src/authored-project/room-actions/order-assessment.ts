@@ -42,8 +42,12 @@ export type RoomActionBoundBlocker =
       readonly detail: string;
       /** The row's deadline, which the walk passes before it reaches the row. */
       readonly deadline: RoomEventPoint;
-      /** The nearest action ordered before the row whose opening passes it. */
-      readonly precedingAction: RoomActionReference;
+      /**
+       * The nearest action ordered before the row whose opening passes it; for
+       * the doors opening, the last required action they wait on, absent where
+       * they wait on none.
+       */
+      readonly precedingAction?: RoomActionReference;
     };
 
 /** A placement's blockers: the prefix's dependency and bound issues. */
@@ -159,6 +163,7 @@ function rowAndBoundIssues(
   const keys = order.map(keyOf);
   const indexes = new Map(keys.map((key, index) => [key, index]));
   let exitsReadyIndex: number | undefined;
+  let doors: DoorsOpening | undefined;
   const reached: RoomActionContribution[] = [];
   for (let ownIndex = 0; ownIndex <= through && ownIndex < order.length; ownIndex += 1) {
     const reference = order[ownIndex]!;
@@ -208,7 +213,8 @@ function rowAndBoundIssues(
         );
     }
     if (standsAnywhere(entry)) continue;
-    const passedAt = judgedDeadline(entry, context)
+    const judged = judgedDeadline(entry, context);
+    const passedAt = judged
       ? reached.findLast((before) => passes(before, entry, context))
       : undefined;
     if (passedAt !== undefined)
@@ -221,9 +227,57 @@ function rowAndBoundIssues(
           precedingAction: passedAt.reference,
         }),
       );
+    else if (judged && entry.bounds.deadline.kind === 'doorsOpened') {
+      doors ??= doorsOpening(order, indexes, context);
+      if (doors.afterIndex !== undefined && ownIndex > doors.afterIndex)
+        crossings.push(
+          frozen({
+            kind: 'pastDeadline',
+            reference: entry.reference,
+            detail: `must stand before doorsOpened, which ${doors.after === undefined ? 'the room reaches before any action' : `${keyOf(doors.after)} opens`}`,
+            deadline: entry.bounds.deadline,
+            ...(doors.after === undefined ? {} : { precedingAction: doors.after }),
+          }),
+        );
+    }
     reached.push(entry);
   }
   return { rows, crossings };
+}
+
+/** Where the doors open in an order: after the last required action they wait on. */
+interface DoorsOpening {
+  /** The index they open after (-1 before every row); undefined while one is unplaced. */
+  readonly afterIndex?: number;
+  /** The last required action they wait on, absent where they wait on none. */
+  readonly after?: RoomActionReference;
+}
+
+/**
+ * The doors open once every required action they wait on is taken, so a row
+ * due as they open stands past its deadline after the last of them. While one
+ * is unplaced they stay shut past every placed row.
+ */
+function doorsOpening(
+  order: readonly RoomActionReference[],
+  indexes: ReadonlyMap<string, number>,
+  context: RoomActionOrderContext,
+): DoorsOpening {
+  const ready = doorsReadyAfterRank(
+    [...context.active].map(([key, entry]) => {
+      const index = indexes.get(key);
+      return {
+        key,
+        participation: entry.participation,
+        rank: index === undefined ? null : index + 1,
+        stale: false,
+        bounds: entry.bounds,
+      };
+    }),
+  );
+  if (ready.unplaced.length > 0) return frozen({});
+  const after = ready.afterRank === 0 ? undefined : order[ready.afterRank - 1];
+  return frozen({ afterIndex: ready.afterRank - 1, ...(after === undefined ? {} : { after }) });
 }
 
 /**
