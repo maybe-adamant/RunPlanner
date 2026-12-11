@@ -133,3 +133,15 @@ export function routeHasKeepsakeRack(room: RoomDeclaration | undefined, routeKey
     room.keepsakeRackExcludedRouteKeys?.includes(routeKey) !== true
   );
 }
+
+/** A Dream run's room that can spawn the Dream reward (`IsDreamRun and CanSpawnDreamReward`). */
+export function routeDreamRewardRoom(
+  catalog: Catalog,
+  room: RoomDeclaration | undefined,
+  routeKey: string,
+): boolean {
+  return (
+    room?.requiredReward?.canSpawnDreamReward === true &&
+    catalog.routes.byKey[routeKey]?.dreamItinerary !== undefined
+  );
+}

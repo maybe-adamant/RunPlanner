@@ -656,11 +656,13 @@ describe('trait dispositions and requirements compiler owner', () => {
     expect(catalog.traits.byKey.MoneyMultiplierBoon?.selectedDisposition).toEqual({
       kind: 'producePickups',
       producerLifecycleKey: 'GeneratedTraitPickup',
+      dreamRewardRoomRequired: true,
       pickups: [{ key: 'quickBuckGold', rewardType: 'RoomMoneyDrop' }],
     });
     expect(catalog.traits.byKey.RoomRewardBonusBoon?.selectedDisposition).toEqual({
       kind: 'producePickups',
       producerLifecycleKey: 'GeneratedTraitPickup',
+      dreamRewardRoomRequired: true,
       pickups: [
         { key: 'smallGold', rewardType: 'RoomMoneySmallDrop' },
         { key: 'tinyGold1', rewardType: 'RoomMoneyTinyDrop' },
@@ -670,6 +672,52 @@ describe('trait dispositions and requirements compiler owner', () => {
         { key: 'bones', rewardType: 'MetaCurrencyDrop', excludeStorySource: true },
       ],
     });
+  });
+
+  it('declares Dream reward room requiredness only on unclocked object drops', () => {
+    expect(
+      catalog.traits.values
+        .filter(
+          (trait) =>
+            trait.selectedDisposition.kind === 'producePickups' &&
+            trait.selectedDisposition.dreamRewardRoomRequired === true,
+        )
+        .map((trait) => trait.key),
+    ).toEqual(['RoomRewardBonusBoon', 'MoneyMultiplierBoon']);
+    const withDisposition = (traitKey: string, disposition: Record<string, unknown>) =>
+      createCatalog({
+        ...declarations,
+        traitCatalog: {
+          ...declarations.traitCatalog,
+          traits: declarations.traitCatalog.traits.map((trait) =>
+            trait.key === traitKey
+              ? ({ ...trait, selectedDisposition: disposition } as unknown as RawTraitDeclaration)
+              : trait,
+          ),
+        },
+      });
+    const supplyChain = catalog.traits.byKey.SupplyDropBoon!.selectedDisposition;
+    expect(() =>
+      withDisposition('SupplyDropBoon', { ...supplyChain, dreamRewardRoomRequired: true }),
+    ).toThrow('is declared only for unclocked object pickups');
+    expect(() =>
+      withDisposition('NarcissusC', {
+        kind: 'producePickups',
+        producerLifecycleKey: 'NarcissusPickup',
+        dreamRewardRoomRequired: true,
+        pickups: [
+          { key: 'currency', rewardType: 'Currency', goldByAcquisitionOrdinal: [1, 1, 1, 1] },
+        ],
+      }),
+    ).toThrow('is declared only for unclocked object pickups');
+    expect(() =>
+      withDisposition('MoneyMultiplierBoon', {
+        kind: 'producePickups',
+        producerLifecycleKey: 'GeneratedTraitPickup',
+        dreamRewardRoomRequired: false,
+        pickups: [{ key: 'quickBuckGold', rewardType: 'RoomMoneyDrop' }],
+      }),
+    ).toThrow('must be true when declared');
   });
 
   it('owns Cherished Heirloom as the sole exact rank-one keepsake advance disposition', () => {

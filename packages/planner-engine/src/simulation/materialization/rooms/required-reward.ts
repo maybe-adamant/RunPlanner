@@ -1,4 +1,5 @@
 import type { ResolvedRoutePosition } from '../../../authored-project/route-context';
+import { routeDreamRewardRoom } from '../../../authored-project/route-profile';
 import type { Catalog, RoomDeclaration } from '../../../catalog-schema';
 import type { RequiredRewardDrop } from '../model';
 
@@ -14,7 +15,7 @@ export function requiredRewardDropKey(
 ): string | undefined {
   const declared = room.requiredReward;
   if (declared === undefined) return undefined;
-  const dreamDropKey = declared.canSpawnDreamReward
+  const dreamDropKey = routeDreamRewardRoom(catalog, room, routeKey)
     ? catalog.routes.byKey[routeKey]?.dreamRewardDropKey
     : undefined;
   return dreamDropKey ?? declared.dropKey;

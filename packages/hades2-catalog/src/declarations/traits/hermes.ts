@@ -132,6 +132,8 @@ export const hermesTraits = [
     selectedDisposition: {
       kind: 'producePickups',
       producerLifecycleKey: 'GeneratedTraitPickup',
+      // GiveRandomConsumables, NotRequiredPickup: required in a Dream Boss (RoomLogic.lua:1983, 2033).
+      dreamRewardRoomRequired: true,
       pickups: [{ key: 'quickBuckGold', rewardType: 'RoomMoneyDrop' }],
     },
   },

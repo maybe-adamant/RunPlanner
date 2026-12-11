@@ -60,7 +60,7 @@ The source evidence comes from:
 - `ObstacleDataH.lua`, especially `FieldsRewardCage`;
 - `CombatLogic.lua`, `EncounterSets.lua`, `DreamRunLogic.lua`, and
   `TraitData_Hermes.lua`, for boss completion, Judgment, effect-neutral boss
-  rewards, and Quick Buck's optional post-acquisition drop;
+  rewards, and Quick Buck's post-acquisition drop;
 - `EncounterData_Unique.lua`, `ObstacleData*.lua`, `InteractLogic.lua`,
   `KeepsakeLogic.lua`, `EventLogic.lua`, and the F/G/H/I/N/O/P/Q room
   declarations, for fountains, Postboss racks, persistent Hub state, and
@@ -597,17 +597,20 @@ that names the drop and its amount without entering simulated state. It is
 not a lifecycle boundary: it shares that action window with matured Hermes
 deliveries and follows the authored order among them.
 
-One source edge is worth retaining because it explains the boundary without
-adding a special rule. Hermes's `MoneyMultiplierBoon` (Quick Buck), when
-acquired in a room without `BlockGiftBoons`, schedules `GiveRandomConsumables`
-and creates a nonrequired `RoomMoneyDrop`. `RoomDataAnomaly` and `RoomDataC`
-set `BlockGiftBoons = true`, while Dream Dive boss rooms do not inherit that
-broad flag. A Boss-room delivery can therefore create an optional money drop
-that is lost if `DreamPointsDrop` transfers the player before collection.
-Bosses also set `SkipTimedDropResourceInDream`, but that only affects the
-separate periodic `RoomsPerUpgrade.DropResources` path; it does not make
-Quick Buck's drop required. Money and this optional pickup remain outside the
-supported simulation.
+One source edge is worth retaining because it explains the boundary. Hermes's
+`MoneyMultiplierBoon` (Quick Buck), when acquired in a room without
+`BlockGiftBoons`, calls `GiveRandomConsumables` with `NotRequiredPickup` and
+creates a `RoomMoneyDrop`; Buried Treasure (`RoomRewardBonusBoon`) spawns its
+drop set the same way. `RoomDataAnomaly` and `RoomDataC` set
+`BlockGiftBoons = true`, while Dream Dive boss rooms do not inherit that broad
+flag, so a Boss-room delivery can create these drops there.
+`GiveRandomConsumables` registers each spawned object in `RoomRequiredObjects`
+unless `NotRequiredPickup`, or when `CurrentRun.IsDreamRun` and the room sets
+`CanSpawnDreamReward` (RoomLogic.lua:1983, 2033): in a Dream Boss they hold
+the exits, and so the Dream Postboss teleport, until collected (confirmed in
+game for Quick Buck). A `Currency` entry is gushed (`GushMoney`) and never an
+object. Bosses also set `SkipTimedDropResourceInDream`, which only affects the
+separate periodic `RoomsPerUpgrade.DropResources` path.
 
 Schema 68 represents the selected completion chain as ordinary topology
 occurrences connected by fixed links. Boss and the route-position Postboss

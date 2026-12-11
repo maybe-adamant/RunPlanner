@@ -67,6 +67,7 @@ export function normalizeSelectedDisposition(
     readonly producerLifecycleKey?: unknown;
     readonly pickups?: unknown;
     readonly clock?: unknown;
+    readonly dreamRewardRoomRequired?: unknown;
     readonly effect?: unknown;
     readonly excludedRewardTypes?: unknown;
     readonly excludedKeepsakeKeys?: unknown;
@@ -459,10 +460,19 @@ export function normalizeSelectedDisposition(
             ],
           });
         })();
+  const dreamRewardRoomRequired = value.dreamRewardRoomRequired;
+  if (dreamRewardRoomRequired !== undefined) {
+    if (dreamRewardRoomRequired !== true)
+      fail(`${path}.dreamRewardRoomRequired`, 'must be true when declared');
+    // Gushed `Currency` gold is never an object, and a clocked drop spawns elsewhere.
+    if (clock !== undefined || pickups.some((pickup) => pickup.rewardType === 'Currency'))
+      fail(`${path}.dreamRewardRoomRequired`, 'is declared only for unclocked object pickups');
+  }
   if (
     pickups.length === 0 ||
     new Set(pickups.map((pickup) => pickup.key)).size !== pickups.length ||
-    Object.keys(value).length !== (clock === undefined ? 3 : 4)
+    Object.keys(value).length !==
+      3 + (clock === undefined ? 0 : 1) + (dreamRewardRoomRequired === undefined ? 0 : 1)
   )
     fail(path, 'producePickups requires a lifecycle and unique non-empty pickups');
   if (typeof value.producerLifecycleKey !== 'string')
@@ -474,6 +484,7 @@ export function normalizeSelectedDisposition(
       `${path}.producerLifecycleKey`,
     ),
     pickups: Object.freeze(pickups),
+    ...(dreamRewardRoomRequired === undefined ? {} : { dreamRewardRoomRequired: true as const }),
     ...(clock === undefined ? {} : { clock }),
   });
 }

@@ -368,6 +368,11 @@ export type TraitSelectedDisposition =
       readonly kind: 'producePickups';
       readonly producerLifecycleKey: string;
       readonly pickups: readonly TraitPickupDeclaration[];
+      /**
+       * Its pickups spawn through `GiveRandomConsumables` with `NotRequiredPickup`,
+       * which a Dream run's `CanSpawnDreamReward` room still makes required objects.
+       */
+      readonly dreamRewardRoomRequired?: true;
       /** Repeating producers defer these pickups to each qualifying encounter-end threshold. */
       readonly clock?: {
         readonly kind: 'qualifyingEncounterEndEffects';

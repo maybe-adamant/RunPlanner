@@ -1120,9 +1120,15 @@ last-reward, Sea Star, and Nemesis random-event results differ only in their
 source owner, lifecycle binding, and requiredness; each generated entry is
 still one ordinary concrete acquisition. Nemesis's free-item and contest
 results are optional, while an accepted trade result is required after its
-required encounter interaction. Quick Buck and Buried Treasure entries are
-optional, spawned when their trait is taken and placed by the owner
-([acquisition sites](AUTHORED_PROJECT_MODEL.md#acquisition-sites)). A pickup
+required encounter interaction. Quick Buck and Buried Treasure entries spawn
+when their trait is taken and are placed by the owner
+([acquisition sites](AUTHORED_PROJECT_MODEL.md#acquisition-sites)). They are
+optional, except in a Dream run's room that can spawn the Dream reward (its
+Boss): the game drops them through `GiveRandomConsumables`, which makes even
+its not-required drops required objects there, so they are required before
+Doors open under the
+[participation rule](ROOM_LIFECYCLE_MODEL.md#room-action-order). The catalog
+declares this on the producer; gushed gold is never an object. A pickup
 made from another takes its participation from the
 [carry table](#pickup-properties). A spawned pickup owns its exact authored
 reward and acquisition-time children at the site; the action row references that payload owner and does

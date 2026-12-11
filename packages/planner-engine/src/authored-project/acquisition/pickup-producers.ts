@@ -53,7 +53,7 @@ import {
 import { resolveRoutePosition } from '../route-context';
 import { resolveEntryDeclaration } from '../room-state/entry-resolution';
 import { routeStartIncomingReward } from '../room-state/starting-reward';
-import { routeErisHost } from '../route-profile';
+import { routeDreamRewardRoom, routeErisHost } from '../route-profile';
 import {
   createSelectedPickupEntries,
   createUnresolvedPickupRewardState,
@@ -373,6 +373,7 @@ function producerForTraitOffer(
   sourceNormal: boolean,
   sourceIsStory: boolean,
   acquisitionOrdinal: number,
+  dreamRewardRoom: boolean,
   echoEntryKey?: string,
 ): readonly SelectedPickupProducer[] {
   if (offer?.kind !== 'traits') return Object.freeze([]);
@@ -383,6 +384,9 @@ function producerForTraitOffer(
   if (disposition?.kind === 'producePickups' && disposition.clock === undefined) {
     const ordinalEffect = resolveTraitAcquisitionOrdinalEffect(disposition, acquisitionOrdinal);
     const lifecycle = catalog.rewards.producerLifecycles.byKey[disposition.producerLifecycleKey];
+    // Spawned as objects the room does not require, except in a Dream reward room;
+    // a required one holds the doors only when it spawns before they open.
+    const required = disposition.dreamRewardRoomRequired === true && dreamRewardRoom;
     const placement = ordinalEffect.pickups.every((pickup) =>
       lifecycle?.rewardTypes.byKey[pickup.rewardType]?.acquisitionLifecycle.some(
         (binding) => binding.role === 'self' && binding.lifecyclePoint === 'roomExit',
@@ -402,7 +406,7 @@ function producerForTraitOffer(
         pickups: Object.freeze(
           ordinalEffect.pickups
             .filter((pickup) => !pickup.excludeStorySource || !sourceIsStory)
-            .map((pickup) => Object.freeze({ ...pickup, required: false as const })),
+            .map((pickup) => Object.freeze({ ...pickup, required })),
         ),
       }),
     ]);
@@ -673,6 +677,7 @@ export function selectedPickupProducers(
           sourceNormal,
           sourceIsStory,
           acquisitionOrdinal,
+          routeDreamRewardRoom(catalog, declaration, biome.routeKey),
           echoKey,
         );
       },

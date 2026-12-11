@@ -132,6 +132,8 @@ export const poseidonTraits = [
     selectedDisposition: {
       kind: 'producePickups',
       producerLifecycleKey: 'GeneratedTraitPickup',
+      // GiveRandomConsumables, NotRequiredPickup: required in a Dream Boss (RoomLogic.lua:1983, 2033).
+      dreamRewardRoomRequired: true,
       pickups: [
         { key: 'smallGold', rewardType: 'RoomMoneySmallDrop' },
         { key: 'tinyGold1', rewardType: 'RoomMoneyTinyDrop' },
